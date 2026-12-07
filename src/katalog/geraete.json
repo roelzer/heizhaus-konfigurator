@@ -1,0 +1,2510 @@
+{
+  "quellen": {
+    "H-AK30": {
+      "titel": "Heizomat, Einbaumaße RHK-AK 30-60P (5 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/rhk-ak-30-60p.pdf",
+      "stand": "Status 01.08.2024"
+    },
+    "H-AK70": {
+      "titel": "Heizomat, Einbaumaße RHK-AK 70-101 P (5 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/rhk-ak-70-101p.pdf",
+      "stand": "Status 01.08.2024"
+    },
+    "H-AK150": {
+      "titel": "Heizomat, Einbaumaße RHK-AK 150-200 P (6 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/rhk-ak-150-200p.pdf",
+      "stand": "Status 01.08.2024"
+    },
+    "H-AK250": {
+      "titel": "Heizomat, Einbaumaße RHK-AK 250-500 P/PZ (7 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/rhk-ak-250-500p-pz.pdf",
+      "stand": "Status 01.08.2024"
+    },
+    "H-AK600": {
+      "titel": "Heizomat, Einbaumaße RHK-AK 600-800 P/PZ (6 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/rhk-ak-600-800p-pz.pdf",
+      "stand": "Status 01.08.2024"
+    },
+    "H-AK1000": {
+      "titel": "Heizomat, Einbaumaße RHK-AK 1000P/PZ (6 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/rhk-ak-1000p-pz.pdf",
+      "stand": "Status 01.08.2024"
+    },
+    "H-RA30": {
+      "titel": "Heizomat, Einbaumaße HSK-RA 30-60P (5 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/hsk-ra-30-60.pdf",
+      "stand": "Status 01.08.2025"
+    },
+    "H-RA70": {
+      "titel": "Heizomat, Einbaumaße HSK-RA 70-101P (5 Blatt)",
+      "url": "https://www.heizomat.de/images/downloads/hsk-ra-70-101.pdf",
+      "stand": "Status 01.08.2025"
+    },
+    "H-WEB": {
+      "titel": "Heizomat, Produktseiten Heiztechnik, RHK-AK, HSK-RA",
+      "url": "https://www.heizomat.de/heizomat/heiztechnik",
+      "stand": "Webseite, ohne Datum"
+    },
+    "SCHAETZUNG": {
+      "titel": "Schätzung, Architekt 2026-12-03, vom Fachprüfer zu prüfen",
+      "url": "",
+      "stand": "2026-12-03"
+    }
+  },
+  "geraete": {
+    "ak30": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 30 P",
+      "leistung_kw": {
+        "wert": 30,
+        "quelle": "H-AK30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 680,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1440,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1610,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1385,
+        "quelle": "H-AK30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 850,
+        "quelle": "H-AK30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1978,
+        "quelle": "H-AK30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2150,
+        "quelle": "H-AK30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 900,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1150,
+          "quelle": "H-AK30",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-AK30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 890,
+          "quelle": "H-AK30",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak50": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 50 P",
+      "leistung_kw": {
+        "wert": 50,
+        "quelle": "H-AK30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 680,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1640,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1610,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1585,
+        "quelle": "H-AK30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 850,
+        "quelle": "H-AK30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1978,
+        "quelle": "H-AK30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2150,
+        "quelle": "H-AK30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1000,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1150,
+          "quelle": "H-AK30",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-AK30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 890,
+          "quelle": "H-AK30",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak60": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 60 P",
+      "leistung_kw": {
+        "wert": 60,
+        "quelle": "H-AK30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 680,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1840,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1610,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1785,
+        "quelle": "H-AK30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 850,
+        "quelle": "H-AK30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1978,
+        "quelle": "H-AK30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2150,
+        "quelle": "H-AK30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1150,
+        "quelle": "H-AK30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1150,
+          "quelle": "H-AK30",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-AK30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 800,
+          "quelle": "H-AK30",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 890,
+          "quelle": "H-AK30",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak75": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 75 P",
+      "leistung_kw": {
+        "wert": 75,
+        "quelle": "H-AK70",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 890,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1595,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1670,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1690,
+        "quelle": "H-AK70",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1084,
+        "quelle": "H-AK70",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1982,
+        "quelle": "H-AK70",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2150,
+        "quelle": "H-AK70",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1400,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1200,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-AK70",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK70",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 800,
+          "quelle": "H-AK70",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 800,
+          "quelle": "H-AK70",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 890,
+          "quelle": "H-AK70",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak100": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 100 P",
+      "leistung_kw": {
+        "wert": 100,
+        "quelle": "H-AK70",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 890,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1845,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1670,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1940,
+        "quelle": "H-AK70",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1084,
+        "quelle": "H-AK70",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1982,
+        "quelle": "H-AK70",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 250,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2150,
+        "quelle": "H-AK70",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1500,
+        "quelle": "H-AK70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1200,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-AK70",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK70",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 800,
+          "quelle": "H-AK70",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 800,
+          "quelle": "H-AK70",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 890,
+          "quelle": "H-AK70",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak150": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 150 P",
+      "leistung_kw": {
+        "wert": 150,
+        "quelle": "H-AK150",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1400,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 2180,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1780,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 2380,
+        "quelle": "H-AK150",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1562,
+        "quelle": "H-AK150",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2405,
+        "quelle": "H-AK150",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 300,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2550,
+        "quelle": "H-AK150",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 2570,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc202",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1328,
+          "quelle": "H-AK150",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK150",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK150",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK150",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK150",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 1400,
+          "quelle": "H-AK150",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak200": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 200 P",
+      "leistung_kw": {
+        "wert": 200,
+        "quelle": "H-AK150",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1400,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 2680,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1780,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 2880,
+        "quelle": "H-AK150",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1562,
+        "quelle": "H-AK150",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2405,
+        "quelle": "H-AK150",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 300,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2550,
+        "quelle": "H-AK150",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 3108,
+        "quelle": "H-AK150",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc202",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1328,
+          "quelle": "H-AK150",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK150",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK150",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK150",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK150",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 1400,
+          "quelle": "H-AK150",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak300": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 300 P",
+      "leistung_kw": {
+        "wert": 300,
+        "quelle": "H-AK250",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1700,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 3030,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1990,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 3330,
+        "quelle": "H-AK250",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1884,
+        "quelle": "H-AK250",
+        "stelle": "gedruckt 1884; Summe 1612 + 2 × 135 = 1882",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2592,
+        "quelle": "H-AK250",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 350,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2800,
+        "quelle": "H-AK250",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 5400,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc203",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1700,
+          "quelle": "H-AK250",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK250",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK250",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK250",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK250",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 2000,
+          "quelle": "H-AK250",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak400": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 400 P",
+      "leistung_kw": {
+        "wert": 400,
+        "quelle": "H-AK250",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1700,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 3530,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1990,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 3830,
+        "quelle": "H-AK250",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1884,
+        "quelle": "H-AK250",
+        "stelle": "gedruckt 1884; Summe 1612 + 2 × 135 = 1882",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2592,
+        "quelle": "H-AK250",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 400,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2800,
+        "quelle": "H-AK250",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 6200,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc203",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1700,
+          "quelle": "H-AK250",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK250",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK250",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK250",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK250",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 2000,
+          "quelle": "H-AK250",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak500": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 500 P",
+      "leistung_kw": {
+        "wert": 500,
+        "quelle": "H-AK250",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1700,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 3830,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1990,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 4130,
+        "quelle": "H-AK250",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 1884,
+        "quelle": "H-AK250",
+        "stelle": "gedruckt 1884; Summe 1612 + 2 × 135 = 1882",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2592,
+        "quelle": "H-AK250",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 400,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2800,
+        "quelle": "H-AK250",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 6800,
+        "quelle": "H-AK250",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc203",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1700,
+          "quelle": "H-AK250",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK250",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK250",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK250",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK250",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 2000,
+          "quelle": "H-AK250",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak600": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 600 P",
+      "leistung_kw": {
+        "wert": 600,
+        "quelle": "H-AK600",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1960,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 4000,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 2060,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 4241,
+        "quelle": "H-AK600",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 2146,
+        "quelle": "H-AK600",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2703,
+        "quelle": "H-AK600",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 500,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2900,
+        "quelle": "H-AK600",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 8500,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc204",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1800,
+          "quelle": "H-AK600",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK600",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK600",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK600",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK600",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 2000,
+          "quelle": "H-AK600",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak800": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 800 P",
+      "leistung_kw": {
+        "wert": 800,
+        "quelle": "H-AK600",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1960,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 4700,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 2060,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 4941,
+        "quelle": "H-AK600",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 2146,
+        "quelle": "H-AK600",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 2703,
+        "quelle": "H-AK600",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 500,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2900,
+        "quelle": "H-AK600",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 9900,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc204",
+      "ascheVolumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1800,
+          "quelle": "H-AK600",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK600",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-AK600",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-AK600",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1400,
+          "quelle": "H-AK600",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 2000,
+          "quelle": "H-AK600",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ak1000": {
+      "typ": "kessel",
+      "baureihe": "RHK-AK",
+      "bezeichnung": "RHK-AK 1000 P",
+      "leistung_kw": {
+        "wert": 910,
+        "quelle": "H-AK1000",
+        "stelle": "Datenblatt H-AK1000 (910 kW, nicht Webseite)",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 2500,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 4950,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 2650,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 4875,
+        "quelle": "H-AK1000",
+        "stelle": "Summe der Teilmaße 624 + 3336 + 915 (mittel)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 2611,
+        "quelle": "H-AK1000",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 3643,
+        "quelle": "H-AK1000",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 600,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 3900,
+        "quelle": "H-AK1000",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 14000,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": "mc304",
+      "ascheVolumen_l": {
+        "wert": 900,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "seitlich",
+      "ascheUeberstandHinten_mm": null,
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 2300,
+          "quelle": "H-AK1000",
+          "stelle": "Zeichnung, gedruckt (Nachtrag Aufstellung; AK 40–60 wie AK 30 angenommen)",
+          "geschaetzt": false
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 400,
+          "quelle": "H-AK1000",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 1500,
+          "quelle": "H-AK1000",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 4000,
+          "quelle": "H-AK1000",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1600,
+          "quelle": "H-AK1000",
+          "stelle": "Freifläche Aschetonne/Schaltschrank (F4 c)",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": {
+          "wert": 2500,
+          "quelle": "H-AK1000",
+          "stelle": "Mindestmaß Gang Ascheseite (F4 c)",
+          "geschaetzt": false
+        }
+      }
+    },
+    "ra30": {
+      "typ": "kessel",
+      "baureihe": "HSK-RA",
+      "bezeichnung": "HSK-RA 30 P",
+      "leistung_kw": {
+        "wert": 30,
+        "quelle": "H-RA30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1300,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1440,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1300,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1795,
+        "quelle": "H-RA30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2000,
+        "quelle": "H-RA30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 770,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "hinten",
+      "ascheUeberstandHinten_mm": {
+        "wert": 700,
+        "quelle": "H-RA30",
+        "stelle": "Seitenansicht Bl. 1, abgelesen (mittel)",
+        "geschaetzt": false
+      },
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1000,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-RA30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-RA30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1300,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1200,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": null
+      }
+    },
+    "ra40": {
+      "typ": "kessel",
+      "baureihe": "HSK-RA",
+      "bezeichnung": "HSK-RA 40 P",
+      "leistung_kw": {
+        "wert": 40,
+        "quelle": "H-RA30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1500,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1440,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1500,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1795,
+        "quelle": "H-RA30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2000,
+        "quelle": "H-RA30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 860,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "hinten",
+      "ascheUeberstandHinten_mm": {
+        "wert": 700,
+        "quelle": "H-RA30",
+        "stelle": "Seitenansicht Bl. 1, abgelesen (mittel)",
+        "geschaetzt": false
+      },
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1000,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-RA30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-RA30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1200,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": null
+      }
+    },
+    "ra50": {
+      "typ": "kessel",
+      "baureihe": "HSK-RA",
+      "bezeichnung": "HSK-RA 50 P",
+      "leistung_kw": {
+        "wert": 50,
+        "quelle": "H-RA30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1500,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1440,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1500,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1795,
+        "quelle": "H-RA30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2000,
+        "quelle": "H-RA30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 860,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "hinten",
+      "ascheUeberstandHinten_mm": {
+        "wert": 700,
+        "quelle": "H-RA30",
+        "stelle": "Seitenansicht Bl. 1, abgelesen (mittel)",
+        "geschaetzt": false
+      },
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1000,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-RA30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-RA30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1500,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1200,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": null
+      }
+    },
+    "ra60": {
+      "typ": "kessel",
+      "baureihe": "HSK-RA",
+      "bezeichnung": "HSK-RA 60 P",
+      "leistung_kw": {
+        "wert": 60,
+        "quelle": "H-RA30",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1700,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1440,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1700,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 775,
+        "quelle": "H-RA30",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1795,
+        "quelle": "H-RA30",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2000,
+        "quelle": "H-RA30",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 950,
+        "quelle": "H-RA30",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "hinten",
+      "ascheUeberstandHinten_mm": {
+        "wert": 700,
+        "quelle": "H-RA30",
+        "stelle": "Seitenansicht Bl. 1, abgelesen (mittel)",
+        "geschaetzt": false
+      },
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1000,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-RA30",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-RA30",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1700,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1200,
+          "quelle": "H-RA30",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": null
+      }
+    },
+    "ra75": {
+      "typ": "kessel",
+      "baureihe": "HSK-RA",
+      "bezeichnung": "HSK-RA 75 P",
+      "leistung_kw": {
+        "wert": 75,
+        "quelle": "H-RA70",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 925,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1750,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1550,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 1750,
+        "quelle": "H-RA70",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 925,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Aufstellbreite nicht gelesen",
+        "geschaetzt": true,
+        "herleitung": "Einbringbreite übernommen, Aufstellbreite nicht gelesen"
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1867,
+        "quelle": "H-RA70",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 200,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2000,
+        "quelle": "H-RA70",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1300,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "hinten",
+      "ascheUeberstandHinten_mm": {
+        "wert": 700,
+        "quelle": "SCHAETZUNG",
+        "stelle": "von RA 30–60 übertragen",
+        "geschaetzt": true,
+        "herleitung": "von RA 30–60 übertragen"
+      },
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1000,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-RA70",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-RA70",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1200,
+          "quelle": "H-RA70",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1200,
+          "quelle": "H-RA70",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": null
+      }
+    },
+    "ra100": {
+      "typ": "kessel",
+      "baureihe": "HSK-RA",
+      "bezeichnung": "HSK-RA 100 P",
+      "leistung_kw": {
+        "wert": 100,
+        "quelle": "H-RA70",
+        "stelle": "Typgröße laut Datenblatt",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 925,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 2050,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1550,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "aufstellLaenge_mm": {
+        "wert": 2050,
+        "quelle": "H-RA70",
+        "stelle": "Zeichnung Aufstellmaße (Nachtrag Aufstellung)",
+        "geschaetzt": false
+      },
+      "aufstellBreite_mm": {
+        "wert": 925,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Aufstellbreite nicht gelesen",
+        "geschaetzt": true,
+        "herleitung": "Einbringbreite übernommen, Aufstellbreite nicht gelesen"
+      },
+      "hoeheGeblaese_mm": {
+        "wert": 1867,
+        "quelle": "H-RA70",
+        "stelle": "Höhe über Rauchgasgebläse (Sicherheit mittel)",
+        "geschaetzt": false
+      },
+      "abgasrohr_mm": {
+        "wert": 250,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2000,
+        "quelle": "H-RA70",
+        "stelle": "Raumhöhe laut Datenblatt (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1470,
+        "quelle": "H-RA70",
+        "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "multizyklon": null,
+      "ascheVolumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter 40/240/400/900 l (F5)",
+        "geschaetzt": false
+      },
+      "aschebehaelterLage": "hinten",
+      "ascheUeberstandHinten_mm": {
+        "wert": 700,
+        "quelle": "SCHAETZUNG",
+        "stelle": "von RA 30–60 übertragen",
+        "geschaetzt": true,
+        "herleitung": "von RA 30–60 übertragen"
+      },
+      "wartung": {
+        "einschubAbstand_mm": {
+          "wert": 1000,
+          "quelle": "SCHAETZUNG",
+          "stelle": "nicht gedruckt, aus Zeichnung abgelesen (Nachtrag R1)",
+          "geschaetzt": true,
+          "herleitung": "aus Maßstab der Zeichnung, Nachtrag R1"
+        },
+        "wandstreifenTiefe_mm": {
+          "wert": 300,
+          "quelle": "H-RA70",
+          "stelle": "Freihaltestreifen an der Wand (Nachtrag Aufstellung)",
+          "geschaetzt": false
+        },
+        "geblaese_mm": {
+          "wert": 800,
+          "quelle": "H-RA70",
+          "stelle": "Gebläse-/Kaminseite (F4 b)",
+          "geschaetzt": false
+        },
+        "aschetuerLaenge_mm": {
+          "wert": 1200,
+          "quelle": "H-RA70",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "aschetuerTiefe_mm": {
+          "wert": 1200,
+          "quelle": "H-RA70",
+          "stelle": "Zuordnung mittel: Kessellänge × 1200 (RA 30–60) bzw. 1200 × 1200 (RA 75/100), F4 c",
+          "geschaetzt": false
+        },
+        "mindestmassAscheseite_mm": null
+      }
+    },
+    "mc202": {
+      "typ": "multizyklon",
+      "bezeichnung": "Multizyklon MC202",
+      "breite_mm": {
+        "wert": 910,
+        "quelle": "H-AK150",
+        "stelle": "Bl. 6",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1023,
+        "quelle": "H-AK150",
+        "stelle": "Bl. 6",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 1940,
+        "quelle": "H-AK150",
+        "stelle": "Bl. 6",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 2800,
+        "quelle": "H-AK150",
+        "stelle": "Raumhöhe mit Multizyklon (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 580,
+        "quelle": "H-AK150",
+        "stelle": "Bl. 6",
+        "geschaetzt": false
+      },
+      "fuerLeistungVon_kw": {
+        "wert": 150,
+        "quelle": "H-AK150",
+        "stelle": "Bl. 6",
+        "geschaetzt": false
+      },
+      "fuerLeistungBis_kw": {
+        "wert": 200,
+        "quelle": "H-AK150",
+        "stelle": "Bl. 6",
+        "geschaetzt": false
+      }
+    },
+    "mc203": {
+      "typ": "multizyklon",
+      "bezeichnung": "Multizyklon MC203",
+      "breite_mm": {
+        "wert": 1025,
+        "quelle": "H-AK250",
+        "stelle": "Bl. 7",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1212,
+        "quelle": "H-AK250",
+        "stelle": "Bl. 7",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 2580,
+        "quelle": "H-AK250",
+        "stelle": "Bl. 7",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 3200,
+        "quelle": "H-AK250",
+        "stelle": "Raumhöhe mit Multizyklon (F2)",
+        "geschaetzt": true,
+        "herleitung": "Variante 40-l-Tonne, auf der sicheren Seite"
+      },
+      "gewicht_kg": {
+        "wert": 700,
+        "quelle": "H-AK250",
+        "stelle": "Bl. 7",
+        "geschaetzt": false
+      },
+      "fuerLeistungVon_kw": {
+        "wert": 250,
+        "quelle": "H-AK250",
+        "stelle": "Bl. 7",
+        "geschaetzt": false
+      },
+      "fuerLeistungBis_kw": {
+        "wert": 500,
+        "quelle": "H-AK250",
+        "stelle": "Bl. 7",
+        "geschaetzt": false
+      }
+    },
+    "mc204": {
+      "typ": "multizyklon",
+      "bezeichnung": "Multizyklon MC204",
+      "breite_mm": {
+        "wert": 1025,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1512,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 2580,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 3500,
+        "quelle": "H-AK600",
+        "stelle": "Raumhöhe mit Multizyklon (F2)",
+        "geschaetzt": true,
+        "herleitung": "Variante 40-l-Tonne, auf der sicheren Seite"
+      },
+      "gewicht_kg": {
+        "wert": 1050,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "fuerLeistungVon_kw": {
+        "wert": 600,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "fuerLeistungBis_kw": {
+        "wert": 800,
+        "quelle": "H-AK600",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      }
+    },
+    "mc304": {
+      "typ": "multizyklon",
+      "bezeichnung": "Multizyklon MC304",
+      "breite_mm": {
+        "wert": 1400,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "laenge_mm": {
+        "wert": 1530,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "hoehe_mm": {
+        "wert": 3200,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "raumhoeheMin_mm": {
+        "wert": 4200,
+        "quelle": "H-AK1000",
+        "stelle": "Raumhöhe mit Multizyklon (F2)",
+        "geschaetzt": false
+      },
+      "gewicht_kg": {
+        "wert": 1230,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "fuerLeistungVon_kw": {
+        "wert": 1000,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      },
+      "fuerLeistungBis_kw": {
+        "wert": 1000,
+        "quelle": "H-AK1000",
+        "stelle": "Maßtabelle (Nachtrag 600–1000 kW)",
+        "geschaetzt": false
+      }
+    },
+    "at40": {
+      "typ": "aschebehaelter",
+      "bezeichnung": "Aschebehälter 40 l",
+      "volumen_l": {
+        "wert": 40,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter in 40 l, 240 l, 400 l oder 900 l",
+        "geschaetzt": false
+      },
+      "form": "zylinder",
+      "breite_mm": {
+        "wert": 400,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "übliche 40-l-Aschetonne, Außenmaß geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 400,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "übliche 40-l-Aschetonne, Außenmaß geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "übliche 40-l-Aschetonne, Außenmaß geschätzt"
+      }
+    },
+    "at240": {
+      "typ": "aschebehaelter",
+      "bezeichnung": "Aschebehälter 240 l",
+      "volumen_l": {
+        "wert": 240,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter in 40 l, 240 l, 400 l oder 900 l",
+        "geschaetzt": false
+      },
+      "form": "fahrbar",
+      "breite_mm": {
+        "wert": 580,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Vergleich Müllgroßbehälter EN 840"
+      },
+      "laenge_mm": {
+        "wert": 730,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Vergleich Müllgroßbehälter EN 840"
+      },
+      "hoehe_mm": {
+        "wert": 1070,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Vergleich Müllgroßbehälter EN 840"
+      }
+    },
+    "at400": {
+      "typ": "aschebehaelter",
+      "bezeichnung": "Aschebehälter 400 l",
+      "volumen_l": {
+        "wert": 400,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter in 40 l, 240 l, 400 l oder 900 l",
+        "geschaetzt": false
+      },
+      "form": "fahrbar",
+      "breite_mm": {
+        "wert": 800,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Zeichnung AK 600 ≈ 940 mm inkl. Abstand"
+      },
+      "laenge_mm": {
+        "wert": 1000,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Zeichnung AK 600 ≈ 940 mm inkl. Abstand"
+      },
+      "hoehe_mm": {
+        "wert": 900,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Zeichnung AK 600 ≈ 940 mm inkl. Abstand"
+      }
+    },
+    "at900": {
+      "typ": "aschebehaelter",
+      "bezeichnung": "Aschebehälter 900 l",
+      "volumen_l": {
+        "wert": 900,
+        "quelle": "H-WEB",
+        "stelle": "Aschebehälter in 40 l, 240 l, 400 l oder 900 l",
+        "geschaetzt": false
+      },
+      "form": "fahrbar",
+      "breite_mm": {
+        "wert": 1100,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Zeichnung AK 1000 ≈ 1243 mm inkl. Abstand"
+      },
+      "laenge_mm": {
+        "wert": 1400,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Zeichnung AK 1000 ≈ 1243 mm inkl. Abstand"
+      },
+      "hoehe_mm": {
+        "wert": 1100,
+        "quelle": "SCHAETZUNG",
+        "stelle": "Hersteller veröffentlicht keine Maße",
+        "geschaetzt": true,
+        "herleitung": "Zeichnung AK 1000 ≈ 1243 mm inkl. Abstand"
+      }
+    }
+  }
+}

@@ -1,0 +1,791 @@
+/* Gestaltung „Werkplan“ (docs/DESIGN.md §3, design/vorgabe.md). Farben, Schrift, Abstände, Linien und
+   Maße kommen als CSS-Variablen aus design/tokens.json (tokens-css.js). Eigene Werte stehen hier nur,
+   wo es keine Gestaltungsgröße ist: Anteile (100 %, 50 %), Fensterhöhe (100vh/100dvh), Textbreite in
+   Zeichen (ch), die 1-px-Hülle des Bildschirmleser-Texts und die Prozentwerte bei color-mix.
+   Die Anordnung schaltet app.js über data-layout (desktop | handy | niedrig), weil Medienabfragen
+   keine Variablen lesen können. */
+
+[hidden] { display: none !important; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--farbe-papier);
+  color: var(--farbe-text);
+  font-family: var(--schrift-familieText);
+  font-size: var(--schrift-text-px);
+  line-height: var(--schrift-text-zeile);
+}
+
+.nur-vorleser {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Grundgerüst ---------- */
+.app {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app[data-layout="desktop"],
+.app[data-layout="niedrig"] {
+  grid-template-columns: 1fr var(--masse-bedienleisteBreite_px);
+  grid-template-rows: var(--masse-kopfleisteHoehe_px) 1fr;
+  grid-template-areas: "kopf kopf" "buehne leiste";
+}
+
+.app[data-layout="niedrig"] {
+  grid-template-columns: 1fr var(--masse-niedrigBedienleisteBreite_px);
+}
+
+.app[data-layout="handy"] {
+  height: auto;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
+  grid-template-areas: "kopf" "buehne" "leiste";
+}
+
+.kopfleiste {
+  grid-area: kopf;
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-m);
+  padding: 0 var(--abstand-m);
+  background: var(--farbe-flaeche);
+  border-bottom: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  z-index: var(--ebene-kopfleiste);
+}
+
+.titel {
+  margin: 0;
+  font-size: var(--schrift-titel-px);
+  line-height: var(--schrift-titel-zeile);
+  font-weight: var(--schrift-titel-schnitt);
+}
+
+.untertitel {
+  margin: 0 0 0 auto;
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+}
+
+.app[data-layout="handy"] .untertitel { display: none; }
+.app[data-layout="handy"] .kopfleiste .nur-handy { margin-left: auto; }
+.app:not([data-layout="handy"]) .nur-handy { display: none; }
+.app[data-layout="handy"] .nur-desktop { display: none; }
+
+/* ---------- Bühne (3D-Fläche) ---------- */
+.buehne {
+  grid-area: buehne;
+  position: relative;
+  overflow: hidden;
+  background: var(--szene-hintergrund);
+  z-index: var(--ebene-szene);
+}
+
+.app[data-layout="handy"] .buehne {
+  position: sticky;
+  top: 0;
+  height: var(--szene-hoehe-handy);
+  touch-action: none;
+}
+
+.ansicht {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.ansicht canvas { display: block; }
+
+.ersatzflaeche {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--abstand-m);
+  padding: var(--abstand-l);
+  background: var(--szene-hintergrund);
+  text-align: center;
+  z-index: var(--ebene-szeneUeberlagerung);
+}
+
+.ersatzflaeche p { max-width: 44ch; margin: 0; }
+
+.ersatzflaeche .symbol {
+  width: var(--abstand-l);
+  height: var(--abstand-l);
+  color: var(--farbe-fehler);
+}
+
+/* Desktop: Textblock oben links, nie unter dem schwebenden Schriftfeld (unten rechts). */
+.app[data-layout="desktop"] .ersatzflaeche {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: calc(2 * var(--abstand-xxl)) var(--abstand-xl);
+  text-align: left;
+}
+
+.ansichts-knoepfe {
+  position: absolute;
+  top: var(--abstand-m);
+  right: var(--abstand-m);
+  display: flex;
+  gap: var(--abstand-xs);
+  z-index: var(--ebene-szeneUeberlagerung);
+}
+
+.bedienhinweis {
+  position: absolute;
+  left: var(--abstand-m);
+  bottom: var(--abstand-m);
+  margin: 0;
+  padding: var(--abstand-xxs) var(--abstand-xs);
+  background: color-mix(in srgb, var(--farbe-flaeche) 90%, transparent);
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  border-radius: var(--radius-klein);
+  z-index: var(--ebene-szeneUeberlagerung);
+  pointer-events: none;
+}
+
+.zeiger-schild {
+  position: absolute;
+  padding: var(--abstand-xxs) var(--abstand-xs);
+  background: var(--farbe-text);
+  color: var(--farbe-weiss);
+  font-size: var(--schrift-textKlein-px);
+  border-radius: var(--radius-klein);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: var(--ebene-szeneUeberlagerung);
+}
+
+.app[data-layout="handy"] .zeiger-schild { display: none; }
+
+/* ---------- Meldung ---------- */
+/* Desktop: oben links in der 3D-Fläche, fern von Schriftfeld (unten rechts) und Bedienhinweis (unten links). */
+.meldungsplatz {
+  position: absolute;
+  top: var(--abstand-m);
+  left: var(--abstand-m);
+  max-width: min(var(--masse-meldungBreiteMax_px), calc(100% - 2 * var(--abstand-m)));
+  z-index: var(--ebene-meldung);
+}
+
+/* Handy: volle Breite, unten in der Szene angedockt. */
+.app[data-layout="handy"] .meldungsplatz {
+  top: auto;
+  bottom: var(--abstand-m);
+  right: var(--abstand-m);
+  max-width: none;
+}
+
+.meldung {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-xs);
+  padding-left: var(--abstand-s);
+  background: var(--farbe-flaeche);
+  border-left: var(--abstand-xxs) solid var(--farbe-text);
+  border-radius: var(--radius-klein);
+  box-shadow: var(--schatten-schwebend);
+}
+
+.meldung[data-art="erfolg"] { background: var(--farbe-erfolgHell); border-left-color: var(--farbe-erfolg); }
+.meldung[data-art="warnung"] { background: var(--farbe-warnungHell); border-left-color: var(--farbe-warnung); }
+.meldung[data-art="fehler"] { background: var(--farbe-fehlerHell); border-left-color: var(--farbe-fehler); }
+
+.meldung-text { margin: 0; }
+
+.meldung-schliessen {
+  flex: none;
+  width: var(--masse-klickflaecheMin_px);
+  height: var(--masse-klickflaecheMin_px);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Bedienleiste ---------- */
+.bedienleiste {
+  grid-area: leiste;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-l);
+  padding: var(--abstand-m);
+  background: var(--farbe-papier);
+  z-index: var(--ebene-bedienleiste);
+}
+
+.app[data-layout="handy"] .bedienleiste { overflow: visible; }
+
+.abschnitt,
+.statusleiste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-xs);
+  padding: var(--abstand-m);
+  background: var(--farbe-flaeche);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  border-radius: var(--radius-normal);
+}
+
+.abschnitt-titel,
+.hinweis-titel {
+  margin: 0;
+  font-size: var(--schrift-abschnitt-px);
+  line-height: var(--schrift-abschnitt-zeile);
+  font-weight: var(--schrift-abschnitt-schnitt);
+  letter-spacing: var(--schrift-abschnitt-laufweite);
+  text-transform: uppercase;
+}
+
+.hinweisleiste {
+  padding: var(--abstand-xs) var(--abstand-s);
+  background: var(--farbe-akzentHell);
+  border-left: var(--abstand-xxs) solid var(--farbe-akzent);
+}
+
+.hinweisleiste:has([data-art="erfolg"]) {
+  background: var(--farbe-erfolgHell);
+  border-left-color: var(--farbe-erfolg);
+}
+
+.hinweis-text { margin: 0; }
+
+.hilfetext {
+  margin: 0;
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  line-height: var(--schrift-textKlein-zeile);
+}
+
+/* ---------- Knöpfe ---------- */
+.knopf {
+  min-height: var(--masse-knopfHoehe_px);
+  padding: 0 var(--abstand-m);
+  border: var(--masse-linieDuenn_px) solid transparent;
+  border-radius: var(--radius-klein);
+  font: inherit;
+  font-weight: var(--schrift-schnitt-kraeftig);
+  cursor: pointer;
+  background: var(--farbe-text);
+  color: var(--farbe-weiss);
+}
+
+.app[data-layout="handy"] .knopf { min-height: var(--masse-knopfHoeheHandy_px); }
+
+.knopf.breit { width: 100%; }
+
+.knopf.sekundaer,
+.knopf[data-variante="sekundaer"] {
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  border-color: var(--farbe-linieStark);
+}
+
+.knopf[data-variante="naechsterSchritt"] { background: var(--farbe-akzent); color: var(--farbe-weiss); }
+
+.knopf.still { background: transparent; color: var(--farbe-text); }
+
+.knopf:disabled {
+  background: var(--farbe-gesperrt);
+  color: var(--farbe-textLeise);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.knopf[aria-busy="true"] { cursor: progress; }
+
+.symbol-knopf {
+  width: var(--masse-klickflaecheMin_px);
+  height: var(--masse-klickflaecheMin_px);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  box-shadow: var(--schatten-schwebend);
+}
+
+.symbol {
+  width: var(--schrift-titel-px);
+  height: var(--schrift-titel-px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--masse-symbolStrich_px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:focus-visible {
+  outline: var(--masse-fokusRing_px) solid var(--farbe-fokus);
+  outline-offset: var(--masse-fokusAbstand_px);
+}
+
+/* ---------- Stepper ---------- */
+.stepper-paar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--abstand-m);
+}
+
+.stepper { display: flex; flex-direction: column; gap: var(--abstand-xxs); }
+
+.stepper-beschriftung { font-size: var(--schrift-textKlein-px); font-weight: var(--schrift-schnitt-kraeftig); }
+
+.stepper-zeile { display: flex; align-items: center; gap: var(--abstand-xs); }
+
+.stepper-knopf {
+  width: var(--masse-klickflaecheMin_px);
+  height: var(--masse-klickflaecheMin_px);
+  padding: 0;
+}
+
+.stepper-wert {
+  min-width: var(--masse-klickflaecheMin_px);
+  text-align: center;
+  font-size: var(--schrift-stepperWert-px);
+  line-height: var(--schrift-stepperWert-zeile);
+  font-weight: var(--schrift-stepperWert-schnitt);
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+}
+
+.stepper-mass { color: var(--farbe-textLeise); font-size: var(--schrift-textKlein-px); font-variant-numeric: var(--schrift-zahlenTabellarisch); }
+
+/* ---------- Grundriss-Schema ---------- */
+/* Innenabstand für Fokusring + Abstand: sonst schneidet der Behälter den Ring ab (T8). */
+.schema {
+  overflow-x: auto;
+  padding: calc(var(--masse-fokusRing_px) + var(--masse-fokusAbstand_px));
+}
+
+.schema-flaeche { position: relative; }
+
+.schema-kante {
+  position: absolute;
+  border: var(--masse-linieStark_px) dashed var(--farbe-akzent);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-akzentHell);
+  color: var(--farbe-text);
+  font: inherit;
+  font-size: var(--schrift-textKlein-px);
+  cursor: pointer;
+}
+
+.schema-kante.ist-wand {
+  border-style: solid;
+  border-color: var(--szene-wandKante);
+  background: var(--szene-wand);
+}
+
+.schema-innen {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--szene-platte);
+  color: var(--farbe-text);
+  font-size: var(--schrift-textKlein-px);
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+}
+
+/* ---------- Schriftfeld ---------- */
+.schriftfeld {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--farbe-flaeche);
+  border: var(--masse-linieStark_px) solid var(--farbe-text);
+  table-layout: fixed;
+}
+
+/* In der Bedienleiste (Handy, niedrige Fenster): genau so breit wie die Leiste, nie breiter (T7).
+   Spalten nach Inhalt statt halbe-halbe: In 300 px passt „24,232 × 24,232 m“ sonst nicht in die halbe
+   Breite; so bekommt der Wert (bricht nie um) seinen Platz und die Bezeichnung bricht um. */
+.bedienleiste > .schriftfeld {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: auto;
+}
+
+/* Ohne diese Grenze zählte die ganze Länge des Projektnamens (kein Umbruch) als Mindestbreite der
+   Tabelle; mit ihr wird er wie am Desktop mit „…“ gekürzt. */
+.bedienleiste > .schriftfeld .schriftfeld-projekt { max-width: 0; }
+
+.app[data-layout="desktop"] .buehne > .schriftfeld {
+  position: absolute;
+  right: var(--abstand-m);
+  bottom: var(--abstand-m);
+  width: var(--masse-schriftfeldBildschirmBreite_px);
+  box-shadow: var(--schatten-schwebend);
+  z-index: var(--ebene-szeneUeberlagerung);
+}
+
+.schriftfeld th,
+.schriftfeld td {
+  padding: var(--abstand-xxs) var(--abstand-xs);
+  border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  text-align: left;
+}
+
+.schriftfeld-projekt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  font-weight: var(--schrift-schnitt-kraeftig);
+}
+
+.schriftfeld-meta {
+  font-family: var(--schrift-familieZahl);
+  font-size: var(--schrift-mass3d-px);
+}
+
+/* Die Zelle bleibt Tabellenzelle (colspan 2), damit die Linie unter dem Kopf über die ganze Breite läuft (T5). */
+.schriftfeld-meta { border-bottom: var(--masse-linieStark_px) solid var(--farbe-text); }
+.schriftfeld-meta-zeile { display: flex; gap: var(--abstand-xs); }
+.schriftfeld-kennung { margin-left: auto; text-align: right; }
+.schriftfeld-datum { color: var(--farbe-textLeise); }
+
+.schriftfeld tbody th {
+  font-weight: var(--schrift-schnitt-normal);
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+}
+
+.schriftfeld-wert {
+  text-align: right !important;
+  font-size: var(--schrift-wert-px);
+  font-weight: var(--schrift-wert-schnitt);
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+  white-space: nowrap;
+}
+
+.schriftfeld tr { transition: background-color var(--bewegung-mittel_ms) var(--bewegung-kurve); }
+.schriftfeld tr.hervorgehoben { background: var(--farbe-akzentHell); }
+
+/* ---------- Projekt und Export ---------- */
+.feld-beschriftung {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-xs);
+  font-size: var(--schrift-textKlein-px);
+  font-weight: var(--schrift-schnitt-kraeftig);
+}
+
+.projekt-eingabe {
+  min-height: var(--masse-knopfHoehe_px);
+  padding: 0 var(--abstand-s);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+  font-size: var(--schrift-text-px);
+  font-weight: var(--schrift-schnitt-normal);
+}
+
+.projekt-eingabe::placeholder { color: var(--farbe-textLeise); }
+
+.app[data-layout="handy"] .projekt-eingabe {
+  min-height: var(--masse-knopfHoeheHandy_px);
+  font-size: var(--schrift-eingabeHandy-px);
+}
+
+.projekt-hilfe { display: flex; justify-content: space-between; gap: var(--abstand-xs); }
+
+.projekt-zaehler {
+  flex: none;
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+}
+
+.export-knoepfe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--abstand-xs);
+}
+
+/* ---------- Hilfe-Dialog ---------- */
+.dialog-huelle {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--abstand-m);
+  background: color-mix(in srgb, var(--farbe-text) 40%, transparent);
+  z-index: var(--ebene-dialog);
+}
+
+.dialog {
+  position: relative;
+  max-width: calc(var(--masse-bedienleisteBreite_px) + var(--abstand-xxl) * 2);
+  padding: var(--abstand-l);
+  background: var(--farbe-flaeche);
+  border-radius: var(--radius-normal);
+  box-shadow: var(--schatten-schwebend);
+}
+
+.dialog-titel { margin: 0 0 var(--abstand-s); font-size: var(--schrift-wert-px); }
+
+.dialog-liste { margin: 0; padding-left: var(--abstand-m); display: flex; flex-direction: column; gap: var(--abstand-xs); }
+
+.dialog-schliessen {
+  position: absolute;
+  top: var(--abstand-xs);
+  right: var(--abstand-xs);
+  width: var(--masse-klickflaecheMin_px);
+  padding: 0;
+}
+
+/* ---------- Wandlagen (A22) ---------- */
+.lagen-knopf { font-size: var(--schrift-stepperWert-px); }
+
+/* ---------- Geräte im Grundriss (DESIGN.md §12.3) ---------- */
+/* Die Ebene fängt keine Zeigerereignisse ab; nur die Geräte selbst reagieren (Kanten-Knöpfe bleiben bedienbar). */
+.schema-geraete {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.plan-wartung {
+  position: absolute;
+  background: color-mix(in srgb, var(--farbe-fokus) 14%, transparent);
+  border: var(--masse-linieDuenn_px) dashed var(--farbe-fokus);
+}
+
+.plan-wartung.ausgewaehlt { background: color-mix(in srgb, var(--farbe-fokus) 28%, transparent); }
+
+.plan-verstellt {
+  position: absolute;
+  background: color-mix(in srgb, var(--farbe-fehler) 30%, transparent);
+}
+
+.plan-geraet {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: move;
+  background: var(--farbe-flaeche);
+  border: var(--masse-linieStark_px) solid var(--farbe-linieStark);
+}
+
+.plan-geraet.ausgewaehlt { border-color: var(--farbe-fokus); }
+
+/* ---------- Abschnitt 4 Heiztechnik (DESIGN.md §12.2) ---------- */
+.geraet-auswahl {
+  min-height: var(--masse-knopfHoehe_px);
+  padding: 0 var(--abstand-s);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+  font-weight: var(--schrift-schnitt-normal);
+}
+
+.app[data-layout="handy"] .geraet-auswahl {
+  min-height: var(--masse-knopfHoeheHandy_px);
+  font-size: var(--schrift-eingabeHandy-px);
+}
+
+.kennzeichen {
+  padding: 0 var(--abstand-xxs);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+  border-radius: var(--radius-klein);
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+}
+
+/* Liste und ×-Spalte teilen sich per subgrid dieselben Zeilen, auch wenn ein Titel umbricht (DESIGN.md §21.1).
+   Die Zeilenzahl der Tabelle setzt heiztechnik-dom.js (grid-template-rows), damit „1 / -1“ alle Zeilen umfasst. */
+.geraete-tabelle {
+  display: grid;
+  grid-template-columns: 1fr var(--masse-klickflaecheMin_px);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  border-radius: var(--radius-klein);
+}
+
+.app[data-layout="handy"] .geraete-tabelle { grid-template-columns: 1fr var(--masse-knopfHoeheHandy_px); }
+
+.geraete-liste,
+.geraete-kreuze {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.geraete-liste { grid-column: 1; }
+.geraete-kreuze { grid-column: 2; }
+
+.zeile-entfernen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-left: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  background: transparent;
+  color: var(--farbe-textLeise);
+  cursor: pointer;
+}
+
+.zeile-entfernen + .zeile-entfernen { border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie); }
+/* Das Kreuz im 20er-Raster der Symbole nimmt nur die mittlere Hälfte ein; die Box ist darum doppelt so groß,
+   damit das sichtbare Kreuz entfernenKreuz_px Kantenlänge hat. */
+.zeile-entfernen .symbol {
+  width: calc(2 * var(--masse-entfernenKreuz_px));
+  height: calc(2 * var(--masse-entfernenKreuz_px));
+}
+.zeile-entfernen[data-gewaehlt="ja"] { background: var(--farbe-flaeche); }
+
+.zeile-entfernen:hover,
+.zeile-entfernen:active,
+.zeile-entfernen:focus-visible {
+  background: var(--farbe-fehlerHell);
+  color: var(--farbe-fehler);
+}
+
+/* Der Fokusring liegt innen, damit ihn der Rahmen der Tabelle nicht abschneidet. */
+.zeile-entfernen:focus-visible { outline-offset: calc(-1 * var(--masse-fokusRing_px)); }
+
+.geraete-zeile {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  column-gap: var(--abstand-xs);
+  min-height: var(--masse-geraetZeileHoehe_px);
+  padding: var(--abstand-xxs) var(--abstand-s);
+  border-left: var(--abstand-xxs) solid transparent;
+  cursor: pointer;
+}
+
+.geraete-zeile + .geraete-zeile { border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie); }
+.geraete-zeile[aria-selected="true"] { background: var(--farbe-flaeche); border-left-color: var(--farbe-fokus); }
+
+/* Zweite Zeile (Maße, ggf. „gehört zu …“) wird bei Platzmangel mit „…“ gekürzt; kein Umbruch (§16.1). */
+.zeile-masse {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+}
+
+.zeile-warnung { color: var(--farbe-warnung); }
+.zeile-warnung .symbol { width: var(--abstand-m); height: var(--abstand-m); }
+
+.werkzeuge { display: flex; flex-direction: column; gap: var(--abstand-s); }
+
+.steuerkreuz-zeile { display: flex; align-items: center; gap: var(--abstand-m); }
+
+.steuerkreuz {
+  display: grid;
+  grid-template-columns: repeat(3, var(--masse-klickflaecheMin_px));
+  grid-template-rows: repeat(3, var(--masse-klickflaecheMin_px));
+  gap: var(--abstand-xxs);
+}
+
+.app[data-layout="handy"] .steuerkreuz {
+  grid-template-columns: repeat(3, var(--masse-knopfHoeheHandy_px));
+  grid-template-rows: repeat(3, var(--masse-knopfHoeheHandy_px));
+}
+
+.steuerkreuz-knopf { padding: 0; min-height: 0; }
+.steuerkreuz-hinten { grid-column: 2; grid-row: 1; }
+.steuerkreuz-links { grid-column: 1; grid-row: 2; }
+.steuerkreuz-rechts { grid-column: 3; grid-row: 2; }
+.steuerkreuz-vorne { grid-column: 2; grid-row: 3; }
+
+.position { display: flex; flex-direction: column; gap: var(--abstand-xxs); }
+
+.werkzeug-knoepfe { display: flex; flex-wrap: wrap; gap: var(--abstand-xs); }
+.werkzeug-knoepfe .knopf { flex: 1; }
+/* Sekundärer Gefahr-Knopf (DESIGN.md §21.5): keine Rot-Fläche, die bleibt Fehlern vorbehalten. */
+.knopf.gefahr { color: var(--farbe-fehler); border-color: var(--farbe-fehler); }
+.knopf.gefahr:hover { background: var(--farbe-fehlerHell); }
+
+.pruefhinweise {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-xs);
+}
+
+.pruefhinweis {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--abstand-xs);
+  padding: var(--abstand-xs) var(--abstand-s);
+  background: var(--farbe-warnungHell);
+  border-left: var(--abstand-xxs) solid var(--farbe-warnung);
+}
+
+.pruefhinweis[data-art="hinweis"] { background: var(--farbe-flaeche); border-left-color: var(--farbe-linieStark); }
+.pruefhinweis-symbol { color: var(--farbe-warnung); }
+.pruefhinweis-symbol.hinweis { color: var(--farbe-textLeise); font-weight: var(--schrift-schnitt-kraeftig); }
+.pruefhinweis-knopf { grid-column: 1 / -1; }
+
+.schalter { display: flex; align-items: center; gap: var(--abstand-xs); min-height: var(--masse-klickflaecheMin_px); }
+
+/* Auswahlleiste in der 3D-Fläche: nur am Handy (DESIGN.md §17). */
+.auswahl-leiste {
+  position: absolute;
+  left: var(--abstand-m);
+  right: var(--abstand-m);
+  bottom: var(--abstand-m);
+  z-index: var(--ebene-szeneUeberlagerung);
+}
+
+.app:not([data-layout="handy"]) .auswahl-leiste { display: none; }
+
+.meldung-aktion { flex: none; }
+
+/* ---------- Schriftfeld: Geräteblock, Prüfhinweise, Prüfgrenzen (Auftrag 2) ---------- */
+.schriftfeld-block-kopf {
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  font-weight: var(--schrift-schnitt-kraeftig);
+  letter-spacing: var(--schrift-abschnitt-laufweite);
+  text-transform: uppercase;
+}
+
+.schriftfeld-geraet { font-size: var(--schrift-textKlein-px); }
+.schriftfeld-weitere { color: var(--farbe-textLeise); }
+.schriftfeld-warnung { color: var(--farbe-warnung); }
+
+/* Der feste Hinweis darf umbrechen (DESIGN.md §20); die Tabelle bleibt so breit wie vorher. */
+.schriftfeld-grenzen {
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  line-height: var(--schrift-textKlein-zeile);
+  white-space: normal;
+}
+
+/* ---------- Reduzierte Bewegung ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

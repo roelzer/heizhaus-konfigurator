@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="940" viewBox="0 0 1100 940" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <title>Skizze Auftrag 2, Runde 2: Abschnitt 4 Heiztechnik (links, Zustand H2 + H12, Spiegeln nur bei D1 gestrichelt) und Grundriss mit Geraeten auf Aufstellmass (rechts)</title>
+  <rect width="1100" height="940" fill="#F1EFEA"/>
+  <!-- Bedienleisten-Abschnitt 336 px breit -->
+  <g transform="translate(24,24)">
+    <rect width="336" height="890" fill="#FBFAF7" stroke="#C9C5BC"/>
+    <text x="16" y="28" font-size="13" font-weight="600" letter-spacing="0.8" fill="#1E2226">4  HEIZTECHNIK</text>
+    <text x="16" y="56" font-size="13" font-weight="600" fill="#1E2226">Gerät wählen</text>
+    <rect x="16" y="64" width="304" height="44" fill="#FBFAF7" stroke="#7A766E" rx="2"/>
+    <text x="28" y="91" font-size="15" fill="#1E2226">RHK-AK 250 P · 250 kW</text><text x="300" y="91" font-size="12" fill="#1E2226">▾</text>
+    <g font-size="12" fill="#575C63">
+      <text x="16" y="126">B × L × H 1700 × 3030 × 1990 mm ·</text>
+      <text x="16" y="142">Raumhöhe mind. 2800 mm</text>
+      <text x="16" y="162">Aufstellmaß B × L 1882 × 3330 mm ·</text>
+      <text x="16" y="178">Länge mit Einschub und Gebläseseite 5830 mm</text>
+    </g>
+    <rect x="16" y="190" width="304" height="44" fill="#1E2226" rx="2"/>
+    <text x="168" y="217" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle">Ins Haus setzen</text>
+    <!-- Liste -->
+    <text x="16" y="260" font-size="13" font-weight="600" fill="#1E2226">Geräte im Haus</text>
+    <g transform="translate(16,268)">
+      <rect width="304" height="56" fill="#FBFAF7" stroke="#C9C5BC"/><rect width="4" height="56" fill="#1F5FAD"/>
+      <text x="16" y="24" font-size="15" font-weight="600" fill="#1E2226">RHK-AK 250 P · 250 kW</text>
+      <text x="16" y="44" font-size="13" fill="#575C63">1700 × 3030 × 1990 mm</text>
+      <polygon points="284,18 296,38 272,38" fill="none" stroke="#8A5300" stroke-width="2"/><text x="284" y="35" font-size="11" fill="#8A5300" text-anchor="middle">!</text>
+      <rect y="56" width="304" height="56" fill="#FBFAF7" stroke="#C9C5BC"/>
+      <text x="16" y="80" font-size="15" font-weight="600" fill="#1E2226">MC203 · Multizyklon</text>
+      <text x="16" y="100" font-size="13" fill="#575C63">1025 × 1212 × 2580 mm</text>
+      <rect y="112" width="304" height="56" fill="#FBFAF7" stroke="#C9C5BC"/>
+      <text x="16" y="136" font-size="15" font-weight="600" fill="#1E2226">Aschebehälter 400 l</text>
+      <rect x="226" y="123" width="62" height="18" fill="none" stroke="#7A766E" stroke-dasharray="3 2" rx="2"/><text x="257" y="136" font-size="11" fill="#575C63" text-anchor="middle">geschätzt</text>
+      <text x="16" y="156" font-size="13" fill="#575C63">≈ 800 × 1000 × 900 mm · gehört zu RHK-A…</text>
+    </g>
+    <!-- Werkzeuge -->
+    <text x="16" y="462" font-size="13" font-weight="600" fill="#1E2226">Verschieben (10 cm je Druck)</text>
+    <g transform="translate(16,470)" fill="#FBFAF7" stroke="#7A766E">
+      <rect x="44" y="0" width="44" height="44" rx="2"/><rect x="0" y="44" width="44" height="44" rx="2"/><rect x="88" y="44" width="44" height="44" rx="2"/><rect x="44" y="88" width="44" height="44" rx="2"/>
+    </g>
+    <g font-size="16" fill="#1E2226" text-anchor="middle"><text x="82" y="498">↑</text><text x="38" y="542">←</text><text x="126" y="542">→</text><text x="82" y="586">↓</text></g>
+    <text x="164" y="526" font-size="13" fill="#1E2226">Abstand links 1,70 m</text>
+    <text x="164" y="546" font-size="13" fill="#1E2226">vorne 1,60 m</text>
+    <rect x="160" y="556" width="160" height="22" fill="none" stroke="#575C63" stroke-dasharray="4 3"/>
+    <text x="164" y="572" font-size="13" fill="#1E2226">Ascheseite rechts</text>
+    <rect x="16" y="616" width="148" height="44" fill="#FBFAF7" stroke="#7A766E" rx="2"/><text x="90" y="643" font-size="15" font-weight="600" fill="#1E2226" text-anchor="middle">Drehen 90°</text>
+    <rect x="172" y="616" width="148" height="44" fill="#FBFAF7" stroke="#7A766E" rx="2"/><text x="246" y="643" font-size="15" font-weight="600" fill="#1E2226" text-anchor="middle">Spiegeln</text>
+    <rect x="168" y="612" width="156" height="52" fill="none" stroke="#575C63" stroke-dasharray="4 3"/>
+    <text x="246" y="608" font-size="11" fill="#575C63" text-anchor="middle">nur bei D1</text>
+    <text x="320" y="692" font-size="15" font-weight="600" fill="#B3261E" text-anchor="end" text-decoration="underline">Entfernen</text>
+    <!-- Pruefhinweise -->
+    <line x1="16" y1="712" x2="320" y2="712" stroke="#C9C5BC"/>
+    <text x="16" y="736" font-size="13" font-weight="600" fill="#1E2226">Prüfhinweise</text>
+    <polygon points="24,748 34,766 14,766" fill="none" stroke="#8A5300" stroke-width="1.5"/>
+    <g font-size="13" fill="#1E2226">
+      <text x="44" y="762">RHK-AK 250 P: An der Ascheseite sind</text>
+      <text x="44" y="780">nur 1,60 m frei, nötig sind mind. 2,00 m</text>
+      <text x="44" y="798">bis zur Wand. Schieben Sie den Kessel</text>
+      <text x="44" y="816">von der Wand weg.</text>
+    </g>
+    <text x="44" y="834" font-size="11" fill="#575C63">bei D1 + „Oder spiegeln Sie den Kessel.“ · kein Knopf</text>
+    <rect x="16" y="848" width="18" height="18" fill="#1E2226" rx="2"/><text x="20" y="862" font-size="13" fill="#FFFFFF">✓</text>
+    <text x="44" y="862" font-size="15" fill="#1E2226">Wartungsflächen zeigen</text>
+    <text x="16" y="884" font-size="13" fill="#575C63">Puffer-Empfehlung: etwa 5000 l (20 l je kW)</text>
+  </g>
+
+  <!-- Grundriss mit Geraeten, Massstab 1 m = 46 px -->
+  <g transform="translate(400,60)">
+    <text x="0" y="-12" font-size="13" font-weight="600" letter-spacing="0.8" fill="#1E2226">GRUNDRISS (Ausschnitt Abschnitt 2, maßstäblich)</text>
+    <defs>
+      <pattern id="schraffur" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#3F6487" stroke-width="1"/></pattern>
+      <pattern id="kreuz" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0 L5 5 M5 0 L0 5" stroke="#3F6487" stroke-width="0.7"/></pattern>
+    </defs>
+    <rect x="44" y="44" width="560" height="280" fill="#CFCBC3"/>
+    <g fill="#9BA5AC" stroke="#3A3F45"><rect x="44" y="0" width="280" height="44"/><rect x="324" y="0" width="280" height="44"/><rect x="604" y="44" width="44" height="280"/><rect x="0" y="44" width="44" height="280"/><rect x="44" y="324" width="280" height="44"/><rect x="324" y="324" width="280" height="44"/></g>
+    <!-- RHK-AK 250 P: A 3,33 / B 1,882 / Korpus 1,70 / Einschub 1,70 / Streifen 0,40 / Geblaese 0,80 / Aschetuer 1,5 x 1,4 / Mindestmass 2,0 -->
+    <rect x="44" y="163.8" width="78.2" height="86.6" fill="url(#schraffur)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <rect x="44" y="163.8" width="18.4" height="86.6" fill="url(#kreuz)" stroke="#3F6487" stroke-width="1.5"/>
+    <rect x="275.2" y="163.8" width="36.8" height="86.6" fill="url(#schraffur)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <rect x="206.2" y="250.4" width="69" height="64.4" fill="url(#schraffur)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <!-- Strang -->
+    <rect x="62.4" y="199.1" width="16" height="16" fill="#8C949A" stroke="#3A3F45"/>
+    <rect x="78.4" y="199.1" width="43.8" height="16" fill="#8C949A" stroke="#3A3F45"/>
+    <!-- Kessel -->
+    <rect x="122.2" y="163.8" width="153" height="86.6" fill="#E3E4E0" stroke="#1F5FAD" stroke-width="2"/>
+    <rect x="122.2" y="168" width="153" height="78.2" fill="none" stroke="#3A3F45" stroke-width="0.7"/>
+    <polygon points="122.2,199 114,207.1 122.2,215.2" fill="#8C949A" stroke="#3A3F45"/>
+    <rect x="249.9" y="246.2" width="18.4" height="4.2" fill="#7D858C" stroke="#3A3F45" stroke-width="0.6"/>
+    <text x="198" y="211" font-size="11" fill="#1E2226" text-anchor="middle">RHK-AK 250</text>
+    <!-- MC203 in Achse hinter der Geblaese-Flaeche -->
+    <rect x="312" y="183.5" width="55.8" height="47.2" fill="#E3E4E0" stroke="#3A3F45"/><circle cx="339.9" cy="207.1" r="20" fill="none" stroke="#3A3F45"/>
+    <text x="339.9" y="246" font-size="11" fill="#1E2226" text-anchor="middle">MC203</text>
+    <!-- Aschebehaelter zugeordnet -->
+    <rect x="214" y="262" width="46" height="36.8" fill="#E3E4E0" stroke="#3A3F45" stroke-dasharray="4 3"/>
+    <rect x="211" y="259" width="52" height="42.8" fill="none" stroke="#1F5FAD" stroke-dasharray="4 3"/>
+    <!-- Mindestmass-Kontur rot (unterschritten) + Mass frei -->
+    <rect x="206.2" y="250.4" width="69" height="92" fill="none" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="10 3 2 3"/>
+    <g stroke="#B3261E"><line x1="268" y1="250.4" x2="268" y2="324"/><line x1="264" y1="250.4" x2="272" y2="250.4"/><line x1="264" y1="324" x2="272" y2="324"/></g>
+    <text x="282" y="300" font-size="11" fill="#B3261E">1,60 m</text>
+    <!-- Abstandsmass links (Auswahl) -->
+    <g stroke="#1F5FAD"><line x1="44" y1="150" x2="122.2" y2="150"/><line x1="44" y1="145" x2="44" y2="155"/><line x1="122.2" y1="145" x2="122.2" y2="155"/></g>
+    <text x="83" y="143" font-size="11" fill="#1F5FAD" text-anchor="middle">1,70 m</text>
+    <!-- Geister abgewiesen -->
+    <rect x="500" y="80" width="120" height="64" fill="#B3261E" fill-opacity="0.3" stroke="#B3261E" stroke-width="2"/>
+    <text x="560" y="116" font-size="11" fill="#B3261E" text-anchor="middle">abgewiesen</text>
+    <g font-size="12" fill="#575C63">
+      <text x="0" y="382">Kessel = Aufstellmaß (blau, ausgewählt), dünne Innenlinie = Korpus (Einbringbreite),</text><text x="0" y="400">kleines dunkles Rechteck am Rand = Schaltkasten (zeigt die Ascheseite).</text>
+      <text x="0" y="418">Einschubfläche mit Strang (Schleuse + Stoker); am wandseitigen Ende Wandstreifen 400 (Kreuzschraffur, Rand durchgezogen).</text>
+      <text x="0" y="436">Mindestmaß Ascheseite 2,00 m nur als Strich-Punkt-Kontur; hier rot, weil nur 1,60 m bis zur Wand frei sind (P6).</text>
+      <text x="0" y="454">Aschebehälter gehört zum Kessel: dünner blauer Rahmen bei Auswahl, Fläche bleibt blau (kein Konflikt).</text>
+      <text x="0" y="472">Gestrichelt = geschätzte Maße · rot gefüllt = Geister-Gerät beim Ziehen · Abstandsmaße nur bei Auswahl, nie im Export.</text>
+    </g>
+  </g>
+</svg>

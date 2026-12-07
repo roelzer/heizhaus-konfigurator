@@ -1,0 +1,9 @@
+﻿2026-12-02 | npmrc-ignore-scripts | .npmrc | Nur ignore-scripts=true, Empfehlung Sicherheitsprüfer S2
+2026-12-02 | setup-ignore-scripts | .claude/dev-team.json | Setup npm ci --ignore-scripts statt .npmrc (Abhängigkeits-Schranke wertet .npmrc-Freigabe nicht aus)
+2026-12-02 | setup-ignore-scripts | .claude/dev-team.json | Setup npm ci --ignore-scripts statt .npmrc (Abhängigkeits-Schranke wertet .npmrc-Freigabe nicht aus)
+2026-12-02 | abnahme-beivorschau | tests/abnahme/abnahme-app-hilfen.js | Attrappe um beiVorschau ergänzen (Schnittstelle nach Versiegeln dokumentiert erweitert), Testerwartungen unverändert
+2026-12-02 | abnahme-beivorschau-2 | tests/abnahme/abnahme-app-hilfen.js, .dev-team/verdeckt/abnahme-app-hilfen.js.verdeckt, docs/ABNAHME_PRUEFSUMMEN.txt | Attrappe um beiVorschau ergänzen inkl. versiegelter Kopie und Prüfsummen, Testerwartungen unverändert
+2026-12-02 | befundrunde-testpflege | tests/ansicht3d/ansicht.test.js, tests/ansicht3d/bildaufnahme.test.js | Tester: bildAufnehmen(vorgabe), Bildbreite 55->50 %, Test für gelöschtes schriftfeldRechteck entfernt (Entscheidungen Projektleiter)
+2026-12-02 | befundrunde-testpflege | tests/ansicht3d/ansicht.test.js, tests/ansicht3d/bildaufnahme.test.js | Tester: bildAufnehmen(vorgabe), Bildbreite 55->50 %, Test für gelöschtes schriftfeldRechteck entfernt (Entscheidungen Projektleiter)
+2026-12-02 | abnahme-aufraeumen | tests/abnahme/*, .dev-team/verdeckt/*, docs/ABNAHME_PRUEFSUMMEN.txt | Tester: console-Attrappen prüfend statt stumm, Selektoren über dataset.test, Hilfsdatei ohne Testmuster – Testerwartungen unverändert
+2026-12-03 | auftrag2-raumwerte | tests/abnahme/*, .dev-team/verdeckt/*, docs/ABNAHME_PRUEFSUMMEN.txt | Tester: Innenraum mit lichter Hoehe 2,30 m je Lage (B2) und umbauter Raum mit Gefaelleschicht (C2) in bestehenden Tests nachziehen, Simon Stopp 2 Auftrag 2

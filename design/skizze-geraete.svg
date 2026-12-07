@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <title>Skizze Auftrag 2, Runde 2: Kessel auf Aufstellmass (Seitenansicht Ascheseite und Draufsicht RHK-AK 250 P), Wandstreifen, Mindestmass-Flaeche, HSK-RA-Tonne hinten</title>
+  <defs>
+    <pattern id="s" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#3F6487"/></pattern>
+    <pattern id="k" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0 L6 6 M6 0 L0 6" stroke="#3F6487" stroke-width="0.8"/></pattern>
+  </defs>
+  <rect width="1200" height="900" fill="#E4E1DA"/>
+
+  <!-- ============ 1 Seitenansicht (Blick auf die Ascheseite, lokal +z), Massstab 1 m = 80 px ============ -->
+  <text x="24" y="30" font-size="16" font-weight="600" fill="#1E2226">1  Seitenansicht auf die Ascheseite – RHK-AK 250 P (1 m = 80 px, schematisch)</text>
+  <g transform="translate(0,20)">
+    <line x1="20" y1="330" x2="620" y2="330" stroke="#8F8B83" stroke-width="2"/>
+    <!-- Lagerwand -->
+    <rect x="40" y="122" width="20" height="208" fill="#9BA5AC" stroke="#3A3F45"/>
+    <text x="22" y="114" font-size="12" fill="#1E2226">Lagerwand</text>
+    <!-- Flaechen am Boden -->
+    <rect x="60" y="330" width="136" height="6" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <rect x="60" y="330" width="32" height="6" fill="url(#k)" stroke="#3F6487"/>
+    <rect x="462" y="330" width="64" height="6" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <!-- Einschub-Strang: Schleuse + Motor am wandseitigen Ende, Rohr waagerecht -->
+    <rect x="92" y="250" width="28" height="28" fill="#8C949A" stroke="#3A3F45"/>
+    <rect x="99" y="230" width="14" height="20" rx="3" fill="#4A5056" stroke="#3A3F45"/>
+    <rect x="120" y="250" width="76" height="28" fill="#8C949A" stroke="#3A3F45"/>
+    <text x="68" y="210" font-size="12" fill="#1E2226">Zellenradschleuse</text><text x="68" y="224" font-size="12" fill="#1E2226">+ Motor</text>
+    <text x="96" y="300" font-size="12" fill="#1E2226">Stoker waagerecht</text>
+    <!-- Kessel -->
+    <rect x="199" y="323.6" width="260" height="6.4" fill="#3A3F45"/>
+    <rect x="196" y="171" width="266" height="153" fill="#E3E4E0" stroke="#3A3F45"/>
+    <line x1="196" y1="176" x2="462" y2="176" stroke="#3A3F45" stroke-width="0.8"/>
+    <!-- Feuerraumtuer an der Stirnseite (Profil), endet ueber dem Stoker -->
+    <rect x="192" y="186" width="4" height="53" fill="#7D858C" stroke="#3A3F45"/>
+    <!-- Geblaese + Abgasrohr -->
+    <rect x="388" y="131" width="70" height="40" rx="18" fill="#8C949A" stroke="#3A3F45"/>
+    <rect x="462" y="137" width="48" height="28" fill="#B8BDC1" stroke="#3A3F45"/>
+    <text x="380" y="122" font-size="12" fill="#1E2226">Rauchgasgebläse, Abgasrohr</text>
+    <!-- Schaltkasten und Ascheraumtuer an der Ascheseite, Geblaese-Ende -->
+    <rect x="418" y="175" width="32" height="48" fill="#7D858C" stroke="#3A3F45"/>
+    <rect x="410" y="270" width="40" height="38" fill="#7D858C" stroke="#3A3F45"/>
+    <text x="470" y="200" font-size="12" fill="#1E2226">Schaltkasten (im Rand)</text>
+    <text x="470" y="292" font-size="12" fill="#1E2226">Ascheraumtür</text>
+    <!-- Tonne 400 l davor (geschaetzt) -->
+    <rect x="350" y="258" width="64" height="72" fill="#9EA4A8" fill-opacity="0.85" stroke="#3A3F45" stroke-dasharray="5 3"/>
+    <!-- Masse -->
+    <g stroke="#3A3F45"><line x1="60" y1="354" x2="196" y2="354"/><line x1="60" y1="348" x2="60" y2="360"/><line x1="196" y1="348" x2="196" y2="360"/><line x1="92" y1="350" x2="92" y2="358"/><line x1="462" y1="348" x2="462" y2="360"/><line x1="526" y1="348" x2="526" y2="360"/><line x1="196" y1="354" x2="526" y2="354"/></g>
+    <text x="128" y="372" font-size="11" fill="#3A3F45" text-anchor="middle">Einschubabstand 1700</text>
+    <text x="76" y="388" font-size="11" fill="#3A3F45" text-anchor="middle">Streifen 400</text>
+    <text x="329" y="372" font-size="11" fill="#3A3F45" text-anchor="middle">Kessellänge A 3330</text>
+    <text x="494" y="372" font-size="11" fill="#3A3F45" text-anchor="middle">800</text>
+    <text x="140" y="400" font-size="11" fill="#575C63">Strang = 1700 − 400 = 1300 mm (je Größe 850 … 1900)</text>
+  </g>
+
+  <!-- ============ 2 Draufsicht RHK-AK 250 P mit allen Flaechen, Zustand H2 + H12 ============ -->
+  <text x="24" y="460" font-size="16" font-weight="600" fill="#1E2226">2  Draufsicht – Kessel ausgewählt (H2), Mindestmaß unterschritten (H12, P6)</text>
+  <g transform="translate(0,410)">
+    <!-- Waende: links Lagerwand, vorne Wand -->
+    <rect x="40" y="80" width="20" height="320" fill="#9BA5AC" stroke="#3A3F45"/>
+    <rect x="40" y="378.6" width="540" height="20" fill="#9BA5AC" stroke="#3A3F45"/>
+    <text x="566" y="394" font-size="12" fill="#1E2226" text-anchor="end">Wand vorne</text>
+    <!-- Einschubflaeche + Wandstreifen -->
+    <rect x="60" y="100" width="136" height="150.6" fill="#3F6487" fill-opacity="0.14"/>
+    <rect x="60" y="100" width="136" height="150.6" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <rect x="60" y="100" width="32" height="150.6" fill="url(#k)" stroke="#3F6487" stroke-width="1.5"/>
+    <!-- Geblaese-Flaeche -->
+    <rect x="462.4" y="100" width="64" height="150.6" fill="#3F6487" fill-opacity="0.14"/>
+    <rect x="462.4" y="100" width="64" height="150.6" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <!-- Flaeche vor der Aschetuer 1500 x 1400 -->
+    <rect x="342.4" y="250.6" width="120" height="112" fill="#3F6487" fill-opacity="0.14"/>
+    <rect x="342.4" y="250.6" width="120" height="112" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <!-- Einschub-Strang -->
+    <rect x="92" y="161.3" width="28" height="28" fill="#8C949A" stroke="#3A3F45"/>
+    <rect x="120" y="161.3" width="76" height="28" fill="#8C949A" stroke="#3A3F45"/>
+    <!-- Kessel: Grundflaeche = Aufstellmass, Korpus mittig, Rand -->
+    <rect x="196" y="100" width="266.4" height="150.6" fill="#E3E4E0" stroke="#1F5FAD" stroke-width="2"/>
+    <rect x="196" y="107.3" width="266.4" height="136" fill="none" stroke="#3A3F45" stroke-width="0.8"/>
+    <polygon points="196,165 186,175.3 196,185.6" fill="#8C949A" stroke="#3A3F45"/>
+    <rect x="418.4" y="243.3" width="32" height="7.3" fill="#7D858C" stroke="#3A3F45" stroke-width="0.8"/>
+    <rect x="250.6" y="100.5" width="24" height="6" fill="#3A3F45"/><rect x="383.8" y="100.5" width="24" height="6" fill="#3A3F45"/>
+    <text x="329" y="180" font-size="12" fill="#1E2226" text-anchor="middle">RHK-AK 250 P</text>
+    <!-- Tonne 400 l, zugeordnet: gestrichelt + duenner blauer Rahmen -->
+    <rect x="350" y="262" width="80" height="64" fill="#E3E4E0" stroke="#3A3F45" stroke-dasharray="4 3"/>
+    <rect x="346" y="258" width="88" height="72" fill="none" stroke="#1F5FAD" stroke-dasharray="4 3"/>
+    <text x="390" y="298" font-size="11" fill="#1E2226" text-anchor="middle">400 l</text>
+    <!-- Mindestmass-Flaeche 2000 tief: nur Kontur Strich-Punkt, rot weil unterschritten -->
+    <rect x="342.4" y="250.6" width="120" height="160" fill="none" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="10 3 2 3"/>
+    <!-- rotes Mass frei 1,60 m -->
+    <g stroke="#B3261E"><line x1="438.4" y1="250.6" x2="438.4" y2="378.6"/><line x1="434.4" y1="250.6" x2="442.4" y2="250.6"/><line x1="434.4" y1="378.6" x2="442.4" y2="378.6"/></g>
+    <text x="444" y="350" font-size="12" fill="#B3261E">1,60 m</text>
+    <text x="470" y="424" font-size="12" fill="#B3261E">Gang mind. 2,00 m</text>
+    <!-- Abstandsmass links (Auswahl) -->
+    <g stroke="#1F5FAD"><line x1="60" y1="86" x2="196" y2="86"/><line x1="60" y1="82" x2="60" y2="90"/><line x1="196" y1="82" x2="196" y2="90"/></g>
+    <text x="128" y="80" font-size="12" fill="#1F5FAD" text-anchor="middle">1,70 m</text>
+  </g>
+  <!-- Legende Draufsicht -->
+  <g transform="translate(620,470)" font-size="12" fill="#1E2226">
+    <text x="0" y="0" font-size="13" font-weight="600">Legende Draufsicht</text>
+    <rect x="0" y="12" width="28" height="16" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/><text x="38" y="25">Wartungsfläche (Einschub, Gebläse, vor der Aschetür)</text>
+    <rect x="0" y="36" width="28" height="16" fill="url(#k)" stroke="#3F6487" stroke-width="1.5"/><text x="38" y="49">Wandstreifen 300/400: Kreuzschraffur, Rand durchgezogen</text>
+    <line x1="0" y1="68" x2="28" y2="68" stroke="#3F6487" stroke-width="1.5" stroke-dasharray="10 3 2 3"/><text x="38" y="72">Mindestmaß Ascheseite: nur Strich-Punkt-Kontur</text>
+    <line x1="0" y1="90" x2="28" y2="90" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="10 3 2 3"/><text x="38" y="94">… unterschritten (P6): rot + Maß „{frei} m“</text>
+    <rect x="0" y="104" width="28" height="16" fill="#E3E4E0" stroke="#1F5FAD" stroke-width="2"/><text x="38" y="117">Kessel = Aufstellmaß; dünne Innenlinie = Korpus</text>
+    <rect x="0" y="128" width="28" height="16" fill="none" stroke="#1F5FAD" stroke-dasharray="4 3"/><text x="38" y="141">zugeordneter Aschebehälter (nur bei Auswahl des Kessels)</text>
+    <rect x="6" y="152" width="16" height="8" fill="#7D858C" stroke="#3A3F45"/><text x="38" y="161">Schaltkasten im Rand = Ascheseite</text>
+    <text x="0" y="190" fill="#575C63">Strang (Schleuse + Stoker) liegt in der Einschubfläche,</text>
+    <text x="0" y="206" fill="#575C63">beginnt am Wandstreifen; der Streifen bleibt frei.</text>
+    <text x="0" y="222" fill="#575C63">Aschetür-Fläche frei, aber Gang 1,60 &lt; 2,00 m → P6 (Warnung).</text>
+  </g>
+
+  <!-- ============ 3 HSK-RA mit Tonne hinten (kein Konflikt) ============ -->
+  <text x="640" y="30" font-size="16" font-weight="600" fill="#1E2226">3  HSK-RA: 40-l-Tonne hinten am Kesselfuß</text>
+  <g transform="translate(0,0)">
+    <rect x="660" y="60" width="20" height="120" fill="#9BA5AC" stroke="#3A3F45"/>
+    <!-- Einschub + Streifen -->
+    <rect x="680" y="89" width="80" height="62" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <rect x="680" y="89" width="24" height="62" fill="url(#k)" stroke="#3F6487" stroke-width="1.5"/>
+    <rect x="704" y="110" width="28" height="20" fill="#8C949A" stroke="#3A3F45"/><rect x="732" y="110" width="28" height="20" fill="#8C949A" stroke="#3A3F45"/>
+    <!-- Geblaese-Flaeche bleibt blau -->
+    <rect x="880" y="89" width="64" height="62" fill="#3F6487" fill-opacity="0.14"/>
+    <rect x="880" y="89" width="64" height="62" fill="url(#s)" stroke="#3F6487" stroke-dasharray="6 4"/>
+    <!-- Kessel -->
+    <rect x="760" y="89" width="120" height="62" fill="#E3E4E0" stroke="#1F5FAD" stroke-width="2"/>
+    <polygon points="760,110 752,120 760,130" fill="#8C949A" stroke="#3A3F45"/>
+    <text x="820" y="124" font-size="11" fill="#1E2226" text-anchor="middle">HSK-RA 30</text>
+    <!-- Asche-Stutzen + Tonne -->
+    <rect x="880" y="114" width="24" height="12" fill="#8C949A" stroke="#3A3F45"/>
+    <circle cx="920" cy="120" r="16" fill="#E3E4E0" stroke="#3A3F45" stroke-dasharray="4 3"/>
+    <rect x="900" y="100" width="40" height="40" fill="none" stroke="#1F5FAD" stroke-dasharray="4 3"/>
+    <g stroke="#3A3F45"><line x1="880" y1="170" x2="936" y2="170"/><line x1="880" y1="165" x2="880" y2="175"/><line x1="936" y1="165" x2="936" y2="175"/></g>
+    <text x="908" y="188" font-size="11" fill="#3A3F45" text-anchor="middle">ca. 700</text>
+    <text x="660" y="214" font-size="12" fill="#1E2226">Tonne ragt in die Gebläse-Fläche – gehört zum Kessel, daher:</text>
+    <text x="660" y="232" font-size="12" fill="#1E2226">Fläche bleibt blau, keine Warnkontur, Stutzen verbindet sichtbar,</text>
+    <text x="660" y="250" font-size="12" fill="#1E2226">bei Auswahl dünner blauer Rahmen, Liste „· gehört zu HSK-RA 30“.</text>
+    <text x="660" y="268" font-size="12" fill="#575C63">Ein fremdes Gerät an derselben Stelle wäre rot (H4).</text>
+    <text x="660" y="290" font-size="12" fill="#575C63">HSK-RA-Maße schematisch (Länge A, Einschub ca. 1000 geschätzt).</text>
+  </g>
+
+  <!-- Spiegeln nur bei D1 -->
+  <g transform="translate(640,330)">
+    <rect x="0" y="0" width="536" height="96" fill="none" stroke="#575C63" stroke-dasharray="6 4"/>
+    <text x="12" y="22" font-size="13" font-weight="600" fill="#1E2226">Nur bei D1: Spiegeln</text>
+    <text x="12" y="42" font-size="12" fill="#1E2226">Ascheraumtür, Schaltkasten, Griffe, Aschetür- und Mindestmaß-Fläche wechseln</text>
+    <text x="12" y="58" font-size="12" fill="#1E2226">die Längsseite; Einschub, Gebläse, Grundfläche bleiben. Nicht = Drehen 180°.</text>
+    <text x="12" y="80" font-size="12" fill="#575C63">Bei D2 entfällt alles in diesem Kasten.</text>
+  </g>
+
+  <text x="24" y="884" font-size="12" fill="#575C63">Farben: Korpus #E3E4E0, Stahl #8C949A, Rohr #B8BDC1, Antrieb #4A5056, Tonne #9EA4A8, Kontur #3A3F45, Wartung #3F6487, rot #B3261E, Auswahl #1F5FAD. Keine Logos/Schrift.</text>
+</svg>

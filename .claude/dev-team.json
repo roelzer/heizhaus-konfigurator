@@ -1,0 +1,12 @@
+{
+  "profil": "web",
+  "setup": "npm ci --ignore-scripts",
+  "testbefehl": "npm test",
+  "testzahl_muster": "Tests\\s+(\\d+) passed",
+  "zusatzbefehle": [
+    "npm run build"
+  ],
+  "sicherheitsbefehl": "npm audit --audit-level=high",
+  "plugin_stand": "",
+  "meilensteinbefehle": []
+}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif">
+  <title>Exportbild 1600 x 1000 px (PNG; PDF bettet dasselbe Bild auf A4 quer ein). Zustand Z3, Dach drauf, Projektname gesetzt.</title>
+  <rect width="1600" height="1000" fill="#FFFFFF"/>
+  <!-- Rahmen: 24 px Rand, 2 px -->
+  <rect x="24" y="24" width="1552" height="952" fill="none" stroke="#1E2226" stroke-width="2"/>
+  <!-- Bodenraster -->
+  <g stroke="#D2CEC5"><line x1="24" y1="700" x2="1000" y2="530"/><line x1="24" y1="840" x2="1000" y2="670"/><line x1="260" y1="976" x2="700" y2="240"/></g>
+  <!-- Modell, eingepasst links/oben vom Schriftfeld -->
+  <polygon points="180,500 600,440 840,550 420,620" fill="#CFCBC3" stroke="#8F8B83"/>
+  <polygon points="180,500 390,470 390,350 180,380" fill="#9BA5AC" stroke="#3A3F45"/>
+  <polygon points="390,470 600,440 600,320 390,350" fill="#9BA5AC" stroke="#3A3F45"/>
+  <polygon points="600,440 840,550 840,430 600,320" fill="#8E989F" stroke="#3A3F45"/>
+  <polygon points="180,500 420,620 420,500 180,380" fill="#A7B0B6" stroke="#3A3F45"/>
+  <polygon points="420,620 630,585 630,465 420,500" fill="#A7B0B6" stroke="#3A3F45"/>
+  <polygon points="630,585 840,550 840,430 630,465" fill="#A7B0B6" stroke="#3A3F45"/>
+  <polygon points="180,380 390,350 600,320 840,430 630,465 420,500" fill="#3B4146" stroke="#1E2226"/>
+  <g stroke="#3A3F45"><line x1="424" y1="660" x2="844" y2="590"/></g>
+  <text x="600" y="652" font-family="Consolas, Roboto Mono, monospace" font-size="16" fill="#3A3F45">12,116 m</text>
+  <!-- Schriftfeld 520 x 392 px, links oben bei (1040, 568) -->
+  <g transform="translate(1040,568)">
+    <rect width="520" height="392" fill="#FFFFFF" stroke="#1E2226" stroke-width="2"/>
+    <!-- Projektzeile 48 px, max. 488 px Text, sonst gekuerzt mit … -->
+    <text x="16" y="32" font-size="22" font-weight="600" fill="#1E2226">Heizhaus Nahwärme Nord – Variante mit großem Lag…</text>
+    <line x1="0" y1="48" x2="520" y2="48" stroke="#C9C5BC"/>
+    <!-- Metazeile 32 px -->
+    <text x="16" y="70" font-family="Consolas, Roboto Mono, monospace" font-size="18" fill="#575C63">02.12.2026</text>
+    <text x="504" y="70" font-family="Consolas, Roboto Mono, monospace" font-size="18" fill="#1E2226" text-anchor="end">2 × 1</text>
+    <line x1="0" y1="80" x2="520" y2="80" stroke="#1E2226" stroke-width="2"/>
+    <!-- 7 Zeilen à 40 px: 80..360 -->
+    <g font-size="20" fill="#575C63"><text x="16" y="107">Plattenmaß</text><text x="16" y="147">Wände</text><text x="16" y="187">Grundfläche</text><text x="16" y="227">Dachfläche</text><text x="16" y="267">Umbauter Raum (brutto)</text><text x="16" y="307">Innenraum (lichte Maße)</text><text x="16" y="347">Flachdach</text></g>
+    <g font-size="24" font-weight="600" fill="#1E2226" text-anchor="end"><text x="504" y="108">12,116 × 6,058 m</text><text x="504" y="148">6 / 6</text><text x="504" y="188">73,40 m²</text><text x="504" y="228">73,40 m²</text><text x="504" y="268">226,88 m³</text><text x="504" y="308">176,28 m³</text><text x="504" y="348">ja</text></g>
+    <g stroke="#C9C5BC"><line x1="0" y1="120" x2="520" y2="120"/><line x1="0" y1="160" x2="520" y2="160"/><line x1="0" y1="200" x2="520" y2="200"/><line x1="0" y1="240" x2="520" y2="240"/><line x1="0" y1="280" x2="520" y2="280"/><line x1="0" y1="320" x2="520" y2="320"/><line x1="0" y1="360" x2="520" y2="360"/></g>
+    <!-- Fusszeile 32 px: 360..392 -->
+    <text x="16" y="381" font-size="13" fill="#575C63">Skizze, unverbindlich · Außenmaße nach ISO 668 (20′) · Wand 6,058 × 2,591 m</text>
+  </g>
+</svg>

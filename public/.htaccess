@@ -1,0 +1,16 @@
+# Auslieferung auf Apache-Webspace (docs/ARCHITEKTUR.md §8).
+# Braucht mod_rewrite und mod_headers. Fehlt eines, muss das vor dem Upload gemeldet werden.
+
+# HTTP immer auf HTTPS umleiten.
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Keine Ordnerauflistung.
+Options -Indexes
+
+# Dieselben Kopfzeilen wie preview.headers in vite.config.js, dazu HSTS.
+Header always set Strict-Transport-Security "max-age=31536000"
+Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"

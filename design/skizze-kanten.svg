@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" font-family="Segoe UI, Arial, sans-serif">
+  <title>Kanten-Zustaende in 3D und Trefferband (Draufsicht und Schnitt)</title>
+  <rect width="1200" height="520" fill="#E4E1DA"/>
+  <text x="24" y="34" font-size="16" font-weight="600" fill="#1E2226">Kantenabschnitt – fünf Zustände (Ansicht schräg von vorne)</text>
+  <!-- Zustand-Kacheln: je ein Plattenstueck mit einem Abschnitt -->
+  <g font-size="13" fill="#1E2226">
+    <!-- 1 frei -->
+    <g transform="translate(24,60)">
+      <polygon points="0,120 180,120 210,90 30,90" fill="#CFCBC3" stroke="#8F8B83"/>
+      <line x1="14" y1="118" x2="166" y2="118" stroke="#B8430B" stroke-width="7"/>
+      <text x="0" y="160" font-weight="600">1 Frei</text><text x="0" y="178" fill="#575C63">orange Streifen 0,30 m,</text><text x="0" y="194" fill="#575C63">Lücke 0,25 m an den Enden,</text><text x="0" y="210" fill="#575C63">unbeleuchtet</text>
+    </g>
+    <!-- 2 Hover/Druck -->
+    <g transform="translate(260,60)">
+      <polygon points="0,120 180,120 210,90 30,90" fill="#CFCBC3" stroke="#8F8B83"/>
+      <polygon points="0,120 180,120 180,20 0,20" fill="#B8430B" fill-opacity="0.35" stroke="#B8430B" stroke-width="2"/>
+      <line x1="14" y1="118" x2="166" y2="118" stroke="#B8430B" stroke-width="7"/>
+      <text x="0" y="160" font-weight="600">2 Vorschau „setzen“</text><text x="0" y="178" fill="#575C63">Maus darüber / Finger liegt auf.</text><text x="0" y="194" fill="#575C63">Geister-Wand 35 % + Kontur.</text><text x="0" y="210" fill="#575C63">Finger wegziehen = Abbruch</text>
+    </g>
+    <!-- 3 Wand -->
+    <g transform="translate(496,60)">
+      <polygon points="0,120 180,120 210,90 30,90" fill="#CFCBC3" stroke="#8F8B83"/>
+      <polygon points="0,120 180,120 180,20 0,20" fill="#9BA5AC" stroke="#3A3F45"/>
+      <text x="0" y="160" font-weight="600">3 Wand gesetzt</text><text x="0" y="178" fill="#575C63">stahlgrau, dunkle Kontur,</text><text x="0" y="194" fill="#575C63">Fuge zur Nachbarwand</text>
+    </g>
+    <!-- 4 Hover entfernen -->
+    <g transform="translate(732,60)">
+      <polygon points="0,120 180,120 210,90 30,90" fill="#CFCBC3" stroke="#8F8B83"/>
+      <polygon points="0,120 180,120 180,20 0,20" fill="#9BA5AC"/>
+      <polygon points="0,120 180,120 180,20 0,20" fill="#B3261E" fill-opacity="0.30" stroke="#B3261E" stroke-width="2"/>
+      <text x="0" y="160" font-weight="600">4 Vorschau „entfernen“</text><text x="0" y="178" fill="#575C63">rote Überlagerung 30 %</text><text x="0" y="194" fill="#575C63">+ rote Kontur</text>
+    </g>
+    <!-- 5 Fokus aus Schema -->
+    <g transform="translate(968,60)">
+      <polygon points="0,120 180,120 210,90 30,90" fill="#CFCBC3" stroke="#8F8B83"/>
+      <line x1="14" y1="118" x2="166" y2="118" stroke="#B8430B" stroke-width="7"/>
+      <rect x="6" y="104" width="168" height="26" fill="none" stroke="#1F5FAD" stroke-width="2"/>
+      <text x="0" y="160" font-weight="600">5 Tastaturfokus</text><text x="0" y="178" fill="#575C63">Abschnitt im Grundriss</text><text x="0" y="194" fill="#575C63">fokussiert → blaue Kontur</text>
+    </g>
+  </g>
+  <!-- Trefferband Draufsicht -->
+  <text x="24" y="320" font-size="16" font-weight="600" fill="#1E2226">Trefferband (unsichtbar), Draufsicht auf eine Seite mit 2 Abschnitten</text>
+  <g transform="translate(60,350)">
+    <rect x="0" y="40" width="720" height="110" fill="#CFCBC3" stroke="#8F8B83"/>
+    <text x="360" y="130" font-size="13" fill="#575C63" text-anchor="middle">Platte</text>
+    <!-- Plattenkante bei y=40 -->
+    <rect x="15" y="16" width="330" height="48" fill="#1F5FAD" fill-opacity="0.12" stroke="#1F5FAD" stroke-dasharray="4 3"/>
+    <rect x="375" y="16" width="330" height="48" fill="#1F5FAD" fill-opacity="0.12" stroke="#1F5FAD" stroke-dasharray="4 3"/>
+    <line x1="15" y1="46" x2="345" y2="46" stroke="#B8430B" stroke-width="12"/>
+    <line x1="375" y1="46" x2="705" y2="46" stroke="#B8430B" stroke-width="12"/>
+    <g font-size="12" fill="#1E2226"><text x="150" y="10">Abschnitt 1 (6,058 m)</text><text x="510" y="10">Abschnitt 2</text><text x="345" y="90">Lücke/Fuge</text></g>
+    <g font-size="12" fill="#575C63"><text x="740" y="22">0,6 m außen</text><text x="740" y="44">Plattenkante</text><text x="740" y="66">0,6 m innen</text><text x="740" y="100">→ Band 1,2 m breit, Länge minus 0,25 m je Ende</text><text x="740" y="118">→ dazu Fläche der Geister-Wand (Tipp „in die Luft“)</text><text x="740" y="136">→ sonst nächste Mittellinie ≤ 28 px (Finger) / 8 px (Maus)</text><text x="740" y="154">→ zwei gleich nah (≤ 6 px Unterschied): nichts tun, Hinweis M11</text></g>
+  </g>
+</svg>

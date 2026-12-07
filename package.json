@@ -1,0 +1,23 @@
+{
+  "name": "heizhaus-konfigurator",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "jspdf": "4.2.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

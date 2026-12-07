@@ -1,0 +1,56 @@
+# Befundliste nach der Meilenstein-Prüfung M1+M2
+
+Stand 2026-12-02. Eine Liste für **einen** Entwickler (Befundrunde, Phase 8.5). Quellen: Gesamt-Review (Reviewer), Architekt (Commit 60189af, ARCHITEKTUR.md §3 R10, §5, §6, AE-12), Designer (DESIGN.md §10 T1–T13, design/tokens.json, design/vorgabe.md), Sicherheitsprüfer, gesammelte Paket-Befunde. Testerwartungen in Abnahmetests (`tests/abnahme/`) werden **nicht** geändert.
+
+## A. Struktur (Reviewer gesamt + Architekt)
+1. **W2 – Schriftfeld-Rechteck nur in export/layout.js (macht R10 grün).**
+   - `src/export/layout.js`: neu `exportAufnahmeVorgabe() → { breite_px, hoehe_px, hintergrund, rand_px, schriftfeld }` (Größe und Schriftfeld aus `exportLayout()`, `hintergrund`/`rand_px` aus `tokens.export`). Achtung Designer: Export-Einpassung mit 48 px Rand laut `szene3d.kamera.$einpassen` – prüfen, ob `rand_px` dafür die richtige Quelle ist oder ein eigener Wert in die Vorgabe gehört (ARCHITEKTUR §6 hat Vorrang, bei Widerspruch melden).
+   - `src/ansicht3d/bildaufnahme.js`: `schriftfeldRechteck()` und den Token-Import löschen; es bleibt `schneidetSchriftfeld(ecken_px, rechteck)`.
+   - `src/ansicht3d/ansicht.js`: `bildAufnehmen(vorgabe)` nutzt nur die Vorgabe statt `tokens.export`; fehlende/unvollständige Vorgabe → `Error` mit verständlicher Meldung.
+   - `src/oberflaeche/app.js`: `ansicht.bildAufnehmen(exportAufnahmeVorgabe())`.
+   - Tests: Fake-Ansichten in `tests/oberflaeche/app.test.js` und `tests/zusammenspiel/*` nehmen den Parameter an (diese Testdateien darfst du dafür anpassen, ohne Erwartungen abzuschwächen); `tests/export/layout.test.js`: `exportAufnahmeVorgabe()` = `{ breite_px: 1600, hoehe_px: 1000, hintergrund: tokens.export.hintergrund, rand_px: 24, schriftfeld: { links_px: 1040, oben_px: 568, breite_px: 520, hoehe_px: 392 } }`; `app.test.js` prüft den Aufruf mit genau `exportAufnahmeVorgabe()`.
+2. **W1 – `schemaMindestBreite_px(konfig)`** in `src/oberflaeche/schema.js` (= 2·`schemaSegmentDicke_px` + rasterX·`schemaSegmentLaengeMin_px`), genutzt von `schemaGeometrie` und `schema-dom.js`. Test: 4×1 → 264, 1×1 → 132; mit dieser Breite kein Fehler, mit 1 px weniger `RangeError`.
+3. **K2 – `rasterGrenzen()`** in `src/logik/konfiguration.js` → `{ x: { min, max }, z: { min, max } }` (eingefroren, aus masse.js); `app.js` nutzt sie statt des Abtastens per `RangeError`. Test `test_a1_rastergrenzen_funktion`.
+4. **K4 – `istKante(konfig, kantenId)`** in `src/logik/konfiguration.js`; nutzen in `konfiguration.js` (schalteWand), `geometrie.js`, `oberflaeche/texte.js`, `ansicht3d/ansicht.js`. Test `test_a3_ist_kante`: 2×1 → `'vorne-1'` true, `'vorne-2'`, `'oben-0'`, `''`, `undefined` false.
+5. **W3 – Kopfkommentar von `src/oberflaeche/oberflaechen-texte.js`** an AE-12 anpassen (zwei Textorte, Aufteilung laut ARCHITEKTUR §5/AE-12).
+6. **P2 K1 / K3 – schmales Leerzeichen und Maßpaar:** `src/export/schriftfeld.js` nutzt kein eigenes `SCHMALES_LEERZEICHEN`; `src/logik/stueckliste.js` baut das Maßpaar ohne Einheit nicht selbst, sondern über eine Funktion in `logik/format.js` (z. B. `formatiereMassPaarZahl(a_m, b_m)`, von `formatiereMassPaar` mitbenutzt). `export/` darf `logik/` nicht importieren – prüfe R1; wenn nicht erlaubt, die Konstante in export über eine erlaubte Quelle (Tokens/eigene Konstante mit Kommentar) lösen und melden.
+
+## B. Sicherheit (Sicherheitsprüfer B1)
+7. `normiereProjektname` (`src/oberflaeche/texte.js`): zusätzlich U+00AD, U+061C, U+180E, U+FFF9–FFFB und Tag-Zeichen U+E0000–E007F ersetzen – am einfachsten `/[\p{Cc}\p{Cf}  ]/gu`, dabei U+202F (Zs) bleibt erlaubt. Tests für U+061C, U+00AD und ein Tag-Zeichen (neue Testdatei, bestehende Erwartungen bleiben).
+
+## C. Gestaltung (Designer, DESIGN.md §10, tokens.json neu)
+8. **T1** Haus in der Startansicht nicht unter dem schwebenden Schriftfeld: Einpassung nach `szene3d.kamera.$einpassen` (Desktop, Handy, Export). Test: bei keiner der 16 Plattengrößen überschneidet das Haus das Schriftfeld (reine Funktion, wo möglich).
+9. **T2** Meldung: Desktop oben links, höchstens `meldungBreiteMax_px` (480) breit; Handy volle Breite, unten in der 3D-Fläche; überdeckt das Schriftfeld nicht.
+10. **T3** Ohne 3D-Grafik: Text oben links, Zurücksetzen-/Draufsicht-Knopf und Bedienhinweis ausblenden, Warndreieck in der Fehlerfarbe; Schriftfeld verdeckt den Hinweistext nicht.
+11. **T5/T6/T7** Schriftfeld-Kopf: Zeile 2 über die ganze Breite, Kennung rechtsbündig; Breite `schriftfeldBildschirmBreite_px` (340); in der Bedienleiste 100 % der Leistenbreite; bei Handy quer nicht breiter als die Bedienleiste.
+12. **T8** Fokusring im Grundriss als vollständiges Rechteck (nicht abgeschnitten); Fokus in 3D als blauer Streifen in Markierungsbreite (`szene3d.fokus3dBreite_m`).
+13. **T9/T10** Seitenbuchstaben auf `szene3d.seitenLabelAbstand_m` (2,2 m); Maßzahlen und Seitenbuchstaben im Export `schrift.groesse.mass3dExport` (20 px); Export-Einpassung laut `$einpassen` (Haus nicht blattfüllend, Maßzahlen lesbar). Bestehender P4b-Test „≥ 55 % Bildbreite“: falls er der neuen Regel widerspricht, nicht ändern, sondern melden (Projektleiter entscheidet).
+14. **T11** Bedienhinweis erst bei echter Kamerabewegung ausblenden (OrbitControls `change` statt `start`). Hinweis: `beiKameraBewegung` und `beiVorschau(null)` hängen daran – Verhalten beim reinen Klick prüfen.
+15. **T12** Hinweisleiste: geschützte Leerzeichen (U+00A0) um „von“ (Texte aus texte.js/§8 – Escape ` `).
+16. **T13 + gesammelte Token-Punkte:** alle festen Werte aus `tokens.json` lesen: `niedrigFensterHoehe_px`, `niedrigBedienleisteBreite_px`, `szeneHoeheHandyMin_px`/`_svh`/`Max_px`, `schrift.groesse.eingabeHandy`, `bewegung.*` (wandWachsen, dachSenken, dachAbheben, puls, hervorhebung, meldungDauer, meldungDauerKurz), `szene3d.kamera.*` (sichtfeld, startNeigung, startDrehung, maxNeigung, Zoomfaktoren, einpassRand, bodenRasterUeberstand), `szene3d.licht.richtungVon_xyz`; Linien über `linieDuenn_px`/`linieStark_px`/`symbolStrich_px`, nie mehr `--radius-klein`. Den unwahren CSS-Kopfkommentar in `stil.css` richtigstellen.
+17. **Licht-Abnahme** `szene3d.licht.$abnahme`: als Test, soweit ohne Browser möglich (z. B. Lichtstärken und Dachfarbe aus Tokens in der Szene gesetzt); der Screenshot-Teil gehört dem Produktprüfer.
+18. Drehkreis am Export-Knopf ist **keine** Pflicht mehr (Designer). „Hilfe schließen“ und „Unbekannter Fehler“ sind bestätigt.
+
+## D. Kleinigkeiten
+19. `.gitattributes`: Zeile `*.htaccess text eol=lf` ergänzen (CRLF in dist/.htaccess).
+20. P5b K5 Testlücken (neue Tests): Kantenklick, Mehrdeutig-Meldung und Schild einer **alten** Ansicht nach Neustart bewirken nichts; `hashchange` bei abgehängter Oberfläche wirkt nicht; leerer Hash bleibt leer; Projektname landet nie in `console.error` (Inhalt der Aufrufe prüfen).
+
+## Zurückgestellt (bewusst nicht in dieser Runde)
+- Große Dateien `ansicht.js` (~715 Zeilen) und `app.js` (~516 Zeilen) aufteilen – nach Abnahme, wenn gewünscht.
+- P2 K2 (TypeError in setzeDach), P3 A4-Maße fest, P3 RangeError ohne code bei unbekannter Exportart – bleiben.
+- Stumme console-Attrappen in den versiegelten Abnahmetests – bleiben (Prüfsummen).
+
+## E. Nachprüfung der Befundrunde (Runde 2)
+21. **W-N1 – Anordnung nur in der Oberfläche (macht R11 grün).** Vorgabe des Architekten, Commit a9beb18, ARCHITEKTUR.md §6 (`erzeugeAnsicht(container, optionen)` mit `optionen.verdeckung`, `oberflaeche/anordnung.js`, `freiesRechteck(breite_px, hoehe_px, verdecktRechts_px)`):
+   - Neu `src/oberflaeche/anordnung.js` (rein): `anordnungAus({ breit, niedrig })` → `'desktop'|'handy'|'niedrig'` (niedrig hat Vorrang); `verdeckungFuer(anordnung)` → `'desktop'`: `{ rechts_px: tokens.masse.schriftfeldBildschirmBreite_px + 2 * tokens.abstand.m }` (heute 372), sonst `{ rechts_px: 0 }`; eingefroren.
+   - `app.js`: `ordneAn()` nur über `anordnungAus`, merkt `aktuelleAnordnung`; jeder Fabrik-Aufruf `erzeugeAnsicht(container, { verdeckung: () => verdeckungFuer(aktuelleAnordnung) })`; ändert ein Medienabfrage-`change` die Anordnung und ist die Ansicht nutzbar → danach `ansicht.zeige(konfig)`. Kein `setzeVerdeckung`, kein `typeof`-Notbehelf.
+   - `ansicht.js`: `erzeugeAnsicht(container, optionen = {})`; `mitSchriftfeldSpalte()` und beide Breiten-/Höhen-`matchMedia` löschen; intern `verdecktRechts_px()` ruft `optionen.verdeckung?.()`, fehlt → 0, ungültig oder wirft → `console.error` und 0; genutzt in `setzeVersatz()`/`freiAmBildschirm()`, ausgeführt beim ersten Rendern, im ResizeObserver, in `zeige()` und beim Neu-Einpassen. `prefers-reduced-motion` bleibt.
+   - `kamera.js`: `freiesRechteck(breite_px, hoehe_px, verdecktRechts_px)`: Breite = breite − 2·einpassRand − verdecktRechts; ≤ 0 → breite − 2·einpassRand. Keine Spaltenbreite aus Tokens mehr.
+   - Bestehende Testdateien, Fake-Fabriken und die Abnahme-Attrappe bleiben unverändert.
+   - Tests nur in NEUEN Dateien: `tests/oberflaeche/anordnung.test.js` (vier Kombinationen, Verdeckung 372 aus Tokens berechnet / 0 / 0); `tests/ansicht3d/kamera-verdeckung.test.js` ((1280,800,372) → 844×736 bei 32|32; (1280,800,0) → 1216; (400,800,372) → 336); `tests/oberflaeche/app-verdeckung.test.js` (jsdom, steuerbare matchMedia mit change, eigene Fake-Fabrik: desktop → verdeckung() 372; breit+niedrig → 0; handy → 0; Wechsel breit→niedrig→zurück je ein zusätzliches `zeige`, change ohne Wechsel kein zusätzliches; Neustart nach beiVerloren übergibt wieder `{ verdeckung }`; ohne WebGL kein Fehler; Fabrik mit nur einem Parameter funktioniert); `tests/ansicht3d/ansicht-verdeckung.test.js` falls mit der bestehenden Attrappe machbar (ohne optionen kein Versatz; 372 → setViewOffset ≠ 0; −1 bzw. werfende Abfrage → console.error, kein Versatz, keine Ausnahme).
+22. **K-N1** – `test_a7_vorgabe_fehlt` ergänzen um eine Vorgabe ohne `rand_px` (erwartete Meldung „Vorgabe unvollständig …“) – als neuer Fall in neuer Datei oder in deiner eigenen Datei aus Runde 1.
+
+## F. Schlussabnahme Produktprüfer (Runde 3)
+23. **Draufsicht einpassen** (`ansicht.js` draufsicht, `kamera.js`): wie die Startansicht in die freie Fläche (mit `verdeckung` rechts und `einpassRand_px`) einpassen; Dachhöhe und Maßketten/Seitenbuchstaben einrechnen. Beleg Produktprüfer: 2×1 mit Dach ragt links aus dem Bild und ins Schriftfeld, 4×4 linke Maßzahl „24,232“ abgeschnitten, 2×1 ohne Wände klebt am linken Rand. Test (reine Funktion): für alle 16 Größen liegt die Draufsicht vollständig im freien Rechteck.
+24. **Plattenmaß ragt aus dem Schriftfeld** im niedrigen Fenster (1280×480) und Handy quer (844×390): bei 4×4 „24,232 × 24,232 m“ 10 px über dem Rahmen. Lösung nach DESIGN.md (§3.3, §10 T7) im CSS/Schriftfeld-DOM: Wert bricht nicht um und passt; ggf. Bezeichnungsspalte schmaler oder Wertschrift kleiner aus Tokens. Test: Breitenregel bzw. CSS-Regel prüfbar machen (z. B. reine Funktion/Token), Rest Produktprüfer.
+25. **Maßzahl und Seitenbuchstabe überdecken sich**, bei 4×4 schneidet eine Wand die Maßzahl an: Seitenbuchstaben weiter weg bzw. versetzt zur Maßkette platzieren (nicht auf derselben Linie wie die Maßzahl) und Maßzahl so legen, dass sie von Wänden in der Startansicht nicht verdeckt wird (z. B. Maßkette außerhalb vor der Wand mit ausreichendem Abstand, `masskettenAbstand_m`/`seitenLabelAbstand_m` aus Tokens). Test: Abstand Seitenbuchstabe ↔ Maßzahl-Anker ≥ festgelegter Mindestwert für alle 16 Größen.
