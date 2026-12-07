@@ -2,6 +2,9 @@
 
 **Phase:** Auftrag 2 fertig (Schnellbau S1–S6), 956 Tests grün, `main` = `dev-team/konfigurator` = ae9018f (Simon, 2026-12-07: „alles nach main“) · Nächster Schritt: öffentliches GitHub-Repo `roelzer/heizhaus-konfigurator` anlegen, Stand als EIN Commit mit noreply-Adresse hochladen (Simon: „Ein Commit, ohne Mail“, öffentlich). gh per `winget --scope user` installiert, wartet auf Simons Geräte-Anmeldung.
 
+## Auftrag 3 (läuft, 2026-12-07)
+Innenwände, Rolltore, Rauchrohre/Kamin, alle Heizomat-Komponenten; HSK raus. Plan: docs/plan-auftrag3.md. Schritt: Recherche läuft (rechercheur), danach Gegenprüfung und Simons Bestätigung der Fachregeln. GitHub: github.com/roelzer/heizhaus-konfigurator (ein Commit, noreply-Adresse; Updates genauso).
+
 ## Auftrag 2 – offen (klein)
 - Rückgängig nach ×-Löschen wählt das wiederhergestellte Gerät aus statt der vorherigen Auswahl.
 - start.bat: halb gefüllter node_modules nach abgebrochener Erstinstallation wird übersprungen (Abhilfe: Ordner löschen).
