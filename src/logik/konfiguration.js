@@ -1,11 +1,18 @@
 // Datenmodell des Konfigurators – der einzige Ort, an dem eine Konfiguration entsteht
 // (docs/ARCHITEKTUR.md §4). Alle Funktionen sind rein und geben eingefrorene Werte zurück;
 // ohne Änderung kommt dasselbe Objekt zurück, damit die Oberfläche Änderungen per `===` erkennt.
-import { rasterMin, rasterMax, startRasterX, startRasterZ, wandLagenMax, geraeteMax } from '../masse.js';
+import {
+  rasterMin, rasterMax, startRasterX, startRasterZ, wandLagenMax, geraeteMax, innenwaendeMax, oeffnungenMax,
+} from '../masse.js';
 import { eintrag } from '../katalog/katalog.js';
 import { wandLagen, geraeteListe, pruefeLage, freieLage } from './aufstellung.js';
+import { innenwaendeListe, oeffnungenListe } from './ausbau-daten.js';
+import {
+  pruefeInnenwand, pruefeOeffnung, normiereInnenwand, normiereOeffnung, oeffnungenUmnummeriert,
+} from './innenausbau.js';
+import { normiereRauchrohr } from './rauchrohr.js';
 
-export { wandLagen, geraeteListe };
+export { wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe };
 
 /** @typedef {'hinten' | 'rechts' | 'vorne' | 'links'} Seite */
 /** @typedef {string} KantenId  Format `${Seite}-${index}`, z. B. 'vorne-0' (fest, auch für die Adresszeile). */
@@ -19,6 +26,7 @@ export { wandLagen, geraeteListe };
  * @property {number} z_dm
  * @property {0 | 90 | 180 | 270} drehung  um die Gerätemitte, gemessen wie three.js rotation.y
  * @property {boolean} gespiegelt  Ascheseite lokal −z statt +z
+ * @property {import('./rauchrohr.js').Rauchrohr} [rauchrohr]  nur Kessel; fehlt = automatisch (AE-44)
  */
 /**
  * @typedef {Object} Konfiguration  (eingefroren)
@@ -28,6 +36,15 @@ export { wandLagen, geraeteListe };
  * @property {boolean} dach  true nur, wenn jeder Abschnitt eine Wand hat
  * @property {1 | 2} [lagen]  Wandlagen; fehlt das Feld, gilt 1 (nur über wandLagen lesen)
  * @property {ReadonlyArray<Geraet>} [geraete]  Geräte in Einsetz-Reihenfolge; fehlt das Feld, gibt es keine (nur über geraeteListe lesen)
+ * @property {ReadonlyArray<Innenwand>} [innenwaende]  nur über innenwaendeListe lesen (AE-43)
+ * @property {ReadonlyArray<Oeffnung>} [oeffnungen]  nur über oeffnungenListe lesen (AE-43)
+ */
+/** @typedef {import('./ausbau-daten.js').Innenwand} Innenwand  Mittellinie in ganzen dm zur Plattenmitte, normiert */
+/** @typedef {import('./ausbau-daten.js').Oeffnung} Oeffnung  pos_dm = Mitte ab Wandanfang; wand = KantenId oder 'innen-<n>' */
+/**
+ * @typedef {{ ok: true, konfig: Konfiguration }
+ *   | { ok: false, grund: 'aussen' | 'geraet' | 'oeffnung' | 'keine-wand' | 'zu-viele', mit: number | null, konfig: Konfiguration }} AusbauErgebnis
+ *   bei ok: false ist konfig die unveränderte Eingabe
  */
 
 /** Reihenfolge der Seiten; bestimmt die kanonische Reihenfolge der Wände. */
@@ -53,10 +70,10 @@ function abschnitteFuer(rasterX, rasterZ) {
 
 /**
  * Baut eine eingefrorene Konfiguration; Wände werden in kanonische Reihenfolge gebracht.
- * Die Felder `lagen` und `geraete` stehen nur im Objekt, wenn sie vom Start (1 Lage, keine Geräte) abweichen:
- * So bleibt eine Konfiguration ohne Wandlagen und Geräte gleich zu der aus Auftrag 1 (Adresse v=1, Tests).
+ * Die Felder `lagen`, `geraete`, `innenwaende` und `oeffnungen` stehen nur im Objekt, wenn sie vom Start
+ * abweichen: So bleibt eine Konfiguration ohne sie gleich zu der aus Auftrag 1 (Adresse v=1, Tests).
  */
-function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = []) {
+function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = [], innenwaende = [], oeffnungen = []) {
   const vorhanden = new Set(waende);
   const sortiert = abschnitteFuer(rasterX, rasterZ)
     .map((a) => a.id)
@@ -64,6 +81,8 @@ function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = []) {
   const konfig = { rasterX, rasterZ, waende: Object.freeze(sortiert), dach };
   if (lagen !== 1) konfig.lagen = lagen;
   if (geraete.length > 0) konfig.geraete = Object.isFrozen(geraete) ? geraete : Object.freeze([...geraete]);
+  if (innenwaende.length > 0) konfig.innenwaende = Object.isFrozen(innenwaende) ? innenwaende : Object.freeze([...innenwaende]);
+  if (oeffnungen.length > 0) konfig.oeffnungen = Object.isFrozen(oeffnungen) ? oeffnungen : Object.freeze([...oeffnungen]);
   return Object.freeze(konfig);
 }
 
@@ -76,6 +95,8 @@ function mit(konfig, aenderung) {
     aenderung.dach ?? konfig.dach,
     aenderung.lagen ?? wandLagen(konfig),
     aenderung.geraete ?? geraeteListe(konfig),
+    aenderung.innenwaende ?? innenwaendeListe(konfig),
+    aenderung.oeffnungen ?? oeffnungenListe(konfig),
   );
 }
 
@@ -162,7 +183,12 @@ export function schalteWand(konfig, kantenId) {
     throw new Error(`Unbekannte Kante „${String(kantenId)}“ für Platte ${konfig.rasterX} × ${konfig.rasterZ}.`);
   }
   if (istWand(konfig, kantenId)) {
-    return mit(konfig, { waende: konfig.waende.filter((id) => id !== kantenId), dach: false });
+    // Öffnungen in dieser Wand entfallen mit ihr (§6.3).
+    return mit(konfig, {
+      waende: konfig.waende.filter((id) => id !== kantenId),
+      dach: false,
+      oeffnungen: oeffnungenListe(konfig).filter((o) => o.wand !== kantenId),
+    });
   }
   return mit(konfig, { waende: [...konfig.waende, kantenId] });
 }
@@ -179,7 +205,8 @@ export function setzeAlleWaende(konfig) {
 
 /**
  * Ändert die Plattengröße (AE-4): Wände auf weiter existierenden Abschnitten bleiben,
- * die übrigen entfallen, das Dach ist danach immer weg.
+ * die übrigen entfallen, das Dach ist danach immer weg. Ebenso entfallen Geräte und Innenwände, die nicht mehr in die
+ * neue Fläche passen, und Öffnungen ohne Wand; Öffnungen in Innenwänden rücken mit deren Nummer nach.
  * @param {Konfiguration} konfig
  * @param {number} rasterX
  * @param {number} rasterZ
@@ -194,7 +221,18 @@ export function aendereRaster(konfig, rasterX, rasterZ) {
   // Geräte, die nicht mehr vollständig in die neue Innenfläche passen, entfallen; die übrigen bleiben stehen.
   const neueGroesse = baue(rasterX, rasterZ, [], false);
   const bleiben = geraeteListe(konfig).filter((g) => pruefeLage(neueGroesse, null, g).ok);
-  return baue(rasterX, rasterZ, konfig.waende, false, wandLagen(konfig), bleiben);
+  let neu = baue(rasterX, rasterZ, konfig.waende, false, wandLagen(konfig), bleiben);
+  // Eine Innenwand passte vorher zu den bleibenden Geräten; entscheidend ist deshalb nur die Lage in der neuen Fläche.
+  const neueNummer = new Map();
+  const waendeNeu = [];
+  innenwaendeListe(konfig).forEach((w, i) => {
+    if (!pruefeInnenwand(neu, null, w).ok) return;
+    neueNummer.set(`innen-${i}`, `innen-${waendeNeu.length}`);
+    waendeNeu.push(w);
+  });
+  neu = mit(neu, { innenwaende: waendeNeu });
+  // Die Öffnungen überlappten sich vorher nicht; geprüft wird nur, ob ihre Wand noch steht und sie hineinpasst.
+  return mit(neu, { oeffnungen: oeffnungenUmnummeriert(oeffnungenListe(konfig), neueNummer).filter((o) => pruefeOeffnung(neu, null, o).ok) });
 }
 
 /** @param {Konfiguration} konfig @returns {boolean} Dach nur bei geschlossenem Umfang */
@@ -254,7 +292,9 @@ function normiereGeraet(geraet) {
   }
   const gespiegelt = geraet.gespiegelt ?? false;
   if (typeof gespiegelt !== 'boolean') throw new TypeError('gespiegelt muss true oder false sein.');
-  return Object.freeze({ modell: geraet.modell, x_dm: geraet.x_dm + 0, z_dm: geraet.z_dm + 0, drehung: geraet.drehung, gespiegelt });
+  const rauchrohr = geraet.rauchrohr === undefined ? undefined : normiereRauchrohr(geraet.modell, geraet.rauchrohr);
+  const neu = { modell: geraet.modell, x_dm: geraet.x_dm + 0, z_dm: geraet.z_dm + 0, drehung: geraet.drehung, gespiegelt };
+  return Object.freeze(rauchrohr === undefined ? neu : { ...neu, rauchrohr });
 }
 
 function pruefeGeraeteIndex(konfig, index) {
@@ -359,8 +399,21 @@ export function dreheGeraet(konfig, index) {
 export function spiegleGeraet(konfig, index) {
   pruefeGeraeteIndex(konfig, index);
   const alt = geraeteListe(konfig)[index];
-  const neu = normiereGeraet({ ...alt, gespiegelt: !alt.gespiegelt });
-  return { ok: true, konfig: mit(konfig, { geraete: geraeteListe(konfig).map((g, i) => (i === index ? neu : g)) }) };
+  return { ok: true, konfig: tauscheGeraet(konfig, index, normiereGeraet({ ...alt, gespiegelt: !alt.gespiegelt })) };
+}
+
+function tauscheGeraet(konfig, index, neu) {
+  return mit(konfig, { geraete: geraeteListe(konfig).map((g, i) => (i === index ? neu : g)) });
+}
+
+/**
+ * Rauchrohr-Anpassung eines Kessels (AE-44); null oder {} = automatisch. Die Lage des Kessels ändert sich nicht.
+ * @returns {Konfiguration}
+ * @throws {TypeError} wenn das Gerät kein Kessel ist; {RangeError} bei unbekanntem Index oder ungültigen Werten
+ */
+export function setzeRauchrohr(konfig, index, rauchrohr) {
+  pruefeGeraeteIndex(konfig, index);
+  return tauscheGeraet(konfig, index, normiereGeraet({ ...geraeteListe(konfig)[index], rauchrohr: rauchrohr ?? {} }));
 }
 
 /**
@@ -373,4 +426,124 @@ export function spiegleGeraet(konfig, index) {
 export function entferneGeraet(konfig, index) {
   pruefeGeraeteIndex(konfig, index);
   return mit(konfig, { geraete: geraeteListe(konfig).filter((_, i) => i !== index) });
+}
+
+// ---------------------------------------------------------------- Innenausbau (A24, A25, AE-43)
+
+/** @returns {number} Höchstzahl der Innenwände je Haus */
+export function innenwaendeMaxAnzahl() { return innenwaendeMax; }
+
+/** @returns {number} Höchstzahl der Öffnungen je Haus */
+export function oeffnungenMaxAnzahl() { return oeffnungenMax; }
+
+function pruefeListenIndex(liste, index, was) {
+  if (!Number.isInteger(index) || index < 0 || index >= liste.length) {
+    throw new RangeError(`Es gibt keine ${was} mit der Nummer ${String(index)} (vorhanden: ${liste.length}).`);
+  }
+}
+
+/** Setzt die Innenwand ein (index null = ans Ende) oder ersetzt sie, wenn die Prüfung sie zulässt. */
+function setzeInnenwand(konfig, index, wand) {
+  const liste = innenwaendeListe(konfig);
+  const pruefung = pruefeInnenwand(konfig, index, wand);
+  if (!pruefung.ok) return abgewiesen(konfig, pruefung.grund, pruefung.mit);
+  return { ok: true, konfig: mit(konfig, { innenwaende: index === null ? [...liste, wand] : liste.map((w, i) => (i === index ? wand : w)) }) };
+}
+
+/**
+ * @param {Konfiguration} konfig
+ * @param {Innenwand} wand  wird normiert
+ * @returns {AusbauErgebnis}
+ * @throws {TypeError | RangeError} bei keinem Objekt, nicht ganzzahligen Werten, schräger Wand oder Länge 0
+ */
+export function fuegeInnenwandHinzu(konfig, wand) {
+  const neu = normiereInnenwand(wand);
+  if (innenwaendeListe(konfig).length >= innenwaendeMax) return abgewiesen(konfig, 'zu-viele');
+  return setzeInnenwand(konfig, null, neu);
+}
+
+/**
+ * Verschiebt eine Innenwand an den Anfang (x1, z1); Länge und Richtung bleiben, ihre Öffnungen wandern mit.
+ * @returns {AusbauErgebnis}
+ * @throws {RangeError} bei unbekanntem Index oder nicht ganzzahliger Lage
+ */
+export function verschiebeInnenwand(konfig, index, x1_dm, z1_dm) {
+  const liste = innenwaendeListe(konfig);
+  pruefeListenIndex(liste, index, 'Innenwand');
+  const alt = liste[index];
+  if (alt.x1_dm === x1_dm && alt.z1_dm === z1_dm) return { ok: true, konfig };
+  return setzeInnenwand(konfig, index, normiereInnenwand({ x1_dm, z1_dm, x2_dm: x1_dm + alt.x2_dm - alt.x1_dm, z2_dm: z1_dm + alt.z2_dm - alt.z1_dm }));
+}
+
+/**
+ * Ändert die Länge einer Innenwand; der Anfang (x1, z1) bleibt, sie wächst in +x bzw. +z.
+ * @returns {AusbauErgebnis}
+ * @throws {RangeError} bei unbekanntem Index oder wenn laenge_dm keine ganze Zahl ab 1 ist
+ */
+export function aendereInnenwandLaenge(konfig, index, laenge_dm) {
+  const liste = innenwaendeListe(konfig);
+  pruefeListenIndex(liste, index, 'Innenwand');
+  if (!Number.isInteger(laenge_dm) || laenge_dm < 1) {
+    throw new RangeError(`Die Länge muss eine ganze Zahl ab 1 dm sein (erhalten: ${String(laenge_dm)}).`);
+  }
+  const alt = liste[index];
+  const inX = alt.z1_dm === alt.z2_dm;
+  const neu = normiereInnenwand({ ...alt, x2_dm: inX ? alt.x1_dm + laenge_dm : alt.x2_dm, z2_dm: inX ? alt.z2_dm : alt.z1_dm + laenge_dm });
+  if (neu.x2_dm === alt.x2_dm && neu.z2_dm === alt.z2_dm) return { ok: true, konfig };
+  return setzeInnenwand(konfig, index, neu);
+}
+
+/**
+ * Entfernt eine Innenwand; ihre Öffnungen entfallen, Öffnungen in höher nummerierten Innenwänden rücken nach.
+ * @returns {Konfiguration}
+ * @throws {RangeError} bei unbekanntem Index
+ */
+export function entferneInnenwand(konfig, index) {
+  const liste = innenwaendeListe(konfig);
+  pruefeListenIndex(liste, index, 'Innenwand');
+  const neueNummer = new Map(liste.map((_, i) => [`innen-${i}`, `innen-${i < index ? i : i - 1}`]));
+  neueNummer.delete(`innen-${index}`);
+  return mit(konfig, { innenwaende: liste.filter((_, i) => i !== index), oeffnungen: oeffnungenUmnummeriert(oeffnungenListe(konfig), neueNummer) });
+}
+
+/** Setzt die Öffnung ein (index null = ans Ende) oder ersetzt sie, wenn die Prüfung sie zulässt. */
+function setzeOeffnung(konfig, index, oeffnung) {
+  const liste = oeffnungenListe(konfig);
+  const pruefung = pruefeOeffnung(konfig, index, oeffnung);
+  if (!pruefung.ok) return abgewiesen(konfig, pruefung.grund, pruefung.mit);
+  return { ok: true, konfig: mit(konfig, { oeffnungen: index === null ? [...liste, oeffnung] : liste.map((o, i) => (i === index ? oeffnung : o)) }) };
+}
+
+/**
+ * @param {Konfiguration} konfig
+ * @param {Oeffnung} oeffnung
+ * @returns {AusbauErgebnis}
+ * @throws {Error} bei unbekanntem Modell; {RangeError} bei ungültigem pos_dm; {TypeError} ohne Objekt
+ */
+export function fuegeOeffnungHinzu(konfig, oeffnung) {
+  const neu = normiereOeffnung(oeffnung);
+  if (oeffnungenListe(konfig).length >= oeffnungenMax) return abgewiesen(konfig, 'zu-viele');
+  return setzeOeffnung(konfig, null, neu);
+}
+
+/**
+ * Verschiebt eine Öffnung entlang ihrer Wand.
+ * @returns {AusbauErgebnis}
+ * @throws {RangeError} bei unbekanntem Index oder ungültigem pos_dm
+ */
+export function verschiebeOeffnung(konfig, index, pos_dm) {
+  const liste = oeffnungenListe(konfig);
+  pruefeListenIndex(liste, index, 'Öffnung');
+  const neu = normiereOeffnung({ ...liste[index], pos_dm });
+  return neu.pos_dm === liste[index].pos_dm ? { ok: true, konfig } : setzeOeffnung(konfig, index, neu);
+}
+
+/**
+ * @returns {Konfiguration}
+ * @throws {RangeError} bei unbekanntem Index
+ */
+export function entferneOeffnung(konfig, index) {
+  const liste = oeffnungenListe(konfig);
+  pruefeListenIndex(liste, index, 'Öffnung');
+  return mit(konfig, { oeffnungen: liste.filter((_, i) => i !== index) });
 }

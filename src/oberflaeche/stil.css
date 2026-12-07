@@ -375,6 +375,14 @@ body {
 
 .schema-flaeche { position: relative; }
 
+.schema-mass {
+  margin: var(--abstand-xxs) 0 0;
+  text-align: center;
+  color: var(--farbe-text);
+  font-size: var(--schrift-textKlein-px);
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+}
+
 .schema-kante {
   position: absolute;
   border: var(--masse-linieStark_px) dashed var(--farbe-akzent);
@@ -487,7 +495,8 @@ body {
   font-weight: var(--schrift-schnitt-kraeftig);
 }
 
-.projekt-eingabe {
+.projekt-eingabe,
+.mass-eingabe {
   min-height: var(--masse-knopfHoehe_px);
   padding: 0 var(--abstand-s);
   border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
@@ -501,7 +510,8 @@ body {
 
 .projekt-eingabe::placeholder { color: var(--farbe-textLeise); }
 
-.app[data-layout="handy"] .projekt-eingabe {
+.app[data-layout="handy"] .projekt-eingabe,
+.app[data-layout="handy"] .mass-eingabe {
   min-height: var(--masse-knopfHoeheHandy_px);
   font-size: var(--schrift-eingabeHandy-px);
 }
@@ -590,7 +600,8 @@ body {
 .plan-geraet.ausgewaehlt { border-color: var(--farbe-fokus); }
 
 /* ---------- Abschnitt 4 Heiztechnik (DESIGN.md §12.2) ---------- */
-.geraet-auswahl {
+.geraet-auswahl,
+.auswahl {
   min-height: var(--masse-knopfHoehe_px);
   padding: 0 var(--abstand-s);
   border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
@@ -601,7 +612,8 @@ body {
   font-weight: var(--schrift-schnitt-normal);
 }
 
-.app[data-layout="handy"] .geraet-auswahl {
+.app[data-layout="handy"] .geraet-auswahl,
+.app[data-layout="handy"] .auswahl {
   min-height: var(--masse-knopfHoeheHandy_px);
   font-size: var(--schrift-eingabeHandy-px);
 }
@@ -789,3 +801,113 @@ body {
     animation: none !important;
   }
 }
+
+/* ---------- Abschnitt 5 Innenausbau (DESIGN.md §22.1–22.3) ---------- */
+/* Über den Wandknöpfen, damit Kurztexte an Außenwänden lesbar bleiben; Klicks gehen außer auf Planteile durch. */
+.schema-ausbau {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Im Modus „Wand ziehen“ fängt die Ebene jeden Klick, damit kein Wandabschnitt oder Gerät mitreagiert. */
+.schema-flaeche.modus-wand .schema-ausbau {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.plan-innenwand,
+.plan-oeffnung,
+.plan-vorschau {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.plan-innenwand { background: var(--farbe-text); }
+
+.plan-oeffnung {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--farbe-flaeche);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-text);
+}
+
+.plan-oeffnung-text {
+  padding: 0 var(--abstand-xxs);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font-size: var(--schrift-textKlein-px);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.plan-oeffnung[data-typ="rolltor"],
+.plan-oeffnung[data-typ="sektionaltor"] { border-style: dashed; }
+
+.plan-innenwand.ausgewaehlt { background: var(--farbe-fokus); }
+.plan-oeffnung.ausgewaehlt { border-color: var(--farbe-fokus); }
+.plan-oeffnung.ausgewaehlt .plan-oeffnung-text { color: var(--farbe-fokus); }
+
+.plan-vorschau {
+  pointer-events: none;
+  background: color-mix(in srgb, var(--farbe-akzent) 60%, transparent);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-akzent);
+}
+
+.plan-vorschau.abgewiesen {
+  background: color-mix(in srgb, var(--farbe-fehler) 60%, transparent);
+  border-color: var(--farbe-fehler);
+}
+
+.knopf.modus-knopf.aktiv {
+  background: var(--farbe-akzentHell);
+  border-color: var(--farbe-akzent);
+  color: var(--farbe-text);
+}
+
+/* Ohne feste Breite wäre die Auswahl so breit wie ihr längster Eintrag und schöbe das Handy-Layout zur Seite. */
+.auswahl { width: 100%; }
+
+.mass-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--abstand-s); }
+
+.mass-feld { display: flex; flex-direction: column; gap: var(--abstand-xxs); min-width: 0; }
+.mass-feld .mass-eingabe { width: 100%; }
+.mass-feld .fehler { margin: 0; color: var(--farbe-fehler); font-size: var(--schrift-textKlein-px); }
+.mass-feld .fehler:empty { display: none; }
+.mass-eingabe[aria-invalid="true"] { border-color: var(--farbe-fehler); }
+
+/* summary bleibt list-item, sonst verschwindet das Aufklapp-Dreieck. */
+.innenwand-form > summary { min-height: var(--masse-knopfHoehe_px); padding-block: var(--abstand-s); cursor: pointer; }
+.innenwand-form[open] { display: flex; flex-direction: column; gap: var(--abstand-s); }
+.richtung { display: flex; flex-wrap: wrap; gap: var(--abstand-m); }
+.platzieren { display: flex; flex-direction: column; gap: var(--abstand-xs); }
+
+/* Maßzeile im Innenausbau darf umbrechen, damit „Abstand …“ nicht abgeschnitten wird. */
+[data-test="abschnitt-innenausbau"] .zeile-masse { white-space: normal; }
+
+/* Rauchrohr-Liste wie die Geräteliste: ohne Aufzählungspunkt, Name und Maße in eigenen Zeilen. */
+.rauchrohr-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-flaeche);
+}
+
+.rauchrohr-zeile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-xxs);
+  padding: var(--abstand-xxs) var(--abstand-s);
+  border-left: var(--abstand-xxs) solid transparent;
+  cursor: pointer;
+}
+
+.rauchrohr-zeile + .rauchrohr-zeile { border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie); }
+.rauchrohr-zeile[aria-selected="true"] { border-left-color: var(--farbe-fokus); }
+.rauchrohr-zeile:focus-visible { outline: var(--masse-fokusRing_px) solid var(--farbe-fokus); outline-offset: calc(-1 * var(--masse-fokusRing_px)); }
+.rauchrohr-masse { color: var(--farbe-textLeise); font-size: var(--schrift-textKlein-px); font-variant-numeric: var(--schrift-zahlenTabellarisch); }

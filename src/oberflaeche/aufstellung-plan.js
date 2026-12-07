@@ -58,6 +58,12 @@ export function planGeometrie(konfig, breite_px) {
   };
 }
 
+/** Knöpfe der Steuerkreuze in dieser Reihenfolge, mit ihren Pfeilen (Draufsicht, ↑ = hinten). */
+export const RICHTUNGEN = Object.freeze(['links', 'hinten', 'rechts', 'vorne']);
+export const PFEIL_SYMBOL = Object.freeze({
+  links: '←', hinten: '↑', rechts: '→', vorne: '↓',
+});
+
 /**
  * Verschiebung eines Pfeiltastendrucks in ganzen Dezimetern (↑ = hinten = −z).
  * @param {'links' | 'hinten' | 'rechts' | 'vorne'} richtung

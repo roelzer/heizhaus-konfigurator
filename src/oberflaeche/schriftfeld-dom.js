@@ -5,7 +5,11 @@ import {
   berechneStueckliste, stuecklistenZeilen, schriftfeldKopf, wandlagenZeile, geraeteZeilen,
 } from '../logik/stueckliste.js';
 import { pruefhinweise } from '../logik/aufstellung.js';
-import { geraeteTitel } from '../export/schriftfeld.js';
+import { innenwaendeListe, oeffnungenListe } from '../logik/ausbau-daten.js';
+import { geraeteTitel, typName } from '../export/schriftfeld.js';
+import {
+  geraeteNamen, nummerierterTitel, innenausbauZeile,
+} from './ausbau-texte.js';
 import { TEXT, weitereText, offenText } from './oberflaechen-texte.js';
 import { element } from './dom.js';
 import tokens from '../../design/tokens.json';
@@ -40,12 +44,17 @@ export function erzeugeSchriftfeld() {
     element('th', { scope: 'row', text: TEXT.wartungPruefhinweise }),
     hinweisWert,
   ])]);
+  // Innenausbau am Bildschirm als eine zusammengefasste Zeile (§22.6), eigene Kennung neben den 7 „zeile-…“.
+  // Eine Zelle über beide Spalten wie bei den Geräten: in der Wertspalte passte der Text nicht in die Breite.
+  const innenausbauZelle = element('td', { colspan: 2, class: 'schriftfeld-geraet' });
+  const innenausbauBlock = element('tbody', {}, [element('tr', { 'data-test': 'schriftfeld-innenausbau' }, [innenausbauZelle])]);
   const grenzenBlock = element('tbody', {}, [element('tr', {}, [
     element('td', { colspan: 2, class: 'schriftfeld-grenzen', 'data-test': 'pruefgrenzen', text: TEXT.pruefgrenzen }),
   ])]);
   const tabelle = element('table', { 'data-test': 'schriftfeld', class: 'schriftfeld' }, [kopf, koerper, grenzenBlock]);
   let mitGeraeten = false;
   let mitHinweisen = false;
+  let mitInnenausbau = false;
 
   /** @type {Map<string, { zeile: HTMLElement, wert: HTMLElement, timer: number }>} */
   const zeilen = new Map();
@@ -83,11 +92,12 @@ export function erzeugeSchriftfeld() {
 
   function zeigeGeraeteBlock(konfig) {
     const liste = geraeteZeilen(konfig);
+    const namen = geraeteNamen(konfig);
     const sichtbar = liste.slice(0, GERAETE_MAX);
     const zeile = (text, klasse) => element('tr', {}, [element('td', { colspan: 2, class: klasse, text })]);
     geraeteBlock.replaceChildren(
       zeile(TEXT.heiztechnikKopf, 'schriftfeld-block-kopf'),
-      ...sichtbar.map((z) => zeile(geraeteTitel(z), 'schriftfeld-geraet')),
+      ...sichtbar.map((z, i) => zeile(nummerierterTitel(geraeteTitel(z), namen[i], typName(z)), 'schriftfeld-geraet')),
       ...(liste.length > sichtbar.length ? [zeile(weitereText(liste.length - sichtbar.length), 'schriftfeld-geraet schriftfeld-weitere')] : []),
     );
   }
@@ -111,10 +121,18 @@ export function erzeugeSchriftfeld() {
       if (hatGeraete) zeigeGeraeteBlock(konfig);
       const offen = hatGeraete ? pruefhinweise(konfig).length : 0;
       hinweisWert.textContent = offen > 0 ? offenText(offen) : '';
-      if (hatGeraete !== mitGeraeten || (offen > 0) !== mitHinweisen) {
+      const anzahlInnenwaende = innenwaendeListe(konfig).length;
+      const oeffnungen = oeffnungenListe(konfig).length;
+      const hatInnenausbau = anzahlInnenwaende + oeffnungen > 0;
+      innenausbauZelle.textContent = hatInnenausbau ? innenausbauZeile(anzahlInnenwaende, oeffnungen) : '';
+      if (hatGeraete !== mitGeraeten || (offen > 0) !== mitHinweisen || hatInnenausbau !== mitInnenausbau) {
         mitGeraeten = hatGeraete;
         mitHinweisen = offen > 0;
-        tabelle.replaceChildren(kopf, koerper, ...(mitGeraeten ? [geraeteBlock] : []), ...(mitHinweisen ? [hinweisBlock] : []), grenzenBlock);
+        mitInnenausbau = hatInnenausbau;
+        tabelle.replaceChildren(
+          kopf, koerper, ...(mitInnenausbau ? [innenausbauBlock] : []), ...(mitGeraeten ? [geraeteBlock] : []),
+          ...(mitHinweisen ? [hinweisBlock] : []), grenzenBlock,
+        );
       }
     },
   };

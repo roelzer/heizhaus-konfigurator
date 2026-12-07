@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { erzeugeKonfiguration, fuegeGeraetEin, geraeteListe } from '../../src/logik/konfiguration.js';
 import { geraeteZeilen, pufferEmpfehlung_l } from '../../src/logik/stueckliste.js';
 import { formatiereMassMm, SCHMAL } from '../../src/logik/format.js';
+import { eintrag } from '../../src/katalog/katalog.js';
 
 function mitGeraeten(geraete) {
   let k = erzeugeKonfiguration(4, 4);
@@ -23,7 +24,7 @@ describe('Stückliste Geräte und Puffer (stueckliste.js, format.js)', () => {
     const z = geraeteZeilen(mitGeraeten([['ak150', 0, 0], ['at400', 6, 12], ['mc202', 26, 0], ['ak1000', 0, -80]]));
     expect(z[0]).toEqual({
       index: 0,
-      bezeichnung: 'RHK-AK 150 P',
+      bezeichnung: eintrag('ak150').bezeichnung, // Übergang Auftrag 3 (AE-42): Name kommt aus dem Katalog
       kennwert: `150${SCHMAL}kW`,
       masse: `1400${SCHMAL}×${SCHMAL}2180${SCHMAL}×${SCHMAL}1780${SCHMAL}mm`,
       geschaetzt: false,

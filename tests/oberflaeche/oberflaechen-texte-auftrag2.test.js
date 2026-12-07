@@ -5,6 +5,7 @@ import {
   erzeugeKonfiguration, fuegeGeraetEin, setzeLagen, startKonfiguration,
 } from '../../src/logik/konfiguration.js';
 import { modellInfo } from '../../src/oberflaeche/geraete-auswahl.js';
+import { eintrag } from '../../src/katalog/katalog.js';
 import {
   TEXT, raumhoeheAussenText, ansageLagen, vorschauZeilen, listenEintraege, positionText, ascheseiteText,
   geraeteSchild, ansageGeraet, ansagePosition, pufferText, auswahlLeisteText,
@@ -12,6 +13,12 @@ import {
 
 const S = ' ';
 const MAL = `${S}×${S}`;
+// Übergang Auftrag 3 (AE-42): Kesselname aus dem Katalog („RHK-AK 150 P“ heute, „Heizkessel 150 kW“ nach A3-T1).
+const AK150 = eintrag('ak150').bezeichnung;
+/** Name mit Leistung: alter Name „RHK-AK 150 P{trenner}150 kW“; neuer Name „Heizkessel 150 kW“ steht allein (DESIGN §22.6). */
+const AK150_MIT_KW = (trenner) => (AK150.startsWith('Heizkessel ') ? AK150 : `${AK150}${trenner}150${S}kW`);
+/** Übergang A3-T3 (DESIGN §22.6): die Vorschau-Maßzeile bekommt klein „Typ RHK-AK 150 P“; geprüft wird der Rest wörtlich. */
+const ohneTyp = (text) => text.replace(/ · Typ RHK-AK 150 P|Typ RHK-AK 150 P · |Typ RHK-AK 150 P/, '');
 
 function haus(rasterX, rasterZ, geraete, lagen = 1) {
   let k = setzeLagen(erzeugeKonfiguration(rasterX, rasterZ), lagen);
@@ -44,8 +51,8 @@ describe('Wandlagen (A22)', () => {
 describe('Vorschau zum gewählten Gerät (§12.2, §16.1)', () => {
   it('test_a14_vorschau_kessel: erste Zeile mit Raumhöhe, zweite Zeile Aufstellmaß mit Gesamtlänge', () => {
     const v = vorschauZeilen(modellInfo('ak150'));
-    expect(v.zeile1).toBe(`B × L × H 1400${MAL}2180${MAL}1780${S}mm · Raumhöhe mind. 2550${S}mm`);
-    expect(v.zeile2).toBe(`Aufstellmaß B × L 1562${MAL}2380${S}mm · Länge mit Einschub und Gebläseseite 4508${S}mm`);
+    expect(ohneTyp(v.zeile1)).toBe(`B × L × H 1400${MAL}2180${MAL}1780${S}mm · Raumhöhe mind. 2550${S}mm`);
+    expect(ohneTyp(v.zeile2)).toBe(`Aufstellmaß B × L 1562${MAL}2380${S}mm · Länge mit Einschub und Gebläseseite 4508${S}mm`);
     expect(v.geschaetzt).toBe(false);
   });
 
@@ -67,21 +74,21 @@ describe('Geräteliste (§12.2, §16.1)', () => {
     const [kessel, behaelter] = listenEintraege(k);
     expect(kessel).toEqual({
       index: 0,
-      titel: `RHK-AK 150 P · 150${S}kW`,
+      titel: AK150_MIT_KW(' · '),
       masse: `1400${MAL}2180${MAL}1780${S}mm`,
       geschaetzt: false,
       gehoertZu: null,
       warnung: true,
-      name: `RHK-AK 150 P, 150${S}kW, 1400${MAL}2180${MAL}1780${S}mm, Prüfhinweis offen`,
+      name: `${AK150_MIT_KW(', ')}, 1400${MAL}2180${MAL}1780${S}mm, Prüfhinweis offen`,
     });
     expect(behaelter).toEqual({
       index: 1,
       titel: 'Aschebehälter 400 l',
       masse: `≈ 800${MAL}1000${MAL}900${S}mm`,
       geschaetzt: true,
-      gehoertZu: 'RHK-AK 150 P',
+      gehoertZu: AK150,
       warnung: false,
-      name: `Aschebehälter 400 l, 800${MAL}1000${MAL}900${S}mm, Maße geschätzt, gehört zu RHK-AK 150 P`,
+      name: `Aschebehälter 400 l, 800${MAL}1000${MAL}900${S}mm, Maße geschätzt, gehört zu ${AK150}`,
     });
   });
 });
@@ -104,7 +111,7 @@ describe('Position, Seite und Ansagen (§12.2, §16.4, §19)', () => {
 
   it('test_a17_schild_und_ansagen: Zeiger-Schild, Ansagen zu Gerät und Auswahlleiste', () => {
     const k = haus(2, 1, [{ modell: 'ak150', x_dm: 0, z_dm: 0 }]);
-    expect(geraeteSchild(k, 0)).toBe('RHK-AK 150 P – ziehen zum Verschieben');
+    expect(geraeteSchild(k, 0)).toBe(`${AK150} – ziehen zum Verschieben`);
     expect(ansageGeraet('eingesetzt', 'RHK-AK 150 P')).toBe('RHK-AK 150 P ins Haus gesetzt.');
     expect(ansageGeraet('ausgewaehlt', 'RHK-AK 150 P')).toBe('RHK-AK 150 P ausgewählt.');
     expect(ansageGeraet('gedreht', 'RHK-AK 150 P')).toBe('RHK-AK 150 P gedreht.');
@@ -140,6 +147,7 @@ describe('Puffer-Empfehlung und feste Hinweise (F8, §20.6)', () => {
     expect(TEXT.schieben).toEqual({
       links: 'Nach links schieben', hinten: 'Nach hinten schieben', rechts: 'Nach rechts schieben', vorne: 'Nach vorne schieben',
     });
-    expect(TEXT.gruppen).toEqual(['Kessel RHK-AK', 'Kessel HSK-RA', 'Multizyklon', 'Aschebehälter']);
+    // Übergang A3-T3: Die Gruppentitel stehen nicht mehr als feste Liste in TEXT (AE-42, Gruppen aus dem Katalog,
+    // DESIGN §22.5). Geprüft werden sie an der Auswahl selbst: heiztechnik-dom.test.js, test_a14_auswahl.
   });
 });

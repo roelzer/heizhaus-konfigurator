@@ -1,8 +1,12 @@
 // Stückliste, Schriftfeld-Zeilen und Schriftfeld-Kopf (docs/ARCHITEKTUR.md §6, AE-5).
 // Einzige Quelle für Standardtitel und Fußzeile; Bildschirm, PNG und PDF lesen von hier.
 import { wandLaenge_m, wandHoehe_m, wandDicke_m, plattenDicke_m, dachDicke_m, dachGefaelle, kehlGefaelle } from '../masse.js';
-import { anzahlWaende, kantenAbschnitte, wandLagen, geraeteListe } from './konfiguration.js';
-import { eintrag } from '../katalog/katalog.js';
+import {
+  anzahlWaende, kantenAbschnitte, wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe,
+} from './konfiguration.js';
+import { eintrag, oeffnungEintrag } from '../katalog/katalog.js';
+import { innenwandLaenge_m } from './ausbau-daten.js';
+import { rauchrohre } from './rauchrohr.js';
 import { lichteHoehe_m } from './aufstellung.js';
 import { dachAufbau } from './dach.js';
 import {
@@ -142,12 +146,15 @@ export function geraeteZeilen(konfig) {
     let kennwert;
     if (e.typ === 'kessel') {
       kennwert = `${e.leistung_kw.wert}${SCHMAL}kW`;
-    } else if (e.typ === 'aschebehaelter') {
+    } else if (e.typ === 'aschebehaelter' || e.typ === 'puffer') {
       kennwert = `${e.volumen_l.wert}${SCHMAL}l`;
-    } else {
+    } else if (e.typ === 'multizyklon') {
       const { wert: von } = e.fuerLeistungVon_kw;
       const { wert: bis } = e.fuerLeistungBis_kw;
       kennwert = von === bis ? `für ${von}${SCHMAL}kW` : `für ${von}–${bis}${SCHMAL}kW`;
+    } else {
+      // Verteiler, Schubboden & Co. haben keinen kennzeichnenden Wert; Bezeichnung und Maße reichen.
+      kennwert = '';
     }
     return Object.freeze({
       index,
@@ -157,6 +164,46 @@ export function geraeteZeilen(konfig) {
       geschaetzt: [e.breite_mm, e.laenge_mm, e.hoehe_mm].some((feld) => feld.geschaetzt),
     });
   });
+}
+
+/** Länge für Ausbauzeilen: 2 Nachkommastellen (Entscheidung 2026-12-07, „4,00 m“). */
+function ausbauLaenge(wert_m) {
+  return `${formatiereZahl(wert_m, 2)}${SCHMAL}m`;
+}
+
+const OEFFNUNGS_GRUPPEN = [
+  { schluessel: 'tore', text: 'Tore', typen: ['rolltor', 'sektionaltor'] },
+  { schluessel: 'tueren', text: 'Türen', typen: ['tuer'] },
+  { schluessel: 'lueftung', text: 'Lüftungsöffnungen', typen: ['zuluft', 'abluft'] },
+];
+
+/**
+ * Zeilen zum Innenausbau für Schriftfeld und Export (DESIGN §22.6); Zeilen ohne Inhalt fehlen.
+ * Reihenfolge: Innenwände, Tore, Türen, Lüftung, dann je Kessel Rauchrohr und Kamin.
+ * @param {Konfiguration} konfig
+ * @returns {ReadonlyArray<{ schluessel: string, text: string }>}
+ */
+export function ausbauZeilen(konfig) {
+  const zeilen = [];
+  const waende = innenwaendeListe(konfig);
+  if (waende.length > 0) {
+    const summe_m = waende.reduce((summe, w) => summe + innenwandLaenge_m(w), 0);
+    zeilen.push({ schluessel: 'innenwaende', text: `Innenwände ${ausbauLaenge(summe_m)}` });
+  }
+  const typen = oeffnungenListe(konfig).map((o) => oeffnungEintrag(o.modell).typ);
+  for (const gruppe of OEFFNUNGS_GRUPPEN) {
+    const anzahl = typen.filter((t) => gruppe.typen.includes(t)).length;
+    if (anzahl > 0) zeilen.push({ schluessel: gruppe.schluessel, text: `${gruppe.text} ${anzahl}` });
+  }
+  for (const r of rauchrohre(konfig)) {
+    const durchmesser = `Ø ${r.durchmesser_mm}${SCHMAL}mm`;
+    if (r.rohr !== null) {
+      const boegen = `${r.rohr.boegen} ${r.rohr.boegen === 1 ? 'Bogen' : 'Bögen'}`;
+      zeilen.push({ schluessel: `rauchrohr-${r.kessel}`, text: `Rauchrohr ${durchmesser} ${ausbauLaenge(r.rohr.laenge_m)} · ${boegen}` });
+    }
+    zeilen.push({ schluessel: `kamin-${r.kessel}`, text: `Kamin ${durchmesser} ${ausbauLaenge(r.kamin.laenge_m)}` });
+  }
+  return Object.freeze(zeilen.map((z) => Object.freeze(z)));
 }
 
 /**

@@ -25,7 +25,8 @@ import {
   geraeteTeile,
   innenflaeche,
 } from '../../src/logik/aufstellung.js';
-import { lichteHoeheEineLage_m } from '../../src/masse.js';
+import { lichteHoeheEineLage_m, geraeteMax } from '../../src/masse.js';
+import { eintrag } from '../../src/katalog/katalog.js';
 
 /** Baut ein Haus und setzt die Geräte `[modell, x_dm, z_dm, drehung]` der Reihe nach ein. */
 function haus(rasterX, rasterZ, lagen = 1, geraete = []) {
@@ -111,9 +112,10 @@ describe('Aufstellung: Grundfläche, Lage, freie Stelle (aufstellung.js)', () =>
     expect(dritte.konfig).toBe(k);
   });
 
-  it('test_a17_zu_viele: höchstens 8 Geräte', () => {
+  // Übergang Auftrag 3: Höchstzahl 8 → 16 (masse.js geraeteMax); Erwartung aus geraeteMaxAnzahl().
+  it('test_a17_zu_viele: höchstens geraeteMaxAnzahl() Geräte', () => {
     let k = erzeugeKonfiguration(4, 4);
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < geraeteMaxAnzahl(); i += 1) {
       const r = fuegeGeraetHinzu(k, 'at40');
       expect(r.ok, `Gerät ${i}`).toBe(true);
       k = r.konfig;
@@ -125,7 +127,9 @@ describe('Aufstellung: Grundfläche, Lage, freie Stelle (aufstellung.js)', () =>
   });
 
   it('test_geraete_max: Höchstzahl aus den Maßen', () => {
-    expect(geraeteMaxAnzahl()).toBe(8);
+    // Übergang Auftrag 3: heute 8, nach A3-T1 16 (ARCHITEKTUR §6.3); immer gleich der Konstante in masse.js.
+    expect([8, 16]).toContain(geraeteMaxAnzahl());
+    expect(geraeteMaxAnzahl()).toBe(geraeteMax);
   });
 
   it('test_a17_raster: Dezimeter-Raster mit ganzen Zahlen', () => {
@@ -373,7 +377,7 @@ describe('Aufstellung: Höhen, Zuordnung, Prüfhinweise (F2, F3, F5, F7)', () =>
   it('geraeteTeile: Maße in Metern für die 3D-Ansicht', () => {
     const k = haus(4, 4, 1, [['ak150', 10, -20, 90], ['at400', 0, 30, 0]]);
     const [kessel, tonne] = geraeteTeile(k);
-    expect(kessel).toMatchObject({ index: 0, modell: 'ak150', typ: 'kessel', bezeichnung: 'RHK-AK 150 P', drehung: 90, geschaetzt: false });
+    expect(kessel).toMatchObject({ index: 0, modell: 'ak150', typ: 'kessel', bezeichnung: eintrag('ak150').bezeichnung, drehung: 90, geschaetzt: false });
     expect(kessel.mitte).toEqual({ x_m: 1, z_m: -2 });
     expect(kessel.breite_m).toBeCloseTo(1.562, 9);
     expect(kessel.laenge_m).toBeCloseTo(2.38, 9);

@@ -14,6 +14,14 @@ const { erzeugeSchriftfeld } = await import('../../src/oberflaeche/schriftfeld-d
 const { erzeugeSchema } = await import('../../src/oberflaeche/schema-dom.js');
 const konf = await import('../../src/logik/konfiguration.js');
 const { schreibeKonfiguration } = await import('../../src/logik/adresse.js');
+const { eintrag } = await import('../../src/katalog/katalog.js');
+const { exportLayout, inhaltAusZusatz } = await import('../../src/export/layout.js');
+
+// Übergang Auftrag 3 (AE-42): Gerätenamen kommen aus dem Katalog („RHK-AK 150 P“ heute, „Heizkessel 150 kW“ nach A3-T1).
+const NAME = (modell) => eintrag(modell).bezeichnung;
+const alsMuster = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Kesseltitel: alter Name „RHK-AK 150 P · 150 kW“; neuer Name „Heizkessel 150 kW“ steht allein (DESIGN §22.6). */
+const kesselTitel = (modell, kw) => (NAME(modell).startsWith('Heizkessel ') ? NAME(modell) : `${NAME(modell)} · ${kw}${S}kW`);
 
 const { erzeugeKonfiguration, setzeLagen, fuegeGeraetEin, geraeteListe, wandLagen } = konf;
 
@@ -90,7 +98,7 @@ describe('Schriftfeld am Bildschirm (A20)', () => {
     expect(alle('zeile-')).toHaveLength(7);
 
     const block = $('schriftfeld-geraete');
-    expect(block.textContent).toBe(`HeiztechnikRHK-AK 150 P · 150${S}kW`);
+    expect(block.textContent).toBe(`Heiztechnik${kesselTitel('ak150', 150)}`);
     // Ein Kessel ohne Multizyklon und ohne Aschebehälter: zwei Hinweise P3 und P4.
     expect($('schriftfeld-pruefhinweise').textContent).toBe('Prüfhinweise2 offen');
     expect($('pruefgrenzen').textContent).toBe('Einbringweg, Kamin, Zuluft, Brandschutz und Statik nicht geprüft. Herstellerangaben ohne Gewähr, keine Verbindung zum Hersteller.');
@@ -276,8 +284,10 @@ describe('Bedienleiste und Wandlagen (A22)', () => {
   // Rot, solange es „4 Heiztechnik“ nicht gibt oder der Abschnitt vor „3 Speichern“ steht.
   it('test_a14_abschnitte: Überschriften in DOM-Reihenfolge, Speichern bleibt 3', () => {
     starte();
-    expect([...document.querySelectorAll('.bedienleiste h2.abschnitt-titel')].map((h) => h.textContent))
-      .toEqual(['1 Bodenplatte', '2 Wände', '3 Speichern', '4 Heiztechnik']);
+    // Übergang A3-T3: danach folgt „5 Innenausbau“ (DESIGN §22.1); sonst darf nichts dazukommen.
+    const titel = [...document.querySelectorAll('.bedienleiste h2.abschnitt-titel')].map((h) => h.textContent);
+    expect(titel.slice(0, 4)).toEqual(['1 Bodenplatte', '2 Wände', '3 Speichern', '4 Heiztechnik']);
+    expect(titel.slice(4)).toEqual(['5 Innenausbau'].slice(0, titel.length - 4));
   });
 
   it('test_a22_umschalter: zwei Knöpfe, Hilfetext, Ansage, Schriftfeld und 3D folgen', () => {
@@ -311,8 +321,11 @@ describe('Geräte einsetzen, bewegen, entfernen (A17)', () => {
     expect(geraete(app)[0].modell).toBe('ak150');
     expect($('geraetezeile-0').getAttribute('aria-selected')).toBe('true');
     // Ein Kessel ohne Multizyklon und Aschebehälter in einem Haus mit einer Lage löst neue Prüfhinweise aus (§16.4).
-    expect(ansage()).toMatch(/^RHK-AK 150 P ins Haus gesetzt\. Prüfhinweis: /);
-    expect(aufstellung.zustand()).toEqual({ ausgewaehlt: 0, wartungZeigen: true });
+    expect(ansage()).toMatch(new RegExp(`^${alsMuster(NAME('ak150'))} ins Haus gesetzt\\. Prüfhinweis: `));
+    // Übergang A3-T3: zustand() liefert zusätzlich `ausbau` (Bauplan A3-T3 „Liefert an T2“); ohne Innenausbau-Auswahl null.
+    const { ausbau = null, ...zustand } = aufstellung.zustand();
+    expect(zustand).toEqual({ ausgewaehlt: 0, wartungZeigen: true });
+    expect(ausbau).toBeNull();
     expect(geraeteListe(ansicht.gezeigt.at(-1))).toHaveLength(1);
     expect(window.location.hash).toMatch(/^#v=2&.*g=ak150\./);
     expect($('plan-geraet-0').getAttribute('aria-selected')).toBe('true');
@@ -325,7 +338,7 @@ describe('Geräte einsetzen, bewegen, entfernen (A17)', () => {
     $('geraet-einsetzen').click();
     expect(geraete(app)).toHaveLength(2);
     expect(meldungNr()).toBe('M16');
-    expect($('meldung').textContent).toBe('Für RHK-AK 1000 P ist im Haus kein freier Platz. Vergrößern Sie die Bodenplatte oder verschieben Sie andere Geräte.');
+    expect($('meldung').textContent).toBe(`Für ${NAME('ak1000')} ist im Haus kein freier Platz. Vergrößern Sie die Bodenplatte oder verschieben Sie andere Geräte.`);
   });
 
   // Rot, wenn das Steuerkreuz die Richtung vertauscht (↑ = hinten = kleineres z) oder Umschalt ignoriert.
@@ -351,7 +364,7 @@ describe('Geräte einsetzen, bewegen, entfernen (A17)', () => {
     $('geraet-drehen').click();
     expect(app.holeKonfiguration()).toBe(vorher);
     expect(meldungNr()).toBe('M15');
-    expect($('meldung').textContent).toMatch(/^Drehen geht nicht: RHK-AK 150 P würde (in die Wand|aus dem Haus) ragen\.$/);
+    expect($('meldung').textContent).toMatch(new RegExp(`^Drehen geht nicht: ${alsMuster(NAME('ak150'))} würde (in die Wand|aus dem Haus) ragen\\.$`));
   });
 
   it('test_a17_drehen_gueltig: R dreht, Ansage; Spiegeln mit Knopf und S (D1): Adresse enthält .1', () => {
@@ -359,10 +372,10 @@ describe('Geräte einsetzen, bewegen, entfernen (A17)', () => {
     $('geraetezeile-0').click();
     taste($('geraetezeile-0'), 'r');
     expect(geraete(app)[0].drehung).toBe(270);
-    expect(ansage()).toBe('RHK-AK 30 P gedreht.');
+    expect(ansage()).toBe(`${NAME('ak30')} gedreht.`);
     $('geraet-spiegeln').click();
     expect(geraete(app)[0].gespiegelt).toBe(true);
-    expect(ansage()).toBe('RHK-AK 30 P gespiegelt.');
+    expect(ansage()).toBe(`${NAME('ak30')} gespiegelt.`);
     expect(window.location.hash).toMatch(/ak30\.0\.0\.270\.1/);
     taste($('geraetezeile-0'), 's');
     expect(geraete(app)[0].gespiegelt).toBe(false);
@@ -377,8 +390,8 @@ describe('Geräte einsetzen, bewegen, entfernen (A17)', () => {
     $('geraet-entfernen').click();
     expect(geraete(app)).toHaveLength(1);
     expect(meldungNr()).toBe('M17');
-    expect($('meldung').textContent).toContain('RHK-AK 30 P entfernt.');
-    expect(ansage()).toBe('RHK-AK 30 P entfernt.');
+    expect($('meldung').textContent).toContain(`${NAME('ak30')} entfernt.`);
+    expect(ansage()).toBe(`${NAME('ak30')} entfernt.`);
     expect(alle('geraetezeile-')).toHaveLength(1);
     $('meldung-rueckgaengig').click();
     expect(geraete(app)).toEqual(geraeteListe(vorher));
@@ -551,6 +564,9 @@ describe('Schriftfeld, Export, Adresse und Verweis (A20, A11)', () => {
     expect($('zu-speichern')).toBeNull();
     waehleAus('at40');
     $('geraet-einsetzen').click();
+    // Text und Name hier statt im Abschnitt-Test: der Verweis wandert mit A3-T3 ans Ende von Abschnitt 5 (DESIGN §22.1).
+    expect($('zu-speichern').textContent).toBe('Zu Speichern ↑');
+    expect($('zu-speichern').getAttribute('aria-label')).toBe('Zu Abschnitt 3 Speichern springen');
     $('zu-speichern').click();
     expect(document.activeElement).toBe($('projekt-eingabe'));
   });
@@ -583,9 +599,15 @@ describe('Schriftfeld, Export, Adresse und Verweis (A20, A11)', () => {
     $('png-knopf').click();
     await warte();
     // Schriftfeld: 392 + 40 (Wandlagen) + 32 + 40 (Geräteblock, 1 Gerät) + 40 (Prüfhinweise: P4) + 44 (Prüfgrenzen) = 588.
-    expect(ansicht.bildAufnehmen.mock.calls[0][0].schriftfeld.hoehe_px).toBe(588);
+    // Übergang A3-T3: Mit dem Kessel kommen Rauchrohr- und Kaminzeilen in den Export (A29, ausbauZeilen) – die Höhe
+    // wächst dann über 588. Geprüft: Bild und Schriftfeld nutzen genau die Fläche zum Zusatz (W2), und ohne die
+    // neuen Zeilen bleiben es die 588 von Hand.
+    expect(exportLayout({ wandlagen: true, geraeteAnzahl: 1, pruefhinweise: true, pruefgrenzen: true }).schriftfeld.hoehe_px).toBe(588);
     expect(exportiere).toHaveBeenCalledTimes(1);
     const zusatz = exportiere.mock.calls[0][6];
+    const hoehe_px = ansicht.bildAufnehmen.mock.calls[0][0].schriftfeld.hoehe_px;
+    expect(hoehe_px).toBe(exportLayout(inhaltAusZusatz(zusatz)).schriftfeld.hoehe_px);
+    expect(hoehe_px).toBeGreaterThanOrEqual(588);
     expect(zusatz.wandlagenZeile.wert).toBe('2');
     expect(zusatz.geraeteZeilen).toHaveLength(1);
     expect(zusatz.pruefhinweise).toBe(1);

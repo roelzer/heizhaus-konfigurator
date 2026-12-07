@@ -35,6 +35,8 @@ import {
 import { baueDachaufbau } from './dach-modell.js';
 import { baueGeraetModell } from './geraete-modelle.js';
 import { baueWartungsflaechen } from './wartung-modell.js';
+import { baueInnenausbau } from './ausbau-modell.js';
+import { baueRauchrohre } from './rauchrohr-modell.js';
 
 const s3d = tokens.szene3d;
 
@@ -218,11 +220,14 @@ function beschriftungen(konfig) {
  * @param {{ beschriftung?: boolean, wartungZeigen?: boolean }} [optionen]  Maßketten, Höhenkette, Seitenbuchstaben
  *   und Gefälletexte brauchen eine 2D-Zeichenfläche (Browser), darum lässt man sie in Tests ohne DOM weg.
  *   `wartungZeigen` (Standard: an) blendet die Wartungsflächen der Kessel ein oder aus;
- *   `ausgewaehlt` ist das Gerät, dessen Wartungsflächen kräftiger erscheinen.
+ *   `ausgewaehlt` ist das Gerät, dessen Wartungsflächen kräftiger erscheinen;
+ *   `ausbau` (`zustand().ausbau`) hebt eine Innenwand, Öffnung oder ein Rauchrohr hervor.
  * @returns {Group}
  * @throws {Error} mit Beschriftung, wenn der Browser keine 2D-Zeichenfläche liefert
  */
-export function baueSzenenInhalt(konfig, { beschriftung = true, wartungZeigen = true, ausgewaehlt = null } = {}) {
+export function baueSzenenInhalt(konfig, {
+  beschriftung = true, wartungZeigen = true, ausgewaehlt = null, ausbau = null,
+} = {}) {
   const gruppe = new Group();
   gruppe.name = 'szenenInhalt';
   gruppe.add(bodenraster(konfig));
@@ -266,6 +271,10 @@ export function baueSzenenInhalt(konfig, { beschriftung = true, wartungZeigen = 
   warneGeraete(konfig, geraete);
   fuege(gruppe, geraete);
   if (wartungZeigen) fuege(gruppe, baueWartungsflaechen(konfig, ausgewaehlt));
+  // Leere Gruppen bleiben weg, damit Häuser ohne Innenausbau und Kessel denselben Szeneninhalt haben wie bisher.
+  for (const teil of [baueInnenausbau(konfig, ausbau, { beschriftung }), baueRauchrohre(konfig, ausbau, { beschriftung })]) {
+    if (teil.children.length > 0) gruppe.add(teil);
+  }
 
   if (beschriftung) {
     fuege(gruppe, beschriftungen(konfig));

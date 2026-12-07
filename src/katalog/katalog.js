@@ -17,6 +17,9 @@ function friereRekursiv(wert) {
 
 const KATALOG = friereRekursiv(daten);
 const MODELLE = Object.freeze(Object.keys(KATALOG.geraete));
+// Ausgemusterte Modelle bleiben nachschlagbar (alte Links, AE-41), werden aber nicht mehr angeboten.
+const ANGEBOTEN = Object.freeze(MODELLE.filter((m) => KATALOG.geraete[m].ausgemustert !== true));
+const OEFFNUNGS_MODELLE = Object.freeze(Object.keys(KATALOG.oeffnungen));
 
 function istEigen(sammlung, schluessel) {
   return typeof schluessel === 'string' && Object.hasOwn(sammlung, schluessel);
@@ -37,6 +40,28 @@ export function eintrag(modell) {
     throw new Error(`Unbekanntes Gerät: ${String(modell)}`);
   }
   return KATALOG.geraete[modell];
+}
+
+/** @returns {ReadonlyArray<Modell>} Modelle für die Auswahl: Dateireihenfolge, ohne `ausgemustert: true` (AE-41) */
+export function angeboteneModelle() {
+  return ANGEBOTEN;
+}
+
+/** @returns {ReadonlyArray<string>} alle Öffnungs-Modelle (Tore, Türen, Lüftung) in der Reihenfolge der Datei */
+export function oeffnungsModelle() {
+  return OEFFNUNGS_MODELLE;
+}
+
+/**
+ * @param {string} modell  z. B. 'rt3522'
+ * @returns {object}  eingefrorener Öffnungs-Eintrag `{ typ, bezeichnung, breite_mm, hoehe_mm }` (docs/ARCHITEKTUR.md §6.3)
+ * @throws {Error} bei unbekanntem Modell
+ */
+export function oeffnungEintrag(modell) {
+  if (!istEigen(KATALOG.oeffnungen, modell)) {
+    throw new Error(`Unbekannte Öffnung: ${String(modell)}`);
+  }
+  return KATALOG.oeffnungen[modell];
 }
 
 /**

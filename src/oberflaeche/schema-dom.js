@@ -9,6 +9,11 @@ import {
   schemaGeometrie, schemaMindestBreite_px, schemaReihenfolge, naechsteKante,
 } from './schema.js';
 import { planGeometrie } from './aufstellung-plan.js';
+import {
+  ausbauPlan, innenwandFlaeche, planPunktZuDm, gummibandWand,
+} from './ausbau-plan.js';
+import { pruefeInnenwand, normiereInnenwand } from '../logik/innenausbau.js';
+import { innenwandLaenge_m } from '../logik/ausbau-daten.js';
 import { schemaKurzname, schemaKnopfName, plattenMassText, TEXT } from './oberflaechen-texte.js';
 import { element } from './dom.js';
 import tokens from '../../design/tokens.json';
@@ -19,31 +24,43 @@ import tokens from '../../design/tokens.json';
 const {
   schemaSegmentDicke_px, fokusRing_px, fokusAbstand_px, tippBewegungMax_px,
 } = tokens.masse;
+const { innenwandMin_m } = tokens.innenausbau3d;
 const DM_JE_M = 10;
 /** Innenabstand des Schema-Behälters (stil.css), damit der Fokusring nicht abgeschnitten wird (T8). */
 const INNENABSTAND_px = fokusRing_px + fokusAbstand_px;
 
 const px = (wert) => `${wert}px`;
 
-/** @typedef {{ ausgewaehlt: number | null, wartungZeigen: boolean }} PlanAuswahl */
+/**
+ * `innenausbau` (Auftrag 3, §22.2/§22.3): Modus, gewählte Innenwand/Öffnung und Startpunkt des Gummibands.
+ * @typedef {{ ausgewaehlt: number | null, wartungZeigen: boolean, innenausbau?: import('./ausbau-dom.js').AusbauStand }} PlanAuswahl
+ */
 
 /**
  * @param {{
  *   beiSchalten: (kantenId: KantenId) => void,
  *   beiFokus: (kantenId: KantenId | null) => void,
  *   beiGeraet?: (index: number) => void,
- *   beiGeraetVerschieben?: (verschiebung: { index: number, x_dm: number, z_dm: number }) => void
+ *   beiGeraetVerschieben?: (verschiebung: { index: number, x_dm: number, z_dm: number }) => void,
+ *   beiPlanPunkt?: (punkt: { x_dm: number, z_dm: number }) => void,
+ *   beiInnenwand?: (index: number) => void,
+ *   beiOeffnung?: (index: number) => void
  * }} rueckrufe
  * @returns {{ element: HTMLElement, zeige(konfig: Konfiguration, auswahl?: PlanAuswahl): void, neuVermessen(): void }}
  */
 export function erzeugeSchema({
   beiSchalten, beiFokus, beiGeraet = () => {}, beiGeraetVerschieben = () => {},
+  beiPlanPunkt = () => {}, beiInnenwand = () => {}, beiOeffnung = () => {},
 }) {
   const innen = element('div', { class: 'schema-innen', 'aria-hidden': 'true' });
   // Die Geräte liegen über der Platte, die Kanten-Knöpfe außen herum bleiben frei.
   const geraeteEbene = element('div', { class: 'schema-geraete', 'aria-hidden': 'true' });
-  const flaeche = element('div', { class: 'schema-flaeche' }, [innen, geraeteEbene]);
-  const huelle = element('div', { class: 'schema' }, [flaeche]);
+  // Innenwände und Öffnungen liegen über den Geräten; die Liste in „5 Innenausbau“ ist der barrierefreie Weg.
+  const ausbauEbene = element('div', { class: 'schema-ausbau', 'aria-hidden': 'true' });
+  const flaeche = element('div', { class: 'schema-flaeche' }, [innen, geraeteEbene, ausbauEbene]);
+  // Plattenmaß unter der Zeichnung: In der Platte läge es unter Innenwänden, Öffnungen und Geräten.
+  const massText = element('p', { class: 'schema-mass', 'aria-hidden': 'true', 'data-test': 'schema-masstext' });
+  const huelle = element('div', { class: 'schema' }, [flaeche, massText]);
 
   /** @type {Konfiguration | null} */
   let konfig = null;
@@ -56,6 +73,10 @@ export function erzeugeSchema({
   let breiteStand_px = 0;
   /** Ein Ziehen wurde gerade beendet: der Klick danach soll nicht auswählen. */
   let gezogen = false;
+  /** Letzter Zeigerpunkt im Modus „Wand ziehen“ (für die Vorschau des Gummibands). */
+  let zeiger = null;
+
+  const ausbauStand = () => auswahlStand.innenausbau ?? { modus: null, gewaehlt: null, zugStart: null };
 
   function setzeAktiv(kantenId) {
     aktiv = kantenId;
@@ -101,7 +122,59 @@ export function erzeugeSchema({
     innen.style.height = px(geometrie.hoehe_px - 2 * schemaSegmentDicke_px);
     breiteStand_px = breite_px;
     zeichneGeraete();
+    zeichneAusbau();
   }
+
+  function punktAus(ereignis) {
+    const rahmen = flaeche.getBoundingClientRect();
+    return planPunktZuDm(konfig, breiteStand_px, ereignis.clientX - rahmen.left, ereignis.clientY - rahmen.top);
+  }
+
+  /** Gummiband: orange, rot wenn die Logik die Wand abweist oder sie kürzer als die Mindestlänge ist (I2/I3). */
+  function vorschauElement() {
+    const { zugStart } = ausbauStand();
+    if (zugStart === null || zeiger === null) return [];
+    const wand = gummibandWand(zugStart, zeiger);
+    if (wand === null) return [];
+    const normiert = normiereInnenwand(wand);
+    const gueltig = innenwandLaenge_m(normiert) >= innenwandMin_m && pruefeInnenwand(konfig, null, normiert).ok;
+    const el = element('div', { class: `plan-vorschau${gueltig ? '' : ' abgewiesen'}`, 'data-test': 'plan-vorschau' });
+    setzeFlaeche(el, innenwandFlaeche(konfig, breiteStand_px, normiert));
+    return [el];
+  }
+
+  function zeichneAusbau() {
+    if (konfig === null || breiteStand_px === 0) return;
+    const { innenwaende: wandPlan, oeffnungen: oeffnungPlan } = ausbauPlan(konfig, breiteStand_px);
+    const { gewaehlt, modus } = ausbauStand();
+    const istGewaehlt = (art, index) => gewaehlt !== null && gewaehlt.art === art && gewaehlt.index === index;
+    const wandFelder = wandPlan.map(({ index, flaeche: f }) => {
+      const el = element('div', { class: `plan-innenwand${istGewaehlt('innenwand', index) ? ' ausgewaehlt' : ''}`, 'data-test': `plan-innenwand-${index}` });
+      setzeFlaeche(el, f);
+      el.addEventListener('click', () => beiInnenwand(index));
+      return el;
+    });
+    const oeffnungFelder = oeffnungPlan.map(({ index, typ, kurz, flaeche: f }) => {
+      const el = element('div', {
+        class: `plan-oeffnung${istGewaehlt('oeffnung', index) ? ' ausgewaehlt' : ''}`, 'data-typ': typ, 'data-test': `plan-oeffnung-${index}`,
+      }, kurz === '' ? [] : [element('span', { class: 'plan-oeffnung-text', text: kurz })]);
+      setzeFlaeche(el, f);
+      el.addEventListener('click', () => beiOeffnung(index));
+      return el;
+    });
+    flaeche.classList.toggle('modus-wand', modus === 'wand');
+    ausbauEbene.replaceChildren(...wandFelder, ...oeffnungFelder, ...vorschauElement());
+  }
+
+  flaeche.addEventListener('click', (ereignis) => {
+    if (konfig === null || ausbauStand().modus !== 'wand') return;
+    beiPlanPunkt(punktAus(ereignis));
+  });
+  flaeche.addEventListener('pointermove', (ereignis) => {
+    if (konfig === null || ausbauStand().zugStart === null) return;
+    zeiger = punktAus(ereignis);
+    zeichneAusbau();
+  });
 
   function setzeFlaeche(el, f) {
     el.style.left = px(f.links_px);
@@ -161,6 +234,8 @@ export function erzeugeSchema({
       zeichneGeraete();
     });
     el.addEventListener('click', () => {
+      // In einem Werkzeug-Modus zählt der Klick als Punkt im Grundriss, nicht als Auswahl.
+      if (ausbauStand().modus !== null) return;
       if (gezogen) {
         gezogen = false;
         return;
@@ -235,9 +310,11 @@ export function erzeugeSchema({
         knopf.classList.toggle('ist-wand', wand);
         knopf.textContent = schemaKurzname(konfig, kantenId);
       }
-      innen.textContent = plattenMassText(konfig);
+      massText.textContent = plattenMassText(konfig);
       // Ohne Geräte (Auftrag-1-Abläufe) bleibt die Ebene leer und wird nicht neu gezeichnet.
       if (geraeteListe(konfig).length > 0 || geraeteEbene.childElementCount > 0) zeichneGeraete();
+      if (ausbauStand().zugStart === null) zeiger = null;
+      zeichneAusbau();
     },
     neuVermessen() {
       if (konfig !== null) vermessen();

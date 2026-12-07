@@ -14,7 +14,10 @@ const WANDLAGEN = { schluessel: 'wandlagen', bezeichnung: 'Wandlagen', zahl: '2'
 const AK150 = { index: 0, bezeichnung: 'RHK-AK 150 P', kennwert: `150${S}kW`, masse: `1400${MAL}2180${MAL}1780${S}mm`, geschaetzt: false };
 const MC202 = { index: 1, bezeichnung: 'Multizyklon MC202', kennwert: `für 150–200${S}kW`, masse: `910${MAL}1023${MAL}1940${S}mm`, geschaetzt: false };
 const AT400 = { index: 2, bezeichnung: 'Aschebehälter 400 l', kennwert: `400${S}l`, masse: `800${MAL}1000${MAL}900${S}mm`, geschaetzt: true };
-const fuellGeraet = (i) => ({ ...AK150, index: i });
+// Übergang A3-T3: lauter verschiedene Namen, damit eine Nummerierung gleicher Kessel („… (2)“, DESIGN §22.6) die
+// Zählung der sichtbaren Zeilen nicht berührt. Kennwert leer → Titel = Name (geraeteTitel kürzt dann nichts an).
+const fuellGeraet = (i) => ({ ...AK150, index: i, bezeichnung: `Gerät ${i + 1}`, kennwert: '' });
+const fuellTitel = (n) => Array.from({ length: n }, (_, i) => `Gerät ${i + 1}`);
 
 function zeichne(zusatz, inhalt) {
   const flaeche = exportLayout(inhalt).schriftfeld;
@@ -91,11 +94,11 @@ describe('Geräteblock (A20)', () => {
 
   it('test_a20_geraeteblock_weitere: 8 Geräte → 6 Zeilen + „und 2 weitere“; 6 Geräte → keine „weitere“-Zeile', () => {
     const acht = zeichne({ geraeteZeilen: Array.from({ length: 8 }, (_, i) => fuellGeraet(i)) }, { geraeteAnzahl: 8 });
-    expect(acht.ctx.texte.filter((t) => t.text === geraeteTitel(AK150))).toHaveLength(6);
+    expect(acht.ctx.texte.filter((t) => /^Gerät \d$/.test(t.text)).map((t) => t.text)).toEqual(fuellTitel(6));
     expect(text(acht.ctx, 'und 2 weitere')).toBeDefined();
     expect(liegtDraussen(acht.ctx, acht.flaeche)).toEqual([]);
     const sechs = zeichne({ geraeteZeilen: Array.from({ length: 6 }, (_, i) => fuellGeraet(i)) }, { geraeteAnzahl: 6 });
-    expect(sechs.ctx.texte.filter((t) => t.text === geraeteTitel(AK150))).toHaveLength(6);
+    expect(sechs.ctx.texte.filter((t) => /^Gerät \d$/.test(t.text)).map((t) => t.text)).toEqual(fuellTitel(6));
     expect(sechs.ctx.texte.some((t) => t.text.includes('weitere'))).toBe(false);
   });
 

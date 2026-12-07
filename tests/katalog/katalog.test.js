@@ -76,11 +76,14 @@ const BEHAELTER_TABELLE = {
 };
 
 const wert = (feld) => feld.wert;
+// Übergang Auftrag 3 (A3-T1): der Katalog bekommt neue Gerätetypen; diese Tests prüfen nur die drei bisherigen.
+const BISHERIGE_TYPEN = ['kessel', 'multizyklon', 'aschebehaelter'];
+const bisherige = () => modelle().filter((m) => BISHERIGE_TYPEN.includes(eintrag(m).typ));
 
 describe('Gerätekatalog (src/katalog/katalog.js)', () => {
-  it('test_a14_modellliste: genau 27 Modelle in fester Reihenfolge', () => {
-    expect(modelle()).toEqual([...KESSEL, ...MULTIZYKLONE, ...BEHAELTER]);
-    expect(modelle()).toHaveLength(27);
+  it('test_a14_modellliste: die 27 bisherigen Modelle in fester Reihenfolge, vorn in der Liste', () => {
+    expect(bisherige()).toEqual([...KESSEL, ...MULTIZYKLONE, ...BEHAELTER]);
+    expect(modelle().slice(0, 27)).toEqual([...KESSEL, ...MULTIZYKLONE, ...BEHAELTER]);
   });
 
   it('test_f1_tabelle_alle_modelle: alle Kesselfelder gegen die Tabelle aus der Recherche', () => {
@@ -105,8 +108,11 @@ describe('Gerätekatalog (src/katalog/katalog.js)', () => {
   });
 
   it('test_f1_bezeichnungen: Anzeigenamen', () => {
-    expect(eintrag('ak150').bezeichnung).toBe('RHK-AK 150 P');
-    expect(eintrag('ak1000').bezeichnung).toBe('RHK-AK 1000 P');
+    // Übergang Auftrag 3 (AE-42): heute „RHK-AK 150 P“, nach A3-T1 „Heizkessel 150 kW“ mit herstellerTyp „RHK-AK 150 P“.
+    expect(['RHK-AK 150 P', 'Heizkessel 150 kW']).toContain(eintrag('ak150').bezeichnung);
+    expect(eintrag('ak150').herstellerTyp ?? eintrag('ak150').bezeichnung).toBe('RHK-AK 150 P');
+    expect(['RHK-AK 1000 P', 'Heizkessel 910 kW']).toContain(eintrag('ak1000').bezeichnung);
+    expect(eintrag('ak1000').herstellerTyp ?? eintrag('ak1000').bezeichnung).toBe('RHK-AK 1000 P');
     expect(eintrag('ra30').bezeichnung).toBe('HSK-RA 30 P');
     expect(eintrag('mc202').bezeichnung).toBe('Multizyklon MC202');
     expect(eintrag('at400').bezeichnung).toBe('Aschebehälter 400 l');
@@ -159,7 +165,7 @@ describe('Gerätekatalog (src/katalog/katalog.js)', () => {
   });
 
   it('test_katalog_plausibel: Höhen, Volumen, Gewichte und Wartungsmaße passen zueinander', () => {
-    for (const modell of modelle()) {
+    for (const modell of bisherige()) {
       const e = eintrag(modell);
       if (e.typ === 'kessel') {
         expect(wert(e.hoehe_mm)).toBeLessThan(wert(e.raumhoeheMin_mm));
@@ -174,6 +180,7 @@ describe('Gerätekatalog (src/katalog/katalog.js)', () => {
         expect(wert(e.hoehe_mm)).toBeLessThan(wert(e.raumhoeheMin_mm));
         expect(wert(e.gewicht_kg)).toBeGreaterThan(0);
       } else {
+        expect(e.typ, modell).toBe('aschebehaelter');
         const b = wert(e.breite_mm);
         const l = wert(e.laenge_mm);
         const h = wert(e.hoehe_mm);

@@ -12,7 +12,7 @@ import {
   entferneGeraet,
   geraeteMaxAnzahl,
 } from '../../src/logik/konfiguration.js';
-import { modelle } from '../../src/katalog/katalog.js';
+import { modelle, eintrag } from '../../src/katalog/katalog.js';
 import { geraetGrundflaeche, innenflaeche, pruefhinweise, hoehenPruefung, zuordnung, wartungsflaechen } from '../../src/logik/aufstellung.js';
 import { erzeugeZufall } from '../hilfen/zufall.js';
 
@@ -40,7 +40,8 @@ function pruefeInvarianten(konfig, text) {
 
 describe('Aufstellung: Eigenschaften über zufällige Aktionsfolgen', () => {
   it('test_a23_eigenschaften: 4 Folgen mit je 50 Aktionen halten alle Invarianten', () => {
-    const alle = modelle();
+    // Übergang Auftrag 3: nur angebotene Modelle (ohne ausgemusterte ra*, AE-41), neue Bauteile ab A3-T1 eingeschlossen.
+    const alle = modelle().filter((m) => !eintrag(m).ausgemustert);
     let angenommen = 0;
     let abgewiesen = 0;
     let meisteGeraete = 0;

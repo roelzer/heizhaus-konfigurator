@@ -13,6 +13,7 @@ import { wandKoerper } from '../logik/geometrie.js';
 import { zuordnung, pruefhinweise, abstandZumInnenrand, geraeteTeile } from '../logik/aufstellung.js';
 import { geraeteTitel } from '../export/schriftfeld.js';
 import { typName } from './geraete-auswahl.js';
+import { geraeteNamen, nummerierterTitel } from './ausbau-texte.js';
 import { kantenName, kantenNameLang } from './texte.js';
 import tokens from '../../design/tokens.json';
 
@@ -72,7 +73,6 @@ export const TEXT = Object.freeze({
   wandlageEine: '1 Wandlage',
   wandlagenZwei: '2 Wandlagen',
   geraetWaehlen: 'Gerät wählen',
-  gruppen: Object.freeze(['Kessel RHK-AK', 'Kessel HSK-RA', 'Multizyklon', 'Aschebehälter']),
   insHausSetzen: 'Ins Haus setzen',
   drehen: 'Drehen 90°',
   spiegeln: 'Spiegeln',
@@ -251,11 +251,13 @@ export function listenEintraege(konfig) {
   for (const z of zuordnung(konfig)) {
     if (z.aschebehaelter !== null) gehoertZu.set(z.aschebehaelter, typName(zeilen[z.kessel]));
   }
+  const namen = geraeteNamen(konfig);
   return zeilen.map((zeile) => {
     const kessel = gehoertZu.get(zeile.index) ?? null;
     const warnung = offen.has(zeile.index);
+    const titel = nummerierterTitel(geraeteTitel(zeile), namen[zeile.index], typName(zeile));
     const teile = [
-      geraeteTitel(zeile).replace(' · ', ', '),
+      titel.replace(' · ', ', '),
       zeile.masse,
       ...(zeile.geschaetzt ? ['Maße geschätzt'] : []),
       ...(kessel === null ? [] : [`gehört zu ${kessel}`]),
@@ -263,7 +265,7 @@ export function listenEintraege(konfig) {
     ];
     return {
       index: zeile.index,
-      titel: geraeteTitel(zeile),
+      titel,
       masse: zeile.geschaetzt ? `≈ ${zeile.masse}` : zeile.masse,
       geschaetzt: zeile.geschaetzt,
       gehoertZu: kessel,

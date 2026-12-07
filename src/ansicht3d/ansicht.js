@@ -482,11 +482,13 @@ export function erzeugeAnsicht(container, optionen = {}) {
 
   /** Liest Auswahl und Schalter von der Oberfläche; eine Auswahl, die es nicht (mehr) gibt, gilt als keine. */
   function liesAufstellung(neueKonfig) {
-    if (aufstellung === undefined) return { ausgewaehlt: null, wartungZeigen: true };
+    if (aufstellung === undefined) return { ausgewaehlt: null, wartungZeigen: true, ausbau: null };
     const zustand = aufstellung.zustand();
     const index = zustand.ausgewaehlt;
     const vorhanden = Number.isInteger(index) && index >= 0 && index < geraeteListe(neueKonfig).length;
-    return { ausgewaehlt: vorhanden ? index : null, wartungZeigen: zustand.wartungZeigen !== false };
+    return {
+      ausgewaehlt: vorhanden ? index : null, wartungZeigen: zustand.wartungZeigen !== false, ausbau: zustand.ausbau ?? null,
+    };
   }
 
   function setzeVorschau(kantenId) {
@@ -757,7 +759,10 @@ export function erzeugeAnsicht(container, optionen = {}) {
    */
   function modellPunkte() {
     const modell = new Box3();
-    for (const koerper of trefferKoerper) modell.expandByObject(koerper);
+    // Der Kamin ragt bis 0,40 m über den fiktiven First, weit über Wände und Dach: Er gehört mit ins Bild.
+    for (const koerper of [...trefferKoerper, ...inhalt.getObjectsByProperty('name', 'kaminMantel')]) {
+      modell.expandByObject(koerper);
+    }
     const punkte = [];
     for (const x of [modell.min.x, modell.max.x]) {
       for (const y of [modell.min.y, modell.max.y]) {
@@ -1067,6 +1072,8 @@ export function erzeugeAnsicht(container, optionen = {}) {
       };
       const ausgeblendet = [
         ...inhalt.children.filter((o) => OHNE_IM_BILD.has(o.name)),
+        // Auswahl-Konturen von Innenausbau und Rauchrohr hängen tiefer im Inhalt.
+        ...inhalt.getObjectsByProperty('name', 'auswahlKontur'),
         ...ueberlagerung,
         ...geraeteUeberlagerung,
         ...(geist === null ? [] : [geist]),

@@ -13,7 +13,7 @@ import {
   wandLagen,
 } from '../../src/logik/konfiguration.js';
 import { schreibeKonfiguration, liesKonfiguration } from '../../src/logik/adresse.js';
-import { modelle } from '../../src/katalog/katalog.js';
+import { modelle, eintrag } from '../../src/katalog/katalog.js';
 import { erzeugeZufall } from '../hilfen/zufall.js';
 
 const START = erzeugeKonfiguration(2, 1);
@@ -59,10 +59,12 @@ describe('Adresszeile v=2 (src/logik/adresse.js)', () => {
     expect(Object.isFrozen(r.konfig)).toBe(true);
   });
 
+  // Übergang Auftrag 3: ausgemusterte Modelle (ra*, AE-41) entfallen beim Lesen und sind darum nicht dabei;
+  // v=1/v=2 bleiben ≤ 400 Zeichen, eine v=3-Adresse (ab A3-T1) ≤ 2000 (AE-46).
   it('test_a11_v2_rundreise: 300 Zufallskonfigurationen, Adresse höchstens 400 Zeichen', () => {
     const zufall = erzeugeZufall(2026);
     const waehle = (n) => Math.floor(zufall() * n);
-    const alle = modelle();
+    const alle = modelle().filter((m) => !eintrag(m).ausgemustert);
     let mitGeraetenAnzahl = 0;
     for (let fall = 0; fall < 300; fall += 1) {
       let k = erzeugeKonfiguration(1 + waehle(4), 1 + waehle(4));
@@ -81,7 +83,7 @@ describe('Adresszeile v=2 (src/logik/adresse.js)', () => {
       }
       if (geraeteListe(k).length > 0) mitGeraetenAnzahl += 1;
       const text = schreibeKonfiguration(k);
-      expect(text.length, text).toBeLessThanOrEqual(400);
+      expect(text.length, text).toBeLessThanOrEqual(/^v=[12]&/.test(text) ? 400 : 2000);
       expect(liesKonfiguration(text), text).toEqual({ status: 'ok', konfig: k });
     }
     expect(mitGeraetenAnzahl).toBeGreaterThan(150);

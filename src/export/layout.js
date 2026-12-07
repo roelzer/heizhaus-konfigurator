@@ -12,6 +12,7 @@ import tokens from '../../design/tokens.json';
  * @property {number} [geraeteAnzahl]  Geräteblock mit dieser Anzahl Geräte
  * @property {boolean} [pruefhinweise]  Zeile „Prüfhinweise · n offen“
  * @property {boolean} [pruefgrenzen]  fester Hinweis zu Prüfgrenzen über der Fußzeile
+ * @property {number} [ausbauAnzahl]  Innenausbau-Block mit so vielen Zeilen aus `ausbauZeilen` (A29)
  */
 
 /** Zeilen des Geräteblocks: bis zur Höchstzahl je Gerät eine, darüber eine Zeile „und n weitere“. */
@@ -20,12 +21,17 @@ function geraeteBlockZeilen(anzahl) {
   return anzahl > max ? max + 1 : anzahl;
 }
 
-function schriftfeldHoehe(inhalt) {
+function pruefeAnzahl(wert, was) {
+  if (!Number.isInteger(wert) || wert < 0) {
+    throw new RangeError(`Die ${was} muss eine ganze Zahl ab 0 sein (erhalten: ${String(wert)}).`);
+  }
+}
+
+/** Höhe ohne Innenausbau-Block: Grundzeilen, Wandlagen, Geräteblock, Prüfhinweise, Prüfgrenzen. */
+function hoeheOhneAusbau(inhalt) {
   const e = tokens.export;
   const { wandlagen = false, geraeteAnzahl = 0, pruefhinweise = false, pruefgrenzen = false } = inhalt;
-  if (!Number.isInteger(geraeteAnzahl) || geraeteAnzahl < 0) {
-    throw new RangeError(`Die Geräteanzahl muss eine ganze Zahl ab 0 sein (erhalten: ${String(geraeteAnzahl)}).`);
-  }
+  pruefeAnzahl(geraeteAnzahl, 'Geräteanzahl');
   let hoehe_px =
     e.schriftfeldProjekt_px + e.schriftfeldMeta_px + e.schriftfeldZeilenAnzahl * e.schriftfeldZeile_px + e.schriftfeldFuss_px;
   if (wandlagen) hoehe_px += e.schriftfeldZeile_px;
@@ -36,12 +42,48 @@ function schriftfeldHoehe(inhalt) {
 }
 
 /**
+ * Höchste Schriftfeldhöhe: oben derselbe Abstand zum Rahmen wie unten, sonst ragte es über das Bild.
+ * Bei 1000 px Bildhöhe: 1000 − 2 × (24 + 16) = 920 px.
+ */
+function hoeheMax_px() {
+  const e = tokens.export;
+  return e.bildHoehe_px - 2 * (e.rand_px + e.schriftfeldAbstand_px);
+}
+
+/**
+ * Zeilen des Innenausbau-Blocks (A29): je Ausbauzeile eine, aber nur so viele, wie unter der Höchsthöhe
+ * Platz haben; reicht der Platz nicht, wird die letzte sichtbare Zeile zu „und n weitere“ (wie beim Geräteblock).
+ * Oberfläche (Aufnahme-Vorgabe) und Zeichnen rechnen beide hiermit, damit das Rechteck übereinstimmt.
+ * @param {ExportInhalt} inhalt
+ * @returns {{ zeilen: number, sichtbar: number }}  `zeilen` inkl. „und n weitere“, `sichtbar` = gezeigte Ausbauzeilen
+ * @throws {RangeError} bei ungültiger Anzahl oder wenn nicht einmal eine Zeile passt
+ */
+export function ausbauBlock(inhalt) {
+  const e = tokens.export;
+  const { ausbauAnzahl = 0 } = inhalt;
+  pruefeAnzahl(ausbauAnzahl, 'Anzahl der Ausbauzeilen');
+  if (ausbauAnzahl === 0) return { zeilen: 0, sichtbar: 0 };
+  const frei_px = hoeheMax_px() - hoeheOhneAusbau(inhalt) - e.schriftfeldGeraeteKopf_px;
+  const platz = Math.floor(frei_px / e.schriftfeldGeraetZeile_px);
+  if (platz < 1) throw new RangeError('Im Schriftfeld ist kein Platz für den Innenausbau-Block.');
+  if (ausbauAnzahl <= platz) return { zeilen: ausbauAnzahl, sichtbar: ausbauAnzahl };
+  return { zeilen: platz, sichtbar: platz - 1 };
+}
+
+function schriftfeldHoehe(inhalt) {
+  const e = tokens.export;
+  const { zeilen } = ausbauBlock(inhalt);
+  const ausbau_px = zeilen > 0 ? e.schriftfeldGeraeteKopf_px + zeilen * e.schriftfeldGeraetZeile_px : 0;
+  return hoeheOhneAusbau(inhalt) + ausbau_px;
+}
+
+/**
  * Lage der drei Flächen des Exportbilds (DESIGN.md §7), alles aus `tokens.export` abgeleitet.
  * Der Rahmen ist das Bild abzüglich Rand; das Schriftfeld sitzt unten rechts innerhalb des Rahmens und
  * wächst mit angefordertem Zusatz nach oben (DESIGN.md §16.5, §20.6); ohne Zusatz bleibt es 520 × 392 px.
  * @param {ExportInhalt} [inhalt]
  * @returns {{ bild: Flaeche, rahmen: Flaeche, schriftfeld: Flaeche }}
- * @throws {RangeError} bei ungültiger Geräteanzahl
+ * @throws {RangeError} bei ungültiger Geräte- oder Ausbauzeilen-Anzahl
  */
 export function exportLayout(inhalt = {}) {
   const e = tokens.export;
@@ -88,6 +130,8 @@ export function exportAufnahmeVorgabe(inhalt = {}) {
  * @property {Array<object>} [geraeteZeilen]  Gerätezeilen aus der Stückliste
  * @property {number} [pruefhinweise]  Anzahl offener Prüfhinweise
  * @property {string} [pruefgrenzen]  fester Hinweistext zu den Prüfgrenzen
+ * @property {ReadonlyArray<{ schluessel: string, text: string }>} [ausbauZeilen]  Zeilen aus `ausbauZeilen` (A29)
+ * @property {ReadonlyArray<string>} [geraeteNamen]  Namen je Gerätezeile mit Nummer gleicher Kessel („… (2)“)
  */
 
 /**
@@ -103,5 +147,6 @@ export function inhaltAusZusatz(zusatz) {
     geraeteAnzahl: zusatz.geraeteZeilen?.length ?? 0,
     pruefhinweise: (zusatz.pruefhinweise ?? 0) > 0,
     pruefgrenzen: typeof zusatz.pruefgrenzen === 'string' && zusatz.pruefgrenzen !== '',
+    ausbauAnzahl: zusatz.ausbauZeilen?.length ?? 0,
   };
 }

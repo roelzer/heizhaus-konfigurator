@@ -5,20 +5,15 @@
 // Einheit sind Darstellungsverhältnisse. Jedes Mesh und jede Hilfslinie trägt `userData.teil`.
 import {
   CylinderGeometry,
-  EdgesGeometry,
-  Group,
-  LineBasicMaterial,
-  LineDashedMaterial,
-  LineSegments,
-  MathUtils,
-  Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
 } from 'three';
 import tokens from '../../design/tokens.json';
-import { farbe, quaderGeometrie } from './koerper.js';
-import { METER_JE_MUSTERPIXEL } from './linien.js';
+import {
+  farbe, segmente, teilMesh, quader, zylinderX, zylinderY, zylinderZ, geraetGruppe,
+} from './koerper.js';
+import { istBauteilTyp, baueBauteilModell } from './bauteil-modelle.js';
 
 const g3 = tokens.geraete3d;
 const tt = g3.teile;
@@ -43,63 +38,6 @@ const BUEGEL_BREITE_ANTEIL = 0.8;
 const FLACH_ANTEIL = 0.5;
 
 /** @typedef {ReturnType<import('../logik/aufstellung.js').geraeteTeile>[number]} Teil */
-
-function segmente(radius_m) {
-  return 2 * radius_m >= tt.segmenteGrossAb_m ? tt.segmenteGross : tt.segmenteKlein;
-}
-
-/** Konturlinien eines Teils; geschätzte Geräte gestrichelt (DESIGN.md §14, tokens.geraete3d.geschaetztKante). */
-function konturLinien(geometrie, geschaetzt, name) {
-  const kanten = new EdgesGeometry(geometrie);
-  let linien;
-  if (geschaetzt) {
-    const material = new LineDashedMaterial({
-      color: farbe(g3.korpusKante),
-      dashSize: g3.geschaetztKante.strich_px * METER_JE_MUSTERPIXEL,
-      gapSize: g3.geschaetztKante.luecke_px * METER_JE_MUSTERPIXEL,
-    });
-    linien = new LineSegments(kanten, material);
-    linien.computeLineDistances();
-  } else {
-    linien = new LineSegments(kanten, new LineBasicMaterial({ color: farbe(g3.korpusKante) }));
-  }
-  linien.name = 'kontur';
-  linien.userData.teil = name;
-  return linien;
-}
-
-/** Teil des Geräts: beleuchteter Körper mit Kontur; `userData.teil` auf Körper und Kontur. */
-function teilMesh(name, geometrie, farbToken, geschaetzt, material = null) {
-  const mesh = new Mesh(geometrie, material ?? new MeshLambertMaterial({ color: farbe(farbToken) }));
-  mesh.name = name;
-  mesh.userData.teil = name;
-  mesh.add(konturLinien(geometrie, geschaetzt, name));
-  return mesh;
-}
-
-const quader = (x0, x1, y0, y1, z0, z1) => quaderGeometrie({
-  minX_m: x0, maxX_m: x1, minY_m: y0, maxY_m: y1, minZ_m: z0, maxZ_m: z1,
-});
-
-function zylinderX(radius_m, x0, x1, y, z) {
-  const g = new CylinderGeometry(radius_m, radius_m, x1 - x0, segmente(radius_m));
-  g.rotateZ(Math.PI / 2);
-  g.translate((x0 + x1) / 2, y, z);
-  return g;
-}
-
-function zylinderY(radius_m, y0, y1, x, z) {
-  const g = new CylinderGeometry(radius_m, radius_m, y1 - y0, segmente(radius_m));
-  g.translate(x, (y0 + y1) / 2, z);
-  return g;
-}
-
-function zylinderZ(radius_m, z0, z1, x, y) {
-  const g = new CylinderGeometry(radius_m, radius_m, z1 - z0, segmente(radius_m));
-  g.rotateX(Math.PI / 2);
-  g.translate(x, y, (z0 + z1) / 2);
-  return g;
-}
 
 /**
  * Anbauteil auf der Längsseite des Korpus (lokal ±z): Quader mit Tiefe = kleiner von Wunschtiefe und Rand,
@@ -272,21 +210,12 @@ const BAUER = { kessel: baueKessel, multizyklon: baueMultizyklon, aschebehaelter
  * Spiegeln klappt das Modell um die Längsachse (lokal z → −z): Ascheseite, Schaltkasten und Griffe wechseln
  * die Seite, Einschub und Gebläse bleiben.
  * @param {Teil} teil  ein Eintrag aus `geraeteTeile(konfig)`
- * @returns {Group}  Name `geraet`, `userData { geraetIndex, modell, typ }`
+ * @returns {import('three').Group}  Name `geraet`, `userData { geraetIndex, modell, typ }`
  * @throws {Error} bei unbekanntem Gerätetyp oder einem Kessel, dessen Maße nicht zusammenpassen
  */
 export function baueGeraetModell(teil) {
+  if (istBauteilTyp(teil.typ)) return baueBauteilModell(teil);
   const bauer = Object.hasOwn(BAUER, teil.typ) ? BAUER[teil.typ] : null;
   if (bauer === null) throw new Error(`Gerätemodell nicht möglich: Unbekannter Gerätetyp „${String(teil.typ)}“.`);
-  const modell = new Group();
-  modell.name = 'modell';
-  modell.scale.z = teil.gespiegelt ? -1 : 1;
-  for (const t of bauer(teil)) modell.add(t);
-  const gruppe = new Group();
-  gruppe.name = 'geraet';
-  gruppe.userData = { geraetIndex: teil.index, modell: teil.modell, typ: teil.typ };
-  gruppe.position.set(teil.mitte.x_m, 0, teil.mitte.z_m);
-  gruppe.rotation.y = MathUtils.degToRad(teil.drehung);
-  gruppe.add(modell);
-  return gruppe;
+  return geraetGruppe(teil, bauer(teil));
 }

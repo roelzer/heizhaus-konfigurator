@@ -7,6 +7,7 @@ import { pruefhinweise } from '../logik/aufstellung.js';
 import { geraeteZeilen } from '../logik/stueckliste.js';
 import { formatiereKennung, formatiereZahl, SCHMAL } from '../logik/format.js';
 import { typName, modellInfo } from './geraete-auswahl.js';
+import { geraeteNamen } from './ausbau-texte.js';
 import tokens from '../../design/tokens.json';
 
 /** @typedef {import('../logik/konfiguration.js').Konfiguration} Konfiguration */
@@ -238,11 +239,17 @@ export function meldungMehrdeutig() {
 }
 
 /**
- * Meldung zum Lesen der Adresszeile (A11): nur ein unbrauchbarer Stand wird gemeldet.
+ * Meldung zum Lesen der Adresszeile (A11): ein unbrauchbarer Stand (M14) oder ausgemusterte HSK-RA-Kessel
+ * aus einem alten Link, die beim Lesen weggefallen sind (M23, AE-41).
  * @param {'leer'|'ok'|'ungueltig'} status
+ * @param {ReadonlyArray<string>} [entfallen=[]]  Modelle aus `liesKonfiguration(...).entfallen`
  * @returns {Meldung | null}
  */
-export function meldungNachAdresse(status) {
+export function meldungNachAdresse(status, entfallen = []) {
+  if (status === 'ok' && entfallen.length > 0) {
+    const anzahl = entfallen.length === 1 ? '' : `${entfallen.length} `;
+    return { nr: 'M23', art: 'warnung', text: `HSK-RA-Kessel gibt es nicht mehr – ${anzahl}entfernt.` };
+  }
   if (status !== 'ungueltig') return null;
   const start = startKonfiguration();
   return {
@@ -300,8 +307,11 @@ export function meldungNachGeraeteAktion(konfig, ergebnis, art, typ) {
   if (typeof typ !== 'string' || typ === '') throw new TypeError('Für die Meldung fehlt der Typname des Geräts.');
   const anfang = art === 'drehen' ? 'Drehen geht nicht:' : 'Geht nicht:';
   switch (ergebnis.grund) {
-    case 'wand':
-      return { nr: 'M15', art: 'warnung', text: `${anfang} ${typ} würde in die Wand ragen.` };
+    case 'wand': {
+      // Innenwände nennt die Logik mit Index (`mit`), die Außenwand mit null (DESIGN §22.5).
+      const wand = ergebnis.mit === null || ergebnis.mit === undefined ? 'die Wand' : `die Innenwand ${ergebnis.mit + 1}`;
+      return { nr: 'M15', art: 'warnung', text: `${anfang} ${typ} würde in ${wand} ragen.` };
+    }
     case 'aussen':
       return { nr: 'M15', art: 'warnung', text: `${anfang} ${typ} würde aus dem Haus ragen.` };
     case 'geraet': {
@@ -377,7 +387,7 @@ const WARTUNGSSEITE = Object.freeze({
  */
 export function pruefhinweisTexte(konfig) {
   const geraete = geraeteListe(konfig);
-  const namen = geraeteZeilen(konfig).map(typName);
+  const namen = geraeteNamen(konfig);
   const ursache = (durch) => (durch === 'wand' ? 'Wand' : namen[durch]);
   return pruefhinweise(konfig).map((h) => {
     const typ = namen[h.index];

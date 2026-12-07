@@ -45,3 +45,17 @@ export function symbol(name) {
   svg.append(pfad);
   return svg;
 }
+
+/**
+ * Ersetzt die Kinder eines Behälters; stand der Tastaturfokus auf einem Kind, steht er danach auf dem Kind an
+ * gleicher Stelle (oder dem letzten, wenn die Liste kürzer wurde). Listen werden bei jeder Anzeige neu gebaut,
+ * ohne das ginge der Fokus an den Seitenanfang verloren.
+ * @param {Element} behaelter
+ * @param {Element[]} kinder
+ */
+export function ersetzeKinderMitFokus(behaelter, kinder) {
+  const vorher = [...behaelter.children].findIndex((kind) => kind.contains(document.activeElement));
+  behaelter.replaceChildren(...kinder);
+  if (vorher === -1 || kinder.length === 0) return;
+  kinder[Math.min(vorher, kinder.length - 1)].focus();
+}

@@ -63,12 +63,23 @@ describe('Schriftfeld wächst nach oben (A20, A22)', () => {
 
 describe('Inhalt aus dem Zusatz (Oberfläche und Export bleiben gleich groß)', () => {
   it('test_a20_inhalt_aus_zusatz: ohne Zusatz nichts, sonst genau das Gelieferte', () => {
+    // Übergang A3-T3: Der Inhalt kann ein Feld für die Innenausbau-Zeilen dazubekommen (A29). Ohne solche Zeilen im
+    // Zusatz muss es „nichts angefordert“ bedeuten (0 / false / leer); die bekannten Felder bleiben genau so.
+    const BEKANNT = ['wandlagen', 'geraeteAnzahl', 'pruefhinweise', 'pruefgrenzen'];
+    const zusatzFelder = (inhalt) => Object.fromEntries(Object.entries(inhalt).filter(([k]) => BEKANNT.includes(k)));
+    const neueFelderAngefordert = (inhalt) => Object.entries(inhalt)
+      .filter(([k, v]) => !BEKANNT.includes(k) && !(v === 0 || v === false || (Array.isArray(v) && v.length === 0)))
+      .map(([k]) => k);
     expect(inhaltAusZusatz(null)).toEqual({});
-    expect(inhaltAusZusatz({
+    const voll = inhaltAusZusatz({
       wandlagenZeile: { schluessel: 'wandlagen' }, geraeteZeilen: [{}, {}], pruefhinweise: 2, pruefgrenzen: 'Hinweistext',
-    })).toEqual({ wandlagen: true, geraeteAnzahl: 2, pruefhinweise: true, pruefgrenzen: true });
-    expect(inhaltAusZusatz({ geraeteZeilen: [], pruefhinweise: 0 })).toEqual({
+    });
+    expect(zusatzFelder(voll)).toEqual({ wandlagen: true, geraeteAnzahl: 2, pruefhinweise: true, pruefgrenzen: true });
+    expect(neueFelderAngefordert(voll)).toEqual([]);
+    const leer = inhaltAusZusatz({ geraeteZeilen: [], pruefhinweise: 0 });
+    expect(zusatzFelder(leer)).toEqual({
       wandlagen: false, geraeteAnzahl: 0, pruefhinweise: false, pruefgrenzen: false,
     });
+    expect(neueFelderAngefordert(leer)).toEqual([]);
   });
 });

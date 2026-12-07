@@ -1,9 +1,15 @@
 # Status – Heizhaus-Konfigurator
 
-**Phase:** Auftrag 2 fertig (Schnellbau S1–S6), 956 Tests grün, `main` = `dev-team/konfigurator` = ae9018f (Simon, 2026-12-07: „alles nach main“) · Nächster Schritt: öffentliches GitHub-Repo `roelzer/heizhaus-konfigurator` anlegen, Stand als EIN Commit mit noreply-Adresse hochladen (Simon: „Ein Commit, ohne Mail“, öffentlich). gh per `winget --scope user` installiert, wartet auf Simons Geräte-Anmeldung.
+**Phase:** Auftrag 3 fertig gebaut (Schnellbau, Pakete A3-T1, A3-T2, A3-T3 gemergt), 1184 Tests grün, Merge-Schranke grün (Stand 95565df). Browser-Stichprobe ok (Rauchrohr, Kamin „0,40 m über First“, Bauhinweise, Abschnitt 5, kein Querscrollen). Nächster Schritt: Simons Ja zum GitHub-Export (noreply-Commit, Cloudflare baut automatisch).
 
-## Auftrag 3 (läuft, 2026-12-07)
-Innenwände, Rolltore, Rauchrohre/Kamin, alle Heizomat-Komponenten; HSK raus. Plan: docs/plan-auftrag3.md. Schritt: Recherche läuft (rechercheur), danach Gegenprüfung und Simons Bestätigung der Fachregeln. GitHub: github.com/roelzer/heizhaus-konfigurator (ein Commit, noreply-Adresse; Updates genauso).
+**App:** https://heizhaus-konfigurator.simon-roelz.workers.dev (Cloudflare Access, 3 freigegebene Adressen; jeder Push auf GitHub-main geht automatisch online)
+
+## Auftrag 3 – zurückgestellt
+- W1 (Review, wichtig): Tastaturfokus geht beim Rauchrohr (+/−/Kamin/Automatisch) und nach dem letzten × verloren; Maus geht.
+- Review T3 klein: Kamin-Abstandstext fehlt, Abstandsfeld zeigt Eingabe statt gerundeten Wert, M23-App-Test, stiller Doppelklick beim Wandziehen.
+- Review T1 klein: setzeRauchrohr ohne Änderung neues Objekt, liegtIn dreifach, Rauchrohr-Grenzen nicht in masse.js.
+- Typ-Zusatz „RHK-AK …“ in der Vorschau entfällt vorerst; Token vorWand_m fehlt; Linter-Frage (OFFENE_FRAGEN Q1).
+- fehlerprobe.py unter Windows unbrauchbar (Plugin-Pflege).
 
 ## Auftrag 2 – offen (klein)
 - Rückgängig nach ×-Löschen wählt das wiederhergestellte Gerät aus statt der vorherigen Auswahl.

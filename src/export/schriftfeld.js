@@ -1,5 +1,6 @@
 import tokens from '../../design/tokens.json';
 import { SCHMAL } from '../logik/format.js';
+import { ausbauBlock, inhaltAusZusatz } from './layout.js';
 
 const ELLIPSE = '…';
 /** Fußnote im Geräteblock, wenn ein Gerät mit geschätzten Maßen dabei ist (DESIGN.md §16.5). */
@@ -64,6 +65,18 @@ export function geraeteTitel(zeile) {
   return normal(kurz).endsWith(normal(zeile.kennwert)) ? kurz : `${kurz} · ${zeile.kennwert}`;
 }
 
+/**
+ * Hängt die Nummer aus den Gerätenamen an einen Titel an („Heizkessel 150 kW“ → „Heizkessel 150 kW (2)“).
+ * Wird auch von der Oberfläche benutzt.
+ * @param {string} titel  Titel aus `geraeteTitel`
+ * @param {string} name   Name mit Nummer (Oberfläche: `geraeteNamen`)
+ * @param {string} typ    ungezählter Typname derselben Zeile (`typName`)
+ * @returns {string}
+ */
+export function nummerierterTitel(titel, name, typ) {
+  return `${titel}${name.slice(typ.length)}`;
+}
+
 /** Bricht `text` an Wortgrenzen in höchstens `maxZeilen` Zeilen; die letzte wird bei Bedarf mit „…“ gekürzt. */
 function umbrechen(text, breite_px, misst, maxZeilen) {
   const zeilen = [];
@@ -84,8 +97,8 @@ function umbrechen(text, breite_px, misst, maxZeilen) {
 /**
  * Zeichnet das Schriftfeld (DESIGN.md §7) in die Fläche `flaeche` des Exportbilds:
  * Projektzeile, Metazeile (Datum, Kennung), die Stücklistenzeilen und die Fußzeile.
- * Mit `zusatz` kommen dazu (von oben nach unten): Zeile „Wandlagen“ nach dem Plattenmaß, der Geräteblock,
- * die Zeile „Prüfhinweise“ und der feste Prüfgrenzen-Hinweis über der Fußzeile (DESIGN.md §16.5, §20.6).
+ * Mit `zusatz` kommen dazu (von oben nach unten): Zeile „Wandlagen“ nach dem Plattenmaß, der Geräteblock
+ * (gleiche Kessel mit Nummer aus `geraeteNamen`), der Innenausbau-Block (A29), die Zeile „Prüfhinweise“ und der feste Prüfgrenzen-Hinweis über der Fußzeile (DESIGN.md §16.5, §20.6).
  * Die Fläche muss dafür aus `exportLayout` mit demselben Inhalt stammen (`inhaltAusZusatz`).
  * Fremder Text (Projektname) wird nur mit `fillText` gezeichnet, nie als Markup.
  * @param {CanvasRenderingContext2D} ctx
@@ -183,19 +196,44 @@ export function zeichneSchriftfeld(ctx, kopf, zeilen, flaeche, zusatz = null) {
 
     const geraeteFont = schrift(normal, e.schriftMeta_px, familieText);
     const sichtbar = geraete.slice(0, e.schriftfeldGeraeteMax);
-    for (const geraet of sichtbar) {
+    const namen = zusatz?.geraeteNamen;
+    for (const [index, geraet] of sichtbar.entries()) {
       const mitte = y + e.schriftfeldGeraetZeile_px / 2;
       const masse = geraet.geschaetzt ? `≈ ${geraet.masse}` : geraet.masse;
       ctx.font = geraeteFont;
       const masseBreite = misst(masse);
       const titelBreite = breite - 3 * e.schriftfeldInnen_px - masseBreite;
-      schreibe(ctx, kuerzeAufBreite(geraeteTitel(geraet), titelBreite, misst), textLinks, mitte, { font: geraeteFont, farbWert: text, ausrichtung: 'left' });
+      const titel = namen === undefined ? geraeteTitel(geraet) : nummerierterTitel(geraeteTitel(geraet), namen[index], typName(geraet));
+      schreibe(ctx, kuerzeAufBreite(titel, titelBreite, misst), textLinks, mitte, { font: geraeteFont, farbWert: text, ausrichtung: 'left' });
       schreibe(ctx, masse, textRechts, mitte, { font: geraeteFont, farbWert: leise, ausrichtung: 'right' });
       trennlinie(y, e.schriftfeldGeraetZeile_px);
       y += e.schriftfeldGeraetZeile_px;
     }
     if (geraete.length > sichtbar.length) {
       schreibe(ctx, `und ${geraete.length - sichtbar.length} weitere`, textLinks, y + e.schriftfeldGeraetZeile_px / 2, { font: geraeteFont, farbWert: leise, ausrichtung: 'left' });
+      trennlinie(y, e.schriftfeldGeraetZeile_px);
+      y += e.schriftfeldGeraetZeile_px;
+    }
+  }
+
+  // Innenausbau-Block (A29): Kopfzeile wie beim Geräteblock, je Ausbauzeile ihr Text; was nicht unter die
+  // Höchsthöhe passt, steht als „und n weitere“ (Anzahl aus derselben Rechnung wie exportLayout).
+  const ausbau = zusatz?.ausbauZeilen ?? [];
+  if (ausbau.length > 0) {
+    const { sichtbar } = ausbauBlock(inhaltAusZusatz(zusatz));
+    const kopfFont = schrift(kraeftig, tokens.schrift.groesse.abschnitt.px, familieText);
+    schreibe(ctx, 'Innenausbau'.toLocaleUpperCase('de-DE'), textLinks, y + e.schriftfeldGeraeteKopf_px / 2, { font: kopfFont, farbWert: leise, ausrichtung: 'left' });
+    trennlinie(y, e.schriftfeldGeraeteKopf_px);
+    y += e.schriftfeldGeraeteKopf_px;
+    const zeilenFont = schrift(normal, e.schriftMeta_px, familieText);
+    ctx.font = zeilenFont;
+    for (const zeile of ausbau.slice(0, sichtbar)) {
+      schreibe(ctx, kuerzeAufBreite(zeile.text, breite - 2 * e.schriftfeldInnen_px, misst), textLinks, y + e.schriftfeldGeraetZeile_px / 2, { font: zeilenFont, farbWert: text, ausrichtung: 'left' });
+      trennlinie(y, e.schriftfeldGeraetZeile_px);
+      y += e.schriftfeldGeraetZeile_px;
+    }
+    if (ausbau.length > sichtbar) {
+      schreibe(ctx, `und ${ausbau.length - sichtbar} weitere`, textLinks, y + e.schriftfeldGeraetZeile_px / 2, { font: zeilenFont, farbWert: leise, ausrichtung: 'left' });
       trennlinie(y, e.schriftfeldGeraetZeile_px);
       y += e.schriftfeldGeraetZeile_px;
     }

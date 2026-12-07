@@ -6,10 +6,13 @@ import { geraeteListe } from '../logik/konfiguration.js';
 import { geraeteZeilen } from '../logik/stueckliste.js';
 import { GRUPPEN, modellInfo, typName } from './geraete-auswahl.js';
 import { einsetzenKnopf, pruefhinweisTexte } from './texte.js';
+import { bauhinweisTexte, AUSBAU_TEXT } from './ausbau-texte.js';
 import {
   TEXT, vorschauZeilen, listenEintraege, positionText, ascheseiteText, pufferText, spiegelnName, entfernenName,
 } from './oberflaechen-texte.js';
 import { element, symbol } from './dom.js';
+import { PFEIL_SYMBOL, RICHTUNGEN } from './aufstellung-plan.js';
+import { erzeugeRauchrohrListe } from './rauchrohr-dom.js';
 
 /** @typedef {import('../logik/konfiguration.js').Konfiguration} Konfiguration */
 /** @typedef {'links'|'hinten'|'rechts'|'vorne'} Richtung */
@@ -18,10 +21,6 @@ import { element, symbol } from './dom.js';
 const PFEIL_RICHTUNG = Object.freeze({
   ArrowLeft: 'links', ArrowUp: 'hinten', ArrowRight: 'rechts', ArrowDown: 'vorne',
 });
-const PFEIL_SYMBOL = Object.freeze({
-  links: '←', hinten: '↑', rechts: '→', vorne: '↓',
-});
-const RICHTUNGEN = Object.freeze(['links', 'hinten', 'rechts', 'vorne']);
 
 /**
  * @param {string} idPraefix  macht die Kennungen für aria-Verweise im Dokument eindeutig
@@ -34,11 +33,13 @@ const RICHTUNGEN = Object.freeze(['links', 'hinten', 'rechts', 'vorne']);
  *   beiEntfernen: (index?: number) => void,
  *   beiAktion: (aktion: { art: 'zwei-lagen'|'multizyklon'|'aschebehaelter', index: number }) => void,
  *   beiWartung: (zeigen: boolean) => void,
- *   beiZuSpeichern: () => void
+ *   beiZuSpeichern?: () => void,
+ *   beiRauchrohrWahl?: (kessel: number) => void,
+ *   beiRauchrohr?: (kessel: number, rauchrohr: object | null, art: 'hoehe' | 'kamin' | 'automatisch') => void
  * }} rueckrufe
  * @returns {{
  *   element: HTMLElement,
- *   zeige(konfig: Konfiguration, stand: { ausgewaehlt: number | null, wartungZeigen: boolean }): void,
+ *   zeige(konfig: Konfiguration, stand: { ausgewaehlt: number | null, wartungZeigen: boolean, rauchrohr?: number | null }): void,
  *   fokusiereWerkzeuge(): void, fokusiereZeile(index: number): void, fokusiereKreuz(index: number): void,
  *   fokusiereAuswahl(): void
  * }}
@@ -203,22 +204,31 @@ export function erzeugeHeiztechnik(idPraefix, rueckrufe) {
   });
   zuSpeichern.addEventListener('click', () => rueckrufe.beiZuSpeichern());
 
+  // Bauhinweise zum ganzen Haus und zu Rauchrohren stehen getrennt von den Prüfhinweisen der Geräte (AE-45).
+  const bauListe = element('ul', { class: 'pruefhinweise', 'aria-label': AUSBAU_TEXT.bauhinweise, 'data-test': 'bauhinweise' });
+  const bauGrenze = element('p', { class: 'hilfetext', 'data-test': 'bauhinweise-grenze', text: AUSBAU_TEXT.bauhinweiseGrenze });
+
+  function hinweisZeile(h, attribute) {
+    return element('li', { class: 'pruefhinweis', 'data-nr': h.nr, 'data-art': h.art, ...attribute }, [
+      h.art === 'warnung'
+        ? element('span', { class: 'pruefhinweis-symbol warnung' }, [symbol('warnung')])
+        : element('span', { class: 'pruefhinweis-symbol hinweis', 'aria-hidden': 'true', text: 'i' }),
+      element('span', { class: 'pruefhinweis-text', text: h.text }),
+    ]);
+  }
+
+  function zeigeBauhinweise(konfig) {
+    const hinweise = bauhinweisTexte(konfig);
+    bauListe.hidden = hinweise.length === 0;
+    bauGrenze.hidden = bauListe.hidden;
+    bauListe.replaceChildren(...hinweise.map((h) => hinweisZeile(h, { 'data-test': 'bauhinweiszeile' })));
+  }
+
   function zeigePruefhinweise(konfig) {
     const hinweise = pruefhinweisTexte(konfig);
     pruefListe.hidden = hinweise.length === 0;
     pruefListe.replaceChildren(...hinweise.map((h) => {
-      const zeile = element('li', {
-        class: 'pruefhinweis',
-        'data-test': 'pruefhinweiszeile',
-        'data-nr': h.nr,
-        'data-geraet': h.index,
-        'data-art': h.art,
-      }, [
-        h.art === 'warnung'
-          ? element('span', { class: 'pruefhinweis-symbol warnung' }, [symbol('warnung')])
-          : element('span', { class: 'pruefhinweis-symbol hinweis', 'aria-hidden': 'true', text: 'i' }),
-        element('span', { class: 'pruefhinweis-text', text: h.text }),
-      ]);
+      const zeile = hinweisZeile(h, { 'data-test': 'pruefhinweiszeile', 'data-geraet': h.index });
       if (h.aktion !== null) {
         const knopf = element('button', {
           type: 'button', class: 'knopf sekundaer pruefhinweis-knopf', 'data-test': 'pruefhinweis-aktion', text: h.aktion.text,
@@ -230,6 +240,12 @@ export function erzeugeHeiztechnik(idPraefix, rueckrufe) {
     }));
   }
 
+  const rauchrohrListe = erzeugeRauchrohrListe({
+    beiWahl: (kessel) => rueckrufe.beiRauchrohrWahl(kessel),
+    beiAnpassung: (kessel, rauchrohr, art) => rueckrufe.beiRauchrohr(kessel, rauchrohr, art),
+    beiAutomatisch: (kessel) => rueckrufe.beiRauchrohr(kessel, null, 'automatisch'),
+  });
+
   const abschnitt = element('section', { class: 'abschnitt heiztechnik' }, [
     element('h2', { class: 'abschnitt-titel', text: TEXT.abschnittHeiztechnik }),
     element('label', { class: 'feld-beschriftung' }, [element('span', { text: TEXT.geraetWaehlen }), auswahl]),
@@ -239,7 +255,10 @@ export function erzeugeHeiztechnik(idPraefix, rueckrufe) {
     leer,
     tabelle,
     werkzeuge,
+    rauchrohrListe.element,
     pruefListe,
+    bauListe,
+    bauGrenze,
     wartungSchalter,
     puffer,
   ]);
@@ -299,7 +318,7 @@ export function erzeugeHeiztechnik(idPraefix, rueckrufe) {
 
   return {
     element: abschnitt,
-    zeige(konfig, { ausgewaehlt, wartungZeigen }) {
+    zeige(konfig, { ausgewaehlt, wartungZeigen, rauchrohr = null }) {
       const anzahl = geraeteListe(konfig).length;
       if (ausgewaehlt !== null && !(Number.isInteger(ausgewaehlt) && ausgewaehlt >= 0 && ausgewaehlt < anzahl)) {
         throw new RangeError(`Ausgewählt ist Gerät ${String(ausgewaehlt)}, im Haus sind ${anzahl}.`);
@@ -316,11 +335,14 @@ export function erzeugeHeiztechnik(idPraefix, rueckrufe) {
       zeigeListe(konfig, ausgewaehlt);
       zeigeWerkzeuge(konfig, ausgewaehlt);
       zeigePruefhinweise(konfig);
+      rauchrohrListe.zeige(konfig, rauchrohr);
+      zeigeBauhinweise(konfig);
       wartung.checked = wartungZeigen;
       const pufferInhalt = pufferText(konfig);
       puffer.textContent = pufferInhalt ?? '';
       puffer.hidden = pufferInhalt === null;
-      if (anzahl > 0) abschnitt.append(zuSpeichern);
+      // Ohne Rückruf zeigt ein anderer Abschnitt den Verweis (in der App: Ende von „5 Innenausbau“, §22.1).
+      if (anzahl > 0 && rueckrufe.beiZuSpeichern !== undefined) abschnitt.append(zuSpeichern);
       else zuSpeichern.remove();
     },
     fokusiereWerkzeuge() {

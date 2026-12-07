@@ -62,10 +62,22 @@ export const startRasterZ = 1;
 export const wandLagenMax = 2;
 
 /**
- * Höchstzahl der Geräte je Haus; so passen alle Geräte in eine Adresse mit höchstens 400 Zeichen.
- * Quelle: Architekt (docs/ARCHITEKTUR.md, Entscheidungslog 2026-12-03).
+ * Höchstzahl der Geräte je Haus; mit Adresse v=3 (höchstens 2000 Zeichen) passen 16 Geräte (AE-46).
+ * Quelle: Architekt (docs/ARCHITEKTUR.md §6.3, Auftrag 3).
  */
-export const geraeteMax = 8;
+export const geraeteMax = 16;
+
+/**
+ * Höchstzahl der Innenwände je Haus (A24).
+ * Quelle: Architekt (docs/ARCHITEKTUR.md §6.3, AE-46).
+ */
+export const innenwaendeMax = 16;
+
+/**
+ * Höchstzahl der Öffnungen (Tore, Türen, Lüftung) je Haus (A25).
+ * Quelle: Architekt (docs/ARCHITEKTUR.md §6.3, AE-46).
+ */
+export const oeffnungenMax = 16;
 
 /**
  * Oberkante des Abdeckblechs außen über Oberkante der obersten Wandlage in Metern.
@@ -132,3 +144,27 @@ export const lichteHoeheEineLage_m = 2.3;
  * Quelle: Annahme ohne Quelle (P5).
  */
 export const achsToleranz_m = 0.1;
+
+/**
+ * Mindesthöhe der Kaminmündung über dem (fiktiven) First in Metern.
+ * Quelle: F12, 1. BImSchV § 19.
+ */
+export const kaminUeberFirst_m = 0.4;
+
+/**
+ * Neigung des fiktiven Firsts bei Flachdach (Dachneigung unter 20°) in Grad.
+ * Quelle: F12, 1. BImSchV § 19.
+ */
+export const fiktiverFirstNeigung_grad = 20;
+
+/**
+ * Unterkante einer Zuluft-Öffnung über Plattenoberkante in Metern.
+ * Quelle: Annahme (DESIGN §22.3), keine Norm.
+ */
+export const zuluftUnterkante_m = 0.3;
+
+/**
+ * Abstand der Oberkante einer Abluft-Öffnung unter der lichten Decke in Metern.
+ * Quelle: Annahme (docs/ARCHITEKTUR.md §6.3), keine Norm.
+ */
+export const abluftAbstandDecke_m = 0.1;

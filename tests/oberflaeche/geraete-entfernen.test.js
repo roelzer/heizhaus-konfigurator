@@ -15,6 +15,8 @@ const { erzeugeHeiztechnik } = await import('../../src/oberflaeche/heiztechnik-d
 const { TEXT, entfernenName } = await import('../../src/oberflaeche/oberflaechen-texte.js');
 const konf = await import('../../src/logik/konfiguration.js');
 const { schreibeKonfiguration } = await import('../../src/logik/adresse.js');
+// Übergang Auftrag 3 (AE-42): Kesselname aus dem Katalog („RHK-AK 30 P“ heute, „Heizkessel 30 kW“ nach A3-T1).
+const { eintrag } = await import('../../src/katalog/katalog.js');
 
 const { erzeugeKonfiguration, setzeLagen, fuegeGeraetEin, geraeteListe } = konf;
 
@@ -165,7 +167,7 @@ describe('Heiztechnik-Abschnitt für sich (DESIGN.md §21.1–§21.3, §21.5)', 
     const knopf = $('geraet-entfernen');
     expect([...knopf.classList].sort()).toEqual(['gefahr', 'knopf', 'sekundaer']);
     expect(knopf.textContent).toBe('Entfernen');
-    expect(knopf.getAttribute('aria-label')).toBe('RHK-AK 30 P entfernen');
+    expect(knopf.getAttribute('aria-label')).toBe(`${eintrag('ak30').bezeichnung} entfernen`);
     expect([...knopf.parentElement.children].map((el) => el.dataset.test)).toEqual(['geraet-drehen', 'geraet-spiegeln', 'geraet-entfernen']);
     knopf.click();
     expect(rueckrufe.beiEntfernen).toHaveBeenLastCalledWith();

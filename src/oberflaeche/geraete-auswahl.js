@@ -15,12 +15,16 @@ export { typName };
 
 /** @typedef {import('../katalog/katalog.js').Modell} Modell */
 
-/** Gruppen des Auswahlfelds in der Reihenfolge des Katalogs. */
+/**
+ * Gruppen des Auswahlfelds (DESIGN §22.5), je Gruppe in der Reihenfolge des Katalogs. Nur angebotene Modelle:
+ * die ausgemusterten HSK-RA-Kessel fehlen (AE-41); ein Test hält die Liste mit `angeboteneModelle()` zusammen.
+ */
 export const GRUPPEN = Object.freeze([
-  { titel: 'Kessel RHK-AK', modelle: ['ak30', 'ak50', 'ak60', 'ak75', 'ak100', 'ak150', 'ak200', 'ak300', 'ak400', 'ak500', 'ak600', 'ak800', 'ak1000'] },
-  { titel: 'Kessel HSK-RA', modelle: ['ra30', 'ra40', 'ra50', 'ra60', 'ra75', 'ra100'] },
+  { titel: 'Heizkessel', modelle: ['ak30', 'ak50', 'ak60', 'ak75', 'ak100', 'ak150', 'ak200', 'ak300', 'ak400', 'ak500', 'ak600', 'ak800', 'ak1000'] },
   { titel: 'Multizyklon', modelle: ['mc202', 'mc203', 'mc204', 'mc304'] },
   { titel: 'Aschebehälter', modelle: ['at40', 'at240', 'at400', 'at900'] },
+  { titel: 'Austragung', modelle: ['sb2660', 'sb4060', 'sn200', 'sn250', 'zr200', 'zr250', 'bt3000', 'ha3'] },
+  { titel: 'Hydraulik', modelle: ['pu2000', 'pu5000', 'pu10000', 'vt2000', 'dh400'] },
 ].map((gruppe) => Object.freeze({ ...gruppe, modelle: Object.freeze(gruppe.modelle) })));
 
 const MM_JE_M = 1000;
@@ -29,7 +33,7 @@ const mm = (wert_m) => Math.round(wert_m * MM_JE_M);
 /**
  * @typedef {Object} ModellInfo
  * @property {Modell} modell
- * @property {string} titel  Eintrag im Auswahlfeld, z. B. „RHK-AK 150 P · 150 kW“
+ * @property {string} titel  Eintrag im Auswahlfeld, z. B. „Heizkessel 150 kW“, „Puffer 5000 l“
  * @property {{ bezeichnung: string, kennwert: string, masse: string, geschaetzt: boolean }} zeile
  * @property {boolean} geschaetzt  Einbringmaße vom Hersteller nicht veröffentlicht
  * @property {number | null} raumhoehe_mm  nur Kessel und Multizyklon

@@ -106,11 +106,13 @@ describe('Architektur: Abhängigkeitsrichtung', () => {
       const code = ohneKommentare(lies(datei), { stringsLeeren: true });
       verstoesse.push(...treffer(code, /(?<![\w$])waende(?![\w$])/g, datei, 'Wände nur über Logik-Funktionen (AE-15)'));
       verstoesse.push(...treffer(code, /\.\s*(?:geraete|lagen)(?![\w$])/g, datei, 'Geräte/Wandlagen nur über Logik-Funktionen (AE-18)'));
+      verstoesse.push(...treffer(code, /\.\s*(?:innenwaende|oeffnungen|rauchrohr)(?![\w$])/g, datei,
+        'Innenwände/Öffnungen/Rauchrohr nur über innenwaendeListe, oeffnungenListe, rauchrohre (AE-43)'));
     }
     expect(verstoesse).toEqual([]);
   });
 
-  it('R12: Katalog-Datei – jede Zahl mit Quelle, Kennzeichen „geschätzt“ und bei Schätzung mit Herleitung', () => {
+  it('R12: Katalog-Datei – in jedem Abschnitt außer quellen jede Zahl mit Quelle, „geschätzt“ und bei Schätzung mit Herleitung (AE-47)', () => {
     const pfad = join(SRC, 'katalog', 'geraete.json');
     if (!gibtEs(pfad)) return; // entsteht in P7; bis dahin nichts zu prüfen
     const daten = JSON.parse(lies(pfad));
@@ -136,7 +138,15 @@ describe('Architektur: Abhängigkeitsrichtung', () => {
         for (const [k, v] of Object.entries(wert)) pruefe(v, `${weg}.${k}`);
       }
     };
-    pruefe(daten.geraete, 'geraete');
+    // AE-47: jeder Abschnitt außer `quellen` (geraete, oeffnungen, …) folgt derselben Regel.
+    for (const [abschnitt, inhalt] of Object.entries(daten)) {
+      if (abschnitt === 'quellen') continue;
+      if (inhalt === null || typeof inhalt !== 'object') {
+        verstoesse.push(`${abschnitt} – Abschnitt muss ein Objekt sein (AE-47)`);
+        continue;
+      }
+      pruefe(inhalt, abschnitt);
+    }
     expect(verstoesse).toEqual([]);
   });
 
@@ -183,6 +193,42 @@ describe('Architektur: Abhängigkeitsrichtung', () => {
     };
     for (const datei of kanten.keys()) besuche(datei, []);
     expect(kreise).toEqual([]);
+  });
+});
+
+// R13 (AE-49): Wachstumsbremse. Neue Logik kommt in neue Dateien statt in bestehende Funktionen.
+// Die Ausnahmeliste darf nur schrumpfen (nie einen Wert erhöhen, nie eine Datei hinzufügen).
+const ZEILEN_GRENZE = 550;
+const ZEILEN_AUSNAHMEN = {
+  'src/ansicht3d/ansicht.js': 1200,
+  'src/oberflaeche/app.js': 920,
+  'src/logik/aufstellung.js': 660,
+};
+
+function zeilenZahl(text) {
+  const zeilen = text.split(/\r?\n/);
+  if (zeilen[zeilen.length - 1] === '') zeilen.pop();
+  return zeilen.length;
+}
+
+describe('Architektur: Wachstumsbremse', () => {
+  it(`R13: jede JS-Datei unter src/ hat höchstens ${ZEILEN_GRENZE} Zeilen (Ausnahmen einzeln, AE-49)`, () => {
+    const verstoesse = [];
+    for (const datei of JS()) {
+      const rel = relPfad(datei);
+      const grenze = ZEILEN_AUSNAHMEN[rel] ?? ZEILEN_GRENZE;
+      const anzahl = zeilenZahl(lies(datei));
+      if (anzahl > grenze) {
+        verstoesse.push(`${rel}: ${anzahl} Zeilen, erlaubt ${grenze} (AE-49). Erlaubter Weg: den neuen Teil in eine `
+          + 'neue Datei im selben Modul auslagern und von hier importieren; die Grenze nicht anheben.');
+      }
+    }
+    expect(verstoesse).toEqual([]);
+  });
+
+  it('R13: jede Ausnahme nennt eine vorhandene Datei (veraltete Einträge löschen, AE-49)', () => {
+    const fehlend = Object.keys(ZEILEN_AUSNAHMEN).filter((rel) => !gibtEs(join(WURZEL, rel)));
+    expect(fehlend).toEqual([]);
   });
 });
 

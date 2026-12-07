@@ -7,9 +7,19 @@ import {
   erzeugeKonfiguration, setzeLagen, fuegeGeraetEin, geraeteListe, geraeteMaxAnzahl,
 } from '../../src/logik/konfiguration.js';
 import { erzeugeHeiztechnik } from '../../src/oberflaeche/heiztechnik-dom.js';
+import { eintrag } from '../../src/katalog/katalog.js';
+
+// Übergang Auftrag 3 (AE-42): Gerätenamen kommen aus dem Katalog („RHK-AK 150 P“ heute, „Heizkessel 150 kW“ nach A3-T1).
+const NAME = (modell) => eintrag(modell).bezeichnung;
+/** Name mit Leistung: alter Name „RHK-AK 30 P{trenner}30 kW“; neuer Name „Heizkessel 30 kW“ steht allein (DESIGN §22.6). */
+const mitLeistung = (modell, kw, trenner) => (NAME(modell).startsWith('Heizkessel ') ? NAME(modell) : `${NAME(modell)}${trenner}${kw}${S}kW`);
 
 const S = ' ';
 const MAL = `${S}×${S}`;
+/** Übergang A3-T3 (DESIGN §22.6): die Vorschau-Maßzeile bekommt klein „Typ RHK-AK 150 P“; geprüft wird der Rest wörtlich. */
+const ohneTyp = (text) => text.replace(/ · Typ RHK-AK 150 P|Typ RHK-AK 150 P · |Typ RHK-AK 150 P/, '');
+/** Gruppentitel nach DESIGN §22.5 in dieser Reihenfolge (Austragung und Hydraulik kommen erst mit A3-T1/T3). */
+const GRUPPEN_NEU = ['Heizkessel', 'Multizyklon', 'Aschebehälter', 'Austragung', 'Hydraulik'];
 
 const mitKennung = (name) => [...document.querySelectorAll('[data-test]')].filter((el) => el.dataset.test === name);
 const $ = (name) => mitKennung(name)[0] ?? null;
@@ -52,17 +62,29 @@ beforeEach(() => { document.body.replaceChildren(); });
 
 describe('Auswahl und Vorschau (A14)', () => {
   // Rot, solange es den Abschnitt nicht gibt; danach, wenn Gruppen oder Anzahl vom Katalog abweichen.
-  it('test_a14_auswahl: 27 Einträge in vier Gruppen, Titel wörtlich, Überschrift „4 Heiztechnik“', () => {
+  // Übergang Auftrag 3: Gruppe „Kessel HSK-RA“ fällt weg, neue Gruppen kommen dazu (DESIGN §22.5) – geprüft wird,
+  // was in beiden Ständen gilt: alle RHK-AK-Kessel in einer Gruppe, Multizyklon und Aschebehälter je eine Gruppe.
+  it('test_a14_auswahl: Kessel, Multizyklone und Aschebehälter in eigenen Gruppen, Titel wörtlich, Überschrift „4 Heiztechnik“', () => {
     const { abschnitt } = baue();
     abschnitt.zeige(erzeugeKonfiguration(2, 1), OHNE);
     expect(document.querySelector('h2').textContent).toBe('4 Heiztechnik');
     const auswahl = $('geraet-auswahl');
     expect(auswahl.tagName).toBe('SELECT');
-    expect([...auswahl.querySelectorAll('optgroup')].map((g) => [g.label, g.children.length]))
-      .toEqual([['Kessel RHK-AK', 13], ['Kessel HSK-RA', 6], ['Multizyklon', 4], ['Aschebehälter', 4]]);
-    expect(auswahl.options).toHaveLength(27);
+    const gruppen = [...auswahl.querySelectorAll('optgroup')].map((g) => ({ label: g.label, werte: [...g.children].map((o) => o.value) }));
+    const gruppeMit = (wert) => gruppen.find((g) => g.werte.includes(wert));
+    expect(gruppeMit('ak30').werte).toEqual(['ak30', 'ak50', 'ak60', 'ak75', 'ak100', 'ak150', 'ak200', 'ak300', 'ak400', 'ak500', 'ak600', 'ak800', 'ak1000']);
+    expect(gruppeMit('mc202')).toEqual({ label: 'Multizyklon', werte: ['mc202', 'mc203', 'mc204', 'mc304'] });
+    expect(gruppeMit('at40')).toEqual({ label: 'Aschebehälter', werte: ['at40', 'at240', 'at400', 'at900'] });
+    // Übergang A3-T3: heute „Kessel RHK-AK“ + „Kessel HSK-RA“, danach „Heizkessel“ und zwei neue Gruppen (§22.5).
+    // Gleichgesetzt: alter Kesseltitel = „Heizkessel“, HSK-RA-Gruppe fällt raus; Rest muss der Anfang von §22.5 sein.
+    expect(gruppen[0]).toBe(gruppeMit('ak30'));
+    const titel = gruppen.map((g) => g.label).filter((l) => l !== 'Kessel HSK-RA').map((l) => (l === 'Kessel RHK-AK' ? 'Heizkessel' : l));
+    expect(titel).toEqual(GRUPPEN_NEU.slice(0, Math.max(3, titel.length)));
+    const alleWerte = [...auswahl.options].map((o) => o.value);
+    expect(alleWerte).toEqual(gruppen.flatMap((g) => g.werte));
+    expect(new Set(alleWerte).size).toBe(alleWerte.length);
     const ak150 = [...auswahl.options].find((o) => o.value === 'ak150');
-    expect(ak150.textContent).toBe(`RHK-AK 150 P · 150${S}kW`);
+    expect(ak150.textContent).toBe(mitLeistung('ak150', 150, ' · '));
     expect([...auswahl.options].find((o) => o.value === 'mc202').textContent).toBe(`MC202 · für 150–200${S}kW`);
   });
 
@@ -72,8 +94,8 @@ describe('Auswahl und Vorschau (A14)', () => {
     const auswahl = $('geraet-auswahl');
     auswahl.value = 'ak150';
     auswahl.dispatchEvent(new Event('change', { bubbles: true }));
-    expect($('geraet-vorschau').textContent).toBe(`B × L × H 1400${MAL}2180${MAL}1780${S}mm · Raumhöhe mind. 2550${S}mm`);
-    expect($('geraet-aufstellmass').textContent).toBe(`Aufstellmaß B × L 1562${MAL}2380${S}mm · Länge mit Einschub und Gebläseseite 4508${S}mm`);
+    expect(ohneTyp($('geraet-vorschau').textContent)).toBe(`B × L × H 1400${MAL}2180${MAL}1780${S}mm · Raumhöhe mind. 2550${S}mm`);
+    expect(ohneTyp($('geraet-aufstellmass').textContent)).toBe(`Aufstellmaß B × L 1562${MAL}2380${S}mm · Länge mit Einschub und Gebläseseite 4508${S}mm`);
     expect($('geraet-vorschau').textContent).not.toContain('geschätzt');
 
     auswahl.value = 'at400';
@@ -94,14 +116,15 @@ describe('Auswahl und Vorschau (A14)', () => {
     expect(rueckrufe.beiEinsetzen).toHaveBeenCalledWith('at240');
   });
 
-  it('test_h11_hoechstzahl: bei 8 Geräten gesperrt mit Hinweis, danach wieder frei', () => {
+  // Übergang Auftrag 3: Höchstzahl 8 → 16; Zahl aus geraeteMaxAnzahl(), Plätze in zwei Reihen (bis 16 at40 im 4×2-Haus).
+  it('test_h11_hoechstzahl: bei geraeteMaxAnzahl() Geräten gesperrt mit Hinweis, danach wieder frei', () => {
     const { abschnitt } = baue();
-    const platz = (i) => ({ modell: 'at40', x_dm: -110 + 30 * (i % 8), z_dm: 0 });
+    const platz = (i) => ({ modell: 'at40', x_dm: -110 + 30 * (i % 8), z_dm: i < 8 ? -10 : 10 });
     const voll = haus(4, 2, Array.from({ length: geraeteMaxAnzahl() }, (_, i) => platz(i)));
     abschnitt.zeige(voll, OHNE);
     expect($('geraet-einsetzen').disabled).toBe(true);
     expect($('geraete-hoechstzahl').hidden).toBe(false);
-    expect($('geraete-hoechstzahl').textContent).toBe('Höchstens 8 Geräte je Haus.');
+    expect($('geraete-hoechstzahl').textContent).toBe(`Höchstens ${geraeteMaxAnzahl()} Geräte je Haus.`);
     abschnitt.zeige(haus(4, 2, Array.from({ length: geraeteMaxAnzahl() - 1 }, (_, i) => platz(i))), OHNE);
     expect($('geraet-einsetzen').disabled).toBe(false);
     expect($('geraete-hoechstzahl').hidden).toBe(true);
@@ -130,8 +153,8 @@ describe('Liste und Werkzeuge (A17)', () => {
     expect(alle('geraetezeile-')).toHaveLength(2);
     expect($('geraetezeile-0').getAttribute('aria-selected')).toBe('true');
     expect($('geraetezeile-1').getAttribute('aria-selected')).toBe('false');
-    expect($('geraetezeile-0').getAttribute('aria-label')).toBe(`RHK-AK 30 P, 30${S}kW, 680${MAL}1440${MAL}1610${S}mm`);
-    expect($('geraetezeile-0').textContent).toContain(`RHK-AK 30 P · 30${S}kW`);
+    expect($('geraetezeile-0').getAttribute('aria-label')).toBe(`${mitLeistung('ak30', 30, ', ')}, 680${MAL}1440${MAL}1610${S}mm`);
+    expect($('geraetezeile-0').textContent).toContain(mitLeistung('ak30', 30, ' · '));
     expect($('geraetezeile-1').textContent).toContain('Aschebehälter 40 l');
     expect($('geraetezeile-1').dataset.warnung).toBe('nein');
 
@@ -171,7 +194,7 @@ describe('Liste und Werkzeuge (A17)', () => {
     expect($('geraet-entfernen').textContent).toBe('Entfernen');
     expect($('geraet-spiegeln').textContent).toBe('Spiegeln');
     expect($('geraet-spiegeln').title).toBe('Ascheseite wechseln (S)');
-    expect($('geraet-spiegeln').getAttribute('aria-label')).toBe('RHK-AK 30 P spiegeln: Ascheseite und Schaltkasten auf die andere Längsseite');
+    expect($('geraet-spiegeln').getAttribute('aria-label')).toBe(`${NAME('ak30')} spiegeln: Ascheseite und Schaltkasten auf die andere Längsseite`);
     expect($('geraet-ascheseite').textContent).toBe('Ascheseite rechts');
     expect($('geraet-ascheseite').dataset.seite).toBe('rechts');
     expect($('geraet-ascheseite').title).toBe('Rechts oder links, gesehen vom Einschub zum Gebläse.');
@@ -242,7 +265,7 @@ describe('Prüfhinweise, Schalter, Puffer, Verweis (A18–A20, F8)', () => {
     expect(knoepfe.map((b) => b.textContent)).toEqual(['MC202 hinzufügen', 'Aschebehälter 400 l hinzufügen']);
     knoepfe[1].click();
     expect(rueckrufe.beiAktion).toHaveBeenCalledWith({ art: 'aschebehaelter', index: 0 });
-    expect(zeilen[0].textContent).toContain('Für RHK-AK 150 P ist ein Multizyklon MC202 vorgesehen.');
+    expect(zeilen[0].textContent).toContain(`Für ${NAME('ak150')} ist ein Multizyklon MC202 vorgesehen.`);
   });
 
   it('test_p6_zeile: Prüfhinweis P6 steht als Warnzeile ohne Knopf, mit Satz zur Wand', () => {
@@ -252,7 +275,7 @@ describe('Prüfhinweise, Schalter, Puffer, Verweis (A18–A20, F8)', () => {
     expect(p6.dataset.art).toBe('warnung');
     expect(p6.dataset.geraet).toBe('0');
     expect(aktionIn(p6)).toBeNull();
-    expect(p6.textContent).toContain(`RHK-AK 300 P: An der Ascheseite sind nur 1,94${S}m frei, nötig sind mind. 2,00${S}m bis zur Wand.`);
+    expect(p6.textContent).toContain(`${NAME('ak300')}: An der Ascheseite sind nur 1,94${S}m frei, nötig sind mind. 2,00${S}m bis zur Wand.`);
   });
 
   it('test_a18_schalter: Kontrollkästchen „Wartungsflächen zeigen“ ist an und meldet jede Änderung', () => {
@@ -268,17 +291,15 @@ describe('Prüfhinweise, Schalter, Puffer, Verweis (A18–A20, F8)', () => {
     expect(schalter.checked).toBe(false);
   });
 
-  it('test_f8_puffer_und_zu_speichern: Puffer-Text ab einem Kessel, „Zu Speichern ↑“ ab einem Gerät', () => {
-    const { abschnitt, rueckrufe } = baue();
+  // Übergang A3-T3: „Zu Speichern ↑“ wandert ans Ende von Abschnitt 5, sobald es ihn gibt (DESIGN §22.1). Text,
+  // Name und Sprung prüft darum die ganze App (app-auftrag2.test.js, test_zu_speichern), nicht dieser Abschnitt allein.
+  it('test_f8_puffer_und_zu_speichern: Puffer-Text ab einem Kessel (Verweis „Zu Speichern ↑“ siehe App-Test)', () => {
+    const { abschnitt } = baue();
     abschnitt.zeige(erzeugeKonfiguration(4, 2), OHNE);
     expect($('puffer-hinweis').hidden).toBe(true);
     abschnitt.zeige(haus(4, 2, [{ modell: 'ak150', x_dm: -100, z_dm: 0 }, { modell: 'ak30', x_dm: 100, z_dm: 0 }]), OHNE);
     expect($('puffer-hinweis').hidden).toBe(false);
     expect($('puffer-hinweis').textContent).toBe(`Puffer-Empfehlung: etwa 3.600${S}l (20${S}l je kW)`);
-    expect($('zu-speichern').textContent).toBe('Zu Speichern ↑');
-    expect($('zu-speichern').getAttribute('aria-label')).toBe('Zu Abschnitt 3 Speichern springen');
-    $('zu-speichern').click();
-    expect(rueckrufe.beiZuSpeichern).toHaveBeenCalledTimes(1);
   });
 
   it('test_fokus_bleibt: die Listenzeile behält den Fokus, wenn sich der Stand ändert', () => {

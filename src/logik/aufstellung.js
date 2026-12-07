@@ -4,6 +4,7 @@
 // konfiguration.js nicht (sonst entstünde ein Kreis): Lagen und Geräte liest sie über wandLagen/geraeteListe.
 import { wandLaenge_m, wandDicke_m, lichteHoeheEineLage_m, achsToleranz_m } from '../masse.js';
 import { eintrag, modelle } from '../katalog/katalog.js';
+import { innenwaendeListe, innenwandRechteck, rechteckeUeberlappen } from './ausbau-daten.js';
 
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
 /** @typedef {import('./konfiguration.js').Geraet} Geraet */
@@ -93,15 +94,27 @@ function halbMasse(modell) {
   return masse;
 }
 
-/** Lokaler Punkt → Welt (three.js rotation.y; gespiegelt kehrt lokal z um). */
-function lokalZuWelt(g, lx_m, lz_m) {
+/**
+ * Lokaler Punkt des Geräts → Welt (three.js rotation.y; gespiegelt kehrt lokal z um).
+ * @param {Geraet} g
+ * @param {number} lx_m  entlang der Gerätelänge, +x = Gebläse-Ende
+ * @param {number} lz_m  quer
+ * @returns {{ x_m: number, z_m: number }}
+ */
+export function lokalZuWelt(g, lx_m, lz_m) {
   const i = g.drehung / 90;
   const z_m = g.gespiegelt ? -lz_m : lz_m;
   return { x_m: g.x_dm / 10 + lx_m * COS[i] + z_m * SIN[i], z_m: g.z_dm / 10 - lx_m * SIN[i] + z_m * COS[i] };
 }
 
-/** Welt → lokaler Punkt (Umkehrung von lokalZuWelt). */
-function weltZuLokal(g, x_m, z_m) {
+/**
+ * Welt → lokaler Punkt des Geräts (Umkehrung von lokalZuWelt).
+ * @param {Geraet} g
+ * @param {number} x_m
+ * @param {number} z_m
+ * @returns {{ x_m: number, z_m: number }}
+ */
+export function weltZuLokal(g, x_m, z_m) {
   const i = g.drehung / 90;
   const dx_m = x_m - g.x_dm / 10;
   const dz_m = z_m - g.z_dm / 10;
@@ -153,7 +166,8 @@ export function aufRaster_dm(wert_m) {
 // ---------------------------------------------------------------- Lage prüfen und finden
 
 /**
- * Darf das Gerät so stehen? Abgewiesen wird nur Herausragen oder Überlappen (AE-18).
+ * Darf das Gerät so stehen? Abgewiesen wird nur Herausragen oder Überlappen (AE-18); eine Innenwand meldet
+ * `grund: 'wand'` mit ihrem Index, die Außenwand `mit: null` (§6.3).
  * @param {Konfiguration} konfig
  * @param {number | null} index  Eintrag, der ersetzt wird (wird nicht mitgeprüft); null = neues Gerät
  * @param {Geraet} geraet
@@ -163,6 +177,10 @@ export function pruefeLage(konfig, index, geraet) {
   const flaeche = geraetGrundflaeche(geraet);
   if (!liegtIn(plattenflaeche(konfig), flaeche)) return { ok: false, grund: 'aussen', mit: null };
   if (!liegtIn(innenflaeche(konfig), flaeche)) return { ok: false, grund: 'wand', mit: null };
+  const innenwaende = innenwaendeListe(konfig);
+  for (let w = 0; w < innenwaende.length; w += 1) {
+    if (rechteckeUeberlappen(flaeche, innenwandRechteck(innenwaende[w]))) return { ok: false, grund: 'wand', mit: w };
+  }
   const liste = geraeteListe(konfig);
   for (let j = 0; j < liste.length; j += 1) {
     if (j !== index && schneide(flaeche, geraetGrundflaeche(liste[j])) !== null) return { ok: false, grund: 'geraet', mit: j };
@@ -429,7 +447,8 @@ export function hoehenPruefung(konfig) {
   const lichte_m = lichteHoehe_m(konfig);
   return geraeteListe(konfig).map((g, index) => {
     const e = eintrag(g.modell);
-    const noetig_m = mm(e.typ === 'aschebehaelter' ? e.hoehe_mm : e.raumhoeheMin_mm);
+    // Ohne Raumhöhe im Katalog (Aschebehälter, neue Bauteile) zählt die Gerätehöhe.
+    const noetig_m = mm(e.raumhoeheMin_mm ?? e.hoehe_mm);
     return Object.freeze({
       index,
       noetig_m,

@@ -4,7 +4,7 @@ Fragen, die beim eigenständigen Bauen aufgekommen sind. Der Projektleiter hat n
 
 | Nr. | Frage | Betrifft | Meine Empfehlung | Blockiert | Antwort von Simon |
 |---|---|---|---|---|---|
-| Q1 | | A… / P… | | ja / nein | |
+| Q1 | Soll ein Linter mit Komplexitätsgrenze (ESLint mit `complexity` ≤ 10, `max-lines`, `eslint-plugin-security`) als neue Entwicklungs-Abhängigkeit dazukommen? Bisher bremst nur der Längentest R13 (AE-49) das Wachstum; Funktionskomplexität prüft niemand. | alle Pakete, AE-49 | Ja, als eigenes kleines Paket nach Auftrag 3 (über die Abhängigkeits-Schranke, Version ≥ 7 Tage alt; bestehende Überschreitungen in eine Ausnahmeliste, die nur schrumpft). | nein | |
 
 ## Vor dem Hochladen auf den Webspace (blockiert den Bau nicht)
 - 2026-12-02 | Soll die Seite öffentlich für alle sein, oder mit Passwort beim Hoster (Basic-Auth) und von Suchmaschinen ausgeschlossen (noindex)? | Sicherheitsprüfer B3

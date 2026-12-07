@@ -49,13 +49,24 @@
       "titel": "Schätzung, Architekt 2026-12-03, vom Fachprüfer zu prüfen",
       "url": "",
       "stand": "2026-12-03"
+    },
+    "SCHAETZUNG-A3": {
+      "titel": "Schätzung Auftrag 3 (F15–F17, Recherche 2026-12-07), von Simon mit Lücken bestätigt",
+      "url": "",
+      "stand": "2026-12-07"
+    },
+    "H-AUSTRAG": {
+      "titel": "Heizomat Austragungstechnik",
+      "url": "https://www.heizomat.de/heizomat/austragungstechnik",
+      "stand": "2026-12-07"
     }
   },
   "geraete": {
     "ak30": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 30 P",
+      "bezeichnung": "Heizkessel 30 kW",
+      "herstellerTyp": "RHK-AK 30 P",
       "leistung_kw": {
         "wert": 30,
         "quelle": "H-AK30",
@@ -103,6 +114,13 @@
         "quelle": "H-AK30",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 1850,
+        "quelle": "H-AK30",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2150,
@@ -167,7 +185,8 @@
     "ak50": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 50 P",
+      "bezeichnung": "Heizkessel 50 kW",
+      "herstellerTyp": "RHK-AK 50 P",
       "leistung_kw": {
         "wert": 50,
         "quelle": "H-AK30",
@@ -215,6 +234,13 @@
         "quelle": "H-AK30",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 1850,
+        "quelle": "H-AK30",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2150,
@@ -279,7 +305,8 @@
     "ak60": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 60 P",
+      "bezeichnung": "Heizkessel 60 kW",
+      "herstellerTyp": "RHK-AK 60 P",
       "leistung_kw": {
         "wert": 60,
         "quelle": "H-AK30",
@@ -327,6 +354,13 @@
         "quelle": "H-AK30",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 1850,
+        "quelle": "H-AK30",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2150,
@@ -391,7 +425,8 @@
     "ak75": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 75 P",
+      "bezeichnung": "Heizkessel 75 kW",
+      "herstellerTyp": "RHK-AK 75 P",
       "leistung_kw": {
         "wert": 75,
         "quelle": "H-AK70",
@@ -439,6 +474,13 @@
         "quelle": "H-AK70",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 1850,
+        "quelle": "H-AK70",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2150,
@@ -504,7 +546,8 @@
     "ak100": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 100 P",
+      "bezeichnung": "Heizkessel 100 kW",
+      "herstellerTyp": "RHK-AK 100 P",
       "leistung_kw": {
         "wert": 100,
         "quelle": "H-AK70",
@@ -552,6 +595,13 @@
         "quelle": "H-AK70",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 1850,
+        "quelle": "H-AK70",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2150,
@@ -617,7 +667,8 @@
     "ak150": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 150 P",
+      "bezeichnung": "Heizkessel 150 kW",
+      "herstellerTyp": "RHK-AK 150 P",
       "leistung_kw": {
         "wert": 150,
         "quelle": "H-AK150",
@@ -665,6 +716,13 @@
         "quelle": "H-AK150",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2100,
+        "quelle": "H-AK150",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2550,
@@ -729,7 +787,8 @@
     "ak200": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 200 P",
+      "bezeichnung": "Heizkessel 200 kW",
+      "herstellerTyp": "RHK-AK 200 P",
       "leistung_kw": {
         "wert": 200,
         "quelle": "H-AK150",
@@ -777,6 +836,13 @@
         "quelle": "H-AK150",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2100,
+        "quelle": "H-AK150",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2550,
@@ -841,7 +907,8 @@
     "ak300": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 300 P",
+      "bezeichnung": "Heizkessel 300 kW",
+      "herstellerTyp": "RHK-AK 300 P",
       "leistung_kw": {
         "wert": 300,
         "quelle": "H-AK250",
@@ -889,6 +956,13 @@
         "quelle": "H-AK250",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2300,
+        "quelle": "H-AK250",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2800,
@@ -953,7 +1027,8 @@
     "ak400": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 400 P",
+      "bezeichnung": "Heizkessel 400 kW",
+      "herstellerTyp": "RHK-AK 400 P",
       "leistung_kw": {
         "wert": 400,
         "quelle": "H-AK250",
@@ -1001,6 +1076,13 @@
         "quelle": "H-AK250",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2300,
+        "quelle": "H-AK250",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2800,
@@ -1065,7 +1147,8 @@
     "ak500": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 500 P",
+      "bezeichnung": "Heizkessel 500 kW",
+      "herstellerTyp": "RHK-AK 500 P",
       "leistung_kw": {
         "wert": 500,
         "quelle": "H-AK250",
@@ -1113,6 +1196,13 @@
         "quelle": "H-AK250",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2300,
+        "quelle": "H-AK250",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2800,
@@ -1177,7 +1267,8 @@
     "ak600": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 600 P",
+      "bezeichnung": "Heizkessel 600 kW",
+      "herstellerTyp": "RHK-AK 600 P",
       "leistung_kw": {
         "wert": 600,
         "quelle": "H-AK600",
@@ -1225,6 +1316,13 @@
         "quelle": "H-AK600",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2350,
+        "quelle": "H-AK600",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2900,
@@ -1289,7 +1387,8 @@
     "ak800": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 800 P",
+      "bezeichnung": "Heizkessel 800 kW",
+      "herstellerTyp": "RHK-AK 800 P",
       "leistung_kw": {
         "wert": 800,
         "quelle": "H-AK600",
@@ -1337,6 +1436,13 @@
         "quelle": "H-AK600",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 2350,
+        "quelle": "H-AK600",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 2900,
@@ -1401,7 +1507,8 @@
     "ak1000": {
       "typ": "kessel",
       "baureihe": "RHK-AK",
-      "bezeichnung": "RHK-AK 1000 P",
+      "bezeichnung": "Heizkessel 910 kW",
+      "herstellerTyp": "RHK-AK 1000 P",
       "leistung_kw": {
         "wert": 910,
         "quelle": "H-AK1000",
@@ -1449,6 +1556,13 @@
         "quelle": "H-AK1000",
         "stelle": "Maßtabelle (Recherche 1.2/1.6, Nachtrag 600–1000 kW)",
         "geschaetzt": false
+      },
+      "rauchrohrAchse_mm": {
+        "wert": 3150,
+        "quelle": "H-AK1000",
+        "stelle": "Anschlusshöhe am Kamin (F9)",
+        "geschaetzt": true,
+        "herleitung": "Achshöhe = Anschlusshöhe am Kamin, F9"
       },
       "raumhoeheMin_mm": {
         "wert": 3900,
@@ -1514,6 +1628,7 @@
       "typ": "kessel",
       "baureihe": "HSK-RA",
       "bezeichnung": "HSK-RA 30 P",
+      "ausgemustert": true,
       "leistung_kw": {
         "wert": 30,
         "quelle": "H-RA30",
@@ -1627,6 +1742,7 @@
       "typ": "kessel",
       "baureihe": "HSK-RA",
       "bezeichnung": "HSK-RA 40 P",
+      "ausgemustert": true,
       "leistung_kw": {
         "wert": 40,
         "quelle": "H-RA30",
@@ -1740,6 +1856,7 @@
       "typ": "kessel",
       "baureihe": "HSK-RA",
       "bezeichnung": "HSK-RA 50 P",
+      "ausgemustert": true,
       "leistung_kw": {
         "wert": 50,
         "quelle": "H-RA30",
@@ -1853,6 +1970,7 @@
       "typ": "kessel",
       "baureihe": "HSK-RA",
       "bezeichnung": "HSK-RA 60 P",
+      "ausgemustert": true,
       "leistung_kw": {
         "wert": 60,
         "quelle": "H-RA30",
@@ -1966,6 +2084,7 @@
       "typ": "kessel",
       "baureihe": "HSK-RA",
       "bezeichnung": "HSK-RA 75 P",
+      "ausgemustert": true,
       "leistung_kw": {
         "wert": 75,
         "quelle": "H-RA70",
@@ -2081,6 +2200,7 @@
       "typ": "kessel",
       "baureihe": "HSK-RA",
       "bezeichnung": "HSK-RA 100 P",
+      "ausgemustert": true,
       "leistung_kw": {
         "wert": 100,
         "quelle": "H-RA70",
@@ -2504,6 +2624,585 @@
         "stelle": "Hersteller veröffentlicht keine Maße",
         "geschaetzt": true,
         "herleitung": "Zeichnung AK 1000 ≈ 1243 mm inkl. Abstand"
+      }
+    },
+    "pu2000": {
+      "typ": "puffer",
+      "bezeichnung": "Puffer 2000 l",
+      "volumen_l": {
+        "wert": 2000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Nenngröße",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "aus F17 abgeleitet (kleinere Nenngröße), Maße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 1200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "aus F17 abgeleitet (kleinere Nenngröße), Maße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 2490,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "aus F17 abgeleitet (kleinere Nenngröße), Maße geschätzt"
+      }
+    },
+    "pu5000": {
+      "typ": "puffer",
+      "bezeichnung": "Puffer 5000 l",
+      "volumen_l": {
+        "wert": 5000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Nenngröße",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17 Puffer-Orientierung (5000 l ca. Ø 1600 × 2800 mm, 10 000 l ca. Ø 1600 × 5300 mm), Maße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 1600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17 Puffer-Orientierung (5000 l ca. Ø 1600 × 2800 mm, 10 000 l ca. Ø 1600 × 5300 mm), Maße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 2800,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17 Puffer-Orientierung (5000 l ca. Ø 1600 × 2800 mm, 10 000 l ca. Ø 1600 × 5300 mm), Maße geschätzt"
+      }
+    },
+    "pu10000": {
+      "typ": "puffer",
+      "bezeichnung": "Puffer 10000 l",
+      "volumen_l": {
+        "wert": 10000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Nenngröße",
+        "geschaetzt": false
+      },
+      "breite_mm": {
+        "wert": 1600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17 Puffer-Orientierung (5000 l ca. Ø 1600 × 2800 mm, 10 000 l ca. Ø 1600 × 5300 mm), Maße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 1600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17 Puffer-Orientierung (5000 l ca. Ø 1600 × 2800 mm, 10 000 l ca. Ø 1600 × 5300 mm), Maße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 5300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17 Puffer-Orientierung (5000 l ca. Ø 1600 × 2800 mm, 10 000 l ca. Ø 1600 × 5300 mm), Maße geschätzt"
+      }
+    },
+    "vt2000": {
+      "typ": "verteiler",
+      "bezeichnung": "Verteiler 2,0 m",
+      "breite_mm": {
+        "wert": 400,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17: Druckhaltung und Verteiler geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 2000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17: Druckhaltung und Verteiler geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 800,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17: Druckhaltung und Verteiler geschätzt"
+      }
+    },
+    "dh400": {
+      "typ": "druckhaltung",
+      "bezeichnung": "Druckhaltung 400 l",
+      "breite_mm": {
+        "wert": 800,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17: Druckhaltung und Verteiler geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 1200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17: Druckhaltung und Verteiler geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 1650,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F17: Druckhaltung und Verteiler geschätzt"
+      }
+    },
+    "sb2660": {
+      "typ": "schubboden",
+      "bezeichnung": "Schubboden 2,6 × 6 m",
+      "breite_mm": {
+        "wert": 2600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schubboden bis 8 m breit / 14 m lang (Höchstwerte), Modellgröße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 6000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schubboden bis 8 m breit / 14 m lang (Höchstwerte), Modellgröße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schubboden bis 8 m breit / 14 m lang (Höchstwerte), Modellgröße geschätzt"
+      }
+    },
+    "sb4060": {
+      "typ": "schubboden",
+      "bezeichnung": "Schubboden 4 × 6 m",
+      "breite_mm": {
+        "wert": 4000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schubboden bis 8 m breit / 14 m lang (Höchstwerte), Modellgröße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 6000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schubboden bis 8 m breit / 14 m lang (Höchstwerte), Modellgröße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schubboden bis 8 m breit / 14 m lang (Höchstwerte), Modellgröße geschätzt"
+      }
+    },
+    "sn200": {
+      "typ": "schnecke",
+      "bezeichnung": "Förderschnecke 200, 3 m",
+      "breite_mm": {
+        "wert": 400,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schnecke bis 6 m, Kanalgrößen 160/200/250, Querschnitt geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 3000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schnecke bis 6 m, Kanalgrößen 160/200/250, Querschnitt geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 400,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schnecke bis 6 m, Kanalgrößen 160/200/250, Querschnitt geschätzt"
+      }
+    },
+    "sn250": {
+      "typ": "schnecke",
+      "bezeichnung": "Förderschnecke 250, 6 m",
+      "breite_mm": {
+        "wert": 450,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schnecke bis 6 m, Kanalgrößen 160/200/250, Querschnitt geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 6000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schnecke bis 6 m, Kanalgrößen 160/200/250, Querschnitt geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 450,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Schnecke bis 6 m, Kanalgrößen 160/200/250, Querschnitt geschätzt"
+      }
+    },
+    "zr200": {
+      "typ": "zellenradschleuse",
+      "bezeichnung": "Zellenradschleuse 200",
+      "breite_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 700,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      }
+    },
+    "zr250": {
+      "typ": "zellenradschleuse",
+      "bezeichnung": "Zellenradschleuse 250",
+      "breite_mm": {
+        "wert": 600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 800,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      }
+    },
+    "bt3000": {
+      "typ": "befuelltrog",
+      "bezeichnung": "Befülltrog 3 m",
+      "breite_mm": {
+        "wert": 1500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 3000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 800,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      }
+    },
+    "ha3": {
+      "typ": "hydraulikaggregat",
+      "bezeichnung": "Hydraulikaggregat 3 kW",
+      "breite_mm": {
+        "wert": 600,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "laenge_mm": {
+        "wert": 1000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      },
+      "hoehe_mm": {
+        "wert": 900,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F15: Aggregat-, Schleusen- und Trogmaße geschätzt"
+      }
+    }
+  },
+  "oeffnungen": {
+    "rt3022": {
+      "typ": "rolltor",
+      "bezeichnung": "Rolltor 3,00 × 2,20 m",
+      "breite_mm": {
+        "wert": 3000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 2200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "rt3522": {
+      "typ": "rolltor",
+      "bezeichnung": "Rolltor 3,50 × 2,20 m",
+      "breite_mm": {
+        "wert": 3500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 2200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "rt4522": {
+      "typ": "rolltor",
+      "bezeichnung": "Rolltor 4,50 × 2,20 m",
+      "breite_mm": {
+        "wert": 4500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 2200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "rt3530": {
+      "typ": "rolltor",
+      "bezeichnung": "Rolltor 3,50 × 3,00 m",
+      "breite_mm": {
+        "wert": 3500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 3000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "rt4540": {
+      "typ": "rolltor",
+      "bezeichnung": "Rolltor 4,50 × 4,00 m",
+      "breite_mm": {
+        "wert": 4500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 4000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "st3022": {
+      "typ": "sektionaltor",
+      "bezeichnung": "Sektionaltor 3,00 × 2,20 m",
+      "breite_mm": {
+        "wert": 3000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 2200,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "st3530": {
+      "typ": "sektionaltor",
+      "bezeichnung": "Sektionaltor 3,50 × 3,00 m",
+      "breite_mm": {
+        "wert": 3500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      },
+      "hoehe_mm": {
+        "wert": 3000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "F16 Modellannahme"
+      }
+    },
+    "tu1021": {
+      "typ": "tuer",
+      "bezeichnung": "Tür 1,00 × 2,10 m",
+      "breite_mm": {
+        "wert": 1000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "übliches Rohbaumaß"
+      },
+      "hoehe_mm": {
+        "wert": 2100,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "übliches Rohbaumaß"
+      }
+    },
+    "tu2021": {
+      "typ": "tuer",
+      "bezeichnung": "Tür zweiflügelig 2,00 × 2,10 m",
+      "breite_mm": {
+        "wert": 2000,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "übliches Rohbaumaß"
+      },
+      "hoehe_mm": {
+        "wert": 2100,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "übliches Rohbaumaß"
+      }
+    },
+    "zl3030": {
+      "typ": "zuluft",
+      "bezeichnung": "Zuluft 30 × 30 cm",
+      "breite_mm": {
+        "wert": 300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      },
+      "hoehe_mm": {
+        "wert": 300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      }
+    },
+    "zl5050": {
+      "typ": "zuluft",
+      "bezeichnung": "Zuluft 50 × 50 cm",
+      "breite_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      },
+      "hoehe_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      }
+    },
+    "al3030": {
+      "typ": "abluft",
+      "bezeichnung": "Abluft 30 × 30 cm",
+      "breite_mm": {
+        "wert": 300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      },
+      "hoehe_mm": {
+        "wert": 300,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      }
+    },
+    "al5050": {
+      "typ": "abluft",
+      "bezeichnung": "Abluft 50 × 50 cm",
+      "breite_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
+      },
+      "hoehe_mm": {
+        "wert": 500,
+        "quelle": "SCHAETZUNG-A3",
+        "stelle": "Schätzung (Recherche 2026-12-07)",
+        "geschaetzt": true,
+        "herleitung": "Modellannahme, freier Querschnitt = Öffnungsmaß"
       }
     }
   }

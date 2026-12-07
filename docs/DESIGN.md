@@ -700,3 +700,138 @@ Auswahl: Wird das ausgewählte Gerät gelöscht → keine Auswahl, Werkzeuge ver
 - Neue Kennungen: `geraet-entfernen-<index>` (×), Gruppe `geraete-kreuze`. `geraet-entfernen` (Werkzeugknopf) bleibt.
 - Tests: × entfernt das richtige Gerät ohne `aria-selected` zu ändern; ausgewähltes anderes Gerät bleibt ausgewählt; Fokusregeln §21.4 (Mitte, letzte Zeile, letzte verbleibende); kein `button` innerhalb `[role=option]` und nur `option` im `listbox`; aria-label „{Typ} entfernen“; M17 + Rückgängig auch nach ×.
 - CSS nur über Tokens (`klickflaecheMin_px`, `knopfHoeheHandy_px`, `entfernenKreuz_px`, `symbolStrich_px`, `fehler`, `fehlerHell`, `flaeche`, `linie`, `textLeise`).
+
+## 22. Auftrag 3 – Innenausbau, Öffnungen, Rauchrohr/Kamin, neue Bauteile (Schnellbau, 2026-12-07)
+Grundlage: `docs/plan-auftrag3.md` (A24–A30), `fachwissen/regeln.md` F9–F17. **§20 gilt weiter:** einzige Animation ist das Einschweben neuer Geräte; alles andere sofort. **Kein Finger-Ziehen in 3D** (auch nicht für Wände, Öffnungen, Rohre). Maus-Ziehen in 3D nur für Geräte/Innenwände/Griffe wie §12.3. Werte: `design/tokens.json` → `innenausbau3d`, `rauchrohr3d`, `grundriss`, neue Farben in `geraete3d`. Prüfhinweise bleiben `warnung` (gelb-braun), nie rot (§13); rot nur „abgewiesen“.
+
+### 22.1 Bedienleiste – Reihenfolge
+Statusleiste → 1 Bodenplatte → 2 Wände → 3 Speichern → 4 Heiztechnik → **5 Innenausbau (neu)**. Nummern 1–4 bleiben. Abschnitt 5 ist freiwillig wie 4; der Verweis „Zu Speichern ↑“ (§12) wandert ans Ende von Abschnitt 5, sobald im Haus Geräte, Innenwände oder Öffnungen sind.
+
+```
+5 INNENAUSBAU
+  Innenwände
+  [ Wand ziehen ]  (Umschaltknopf, aria-pressed)       Hilfetext darunter (textKlein, textLeise)
+  ▸ Wand über Maße einfügen   (aufklappbar, <details>)
+      Start x [ 0,00 ] m   Start z [ 0,00 ] m
+      Länge   [ 3,00 ] m   Richtung (•) nach rechts  ( ) nach hinten
+      [ Wand einfügen ]
+  Liste „Innenwände“ (listbox + ×-Spalte wie §21)
+  Werkzeuge der gewählten Innenwand (Steuerkreuz, Länge, Entfernen)
+  ───
+  Öffnungen
+  Öffnung wählen [ Rolltor 3,50 × 3,00 m      ▾ ]   Maßzeile darunter
+  [ An Wand setzen ]
+  Liste „Öffnungen“ (listbox + ×-Spalte wie §21)
+  Werkzeuge der gewählten Öffnung (← →, Abstand, Aufschlag)
+  ───
+  Prüfhinweise Raum (F13, F14)
+  Zu Speichern ↑
+```
+
+### 22.2 Innenwände ziehen (A24)
+**Werkzeug-Modus „Wand ziehen“** (Knopf `sekundaer`, volle Breite; aktiv = Graphit gefüllt wie gewählter Wandlagen-Knopf, `aria-pressed="true"`). Nur ein Modus gleichzeitig: Aktivieren beendet „An Wand setzen“ und hebt jede Auswahl auf.
+
+| Schritt | Maus (3D und Grundriss) | Rückmeldung |
+|---|---|---|
+| Modus an | Klick „Wand ziehen“ | Hilfetext: „Klicken Sie auf den Startpunkt. Esc bricht ab.“ · Zeiger in der 3D-Fläche: Fadenkreuz · Fangpunkt (`innenausbau3d.fangPunkt`, Ø `fangPunkt_px`) folgt der Maus im 10-cm-Raster der Innenfläche (Ursprung Innenecke vorne links); innerhalb `fangAbstand_m` rastet er auf Innenrand der Außenwand, Fläche einer anderen Innenwand oder deren Ende |
+| Start | Klick | Startpunkt als gefüllter Fangpunkt; ab jetzt Gummiband: Geister-Wand (`szene3d.vorschauSetzen`, volle Raumhöhe, Wanddicke) **achsparallel** – die Achse mit der größeren Mausbewegung gewinnt; Längen-Schild in der Wandmitte „3,40 m“ (`innenausbau3d.laengenSchild`, 2 Nachkommastellen); Hilfetext: „Klicken Sie auf den Endpunkt. Esc bricht ab.“ |
+| Ungültig | Zeiger so, dass die Wand ein Gerät, eine Öffnung oder eine andere Wand längs überlappt oder kürzer als `innenwandMin_m` ist | Geister-Wand in `geraete3d.abgewiesen` (rot), Schild „Geht nicht: würde {Typ} schneiden“; Klick setzt nichts (M19) |
+| Ende | Klick | Wand erscheint **sofort** (kein Wachsen), ist **nicht** ausgewählt; Modus bleibt an für die nächste Wand (Hilfetext wieder „Startpunkt“); Liste + Schriftfeld aktualisiert; Ansage „Innenwand {n}, {l} m, eingefügt.“ |
+| Abbrechen | Esc während Gummiband → nur diese Wand verworfen, Modus bleibt · Esc ohne Gummiband oder Knopf erneut → Modus aus, Fokus auf „Wand ziehen“ | Ansage „Wand ziehen beendet.“ |
+| Kamera | Ziehen (Bewegung > `masse.tippBewegungMax_px`) dreht wie immer die Kamera, setzt keinen Punkt | – |
+
+**Touch:** Im Modus „Wand ziehen“ reagiert die 3D-Fläche nicht auf Tippen (Hilfetext dann: „Am Touchscreen: Start und Ende im Grundriss antippen oder Maße eingeben.“). Im **Grundriss** gilt Tippen-Tippen wie Klick-Klick (kein Ziehen nötig).
+**Tastatur/Handy-Ausweichweg:** aufklappbarer Bereich „Wand über Maße einfügen“ mit Feldern (Typ `text`, `inputmode="decimal"`, Komma erlaubt, Rundung auf 0,10 m beim Verlassen): „Start x“ und „Start z“ (Abstand von der Innenecke vorne links, Hilfetext „von der Innenecke vorne links“), „Länge“, Richtung als `radiogroup` „nach rechts“ / „nach hinten“. Knopf „Wand einfügen“. Fehler stehen **unter dem Feld** (`fehler`, `aria-describedby`), Feld bekommt `aria-invalid`; die Wand wird nicht eingefügt.
+
+**Auswahl, Verschieben, Löschen** (wie Geräte §12.3/§21):
+- Liste „Innenwände“ (`listbox`, Zeile 56 px): „Innenwand {n}“, darunter „{l} m · {quer|längs} · ab x {x} m, z {z} m“. ×-Spalte genau wie §21 (`innenwand-entfernen-<i>`, aria-label „Innenwand {n} entfernen“).
+- Klick auf die Wand in 3D/Grundriss oder Zeile = auswählen: Kontur `geraete3d.auswahl`, Längen-Schild bleibt sichtbar.
+- Werkzeuge: Steuerkreuz (10 cm, Umschalt 1 m; Maus-Ziehen in 3D erlaubt, Touch nur Grundriss/Steuerkreuz), Feld „Länge“ (wächst vom Startpunkt aus), Knopf „Entfernen“ (`knopf sekundaer gefahr`, §21.5). Kein Drehen (Richtung über Maße neu einfügen).
+- Öffnungen in einer Innenwand wandern mit; wird sie gelöscht, gehen ihre Öffnungen mit (M17-Text „Innenwand {n} mit {k} Öffnungen entfernt.“ + Rückgängig).
+- Darstellung 3D: Farbe `innenausbau3d.innenwand` (heller als Außenwand, damit man innen etwas sieht), Kontur `szene3d.wandKante`, Höhe = lichte Raumhöhe (Architekt). Grundriss: gefüllter Balken in `grundriss.innenwand`, maßstäblich.
+
+### 22.3 Öffnungen – Tor, Tür, Zuluft/Abluft (A25)
+1. **Auswahlfeld „Öffnung wählen“** mit Gruppen (`optgroup`): „Tore“ (Rolltor, Sektionaltor je Katalogmaß, Eintrag „Rolltor {b} × {h} m“), „Türen“ („Tür {b} × {h} m“, „Tür zweiflügelig …“ falls Katalog), „Lüftung“ („Zuluft {b} × {h} cm · {A} cm²“, „Abluft …“). Darunter Maßzeile `textKlein`: „Breite × Höhe {b} × {h} m · passt in ein Wandmodul“; Tore über 2,3 m Höhe zusätzlich „nur bei 2 Wandlagen“ (F16) – bei 1 Lage ist der Eintrag `disabled` mit Zusatz „(2 Wandlagen nötig)“.
+2. **„An Wand setzen“** (`primaer`) → Platziermodus: Hilfetext „Klicken Sie auf eine Wand. Esc bricht ab.“; Wände unter dem Zeiger zeigen eine Geister-Öffnung (`vorschauSetzen`) mittig am Zeiger, im 10-cm-Raster, an die Modulgrenzen geklemmt (Tor bleibt in **einem** Wandmodul, F16). Wo sie nicht passt (Modul zu kurz, Überlappung mit anderer Öffnung/Innenwand-Anschluss, Gerät davor): rot (`abgewiesen`), Klick setzt nicht (M20). Klick auf gültige Stelle → Öffnung sofort da, **ausgewählt**, Modus aus. Touch: Tippen auf eine Wand im **Grundriss** (in 3D nur Tippen auf Wand ist ebenfalls erlaubt – Tippen ist kein Ziehen).
+3. **Ausweichweg Tastatur:** nach „An Wand setzen“ erscheint statt/zusätzlich zum Klick ein Auswahlfeld „Wand“ („Außenwand vorne, Modul 2“, „Innenwand 1“ …) und Knopf „Hier setzen“ → Öffnung mittig im Modul bzw. in der Innenwand.
+4. **Gewählte Öffnung – Werkzeuge:** zwei Pfeilknöpfe „Entlang der Wand“ (← →, 10 cm, Umschalt 1 m; aria-labels „Nach links schieben“/„Nach rechts schieben“ aus Sicht von innen), Feld „Abstand vom Modulrand {m}“; bei Lüftung zusätzlich Feld „Unterkante {m}“ (Vorgabe: Zuluft unten 0,30 m, Abluft oben unter der Decke); bei Tür Knöpfe „Aufschlag nach außen/innen“ und „Anschlag links/rechts“ (Umschalter, `aria-pressed`). „Entfernen“ wie §21.5. Kein Maus-Ziehen von Öffnungen (Schnellbau).
+5. **Darstellung 3D:** Öffnung schneidet die Wand (Laibung in `szene3d.wandKante`). Rolltor: Fläche `innenausbau3d.tor` mit waagerechten Lamellenlinien alle `rolltorLamelle_m`, innen oben Wickelkasten (Quader `rolltorKasten_m`); Sektionaltor: gleiche Fläche, Paneelfugen alle `sektionalPaneel_m`. Tür: Blatt `tuerBlatt` mit Zarge `tuerZarge`, Griff `korpusKante`. Zuluft/Abluft: Gitter `lueftungGitter` mit Lamellen alle `lueftungLamelle_m`; kleines Billboard „ZL“/„AL“ nur bei Auswahl.
+6. **Darstellung Grundriss:** Wandlinie unterbrochen; Tor: gestrichelte Linie über die Lücke (`grundriss.torStrich_px`), Text „RT 3,50“ bzw. „ST 3,50“; Tür: Türblatt als Linie + **Aufschlag als Viertelkreis** (Radius = Flügelbreite, 1 px, `grundriss.aufschlag`) auf der Aufschlagseite; Lüftung: kleines Rechteck mit Kreuzschraffur, „ZL“/„AL“.
+7. Liste „Öffnungen“ (wie Innenwände, ×-Spalte `oeffnung-entfernen-<i>`): „Rolltor 3,50 × 3,00 m“, darunter „Außenwand vorne, Modul 2 · Abstand 1,20 m“.
+
+### 22.4 Rauchrohr und Kamin (A26, A27, F9, F11, F12)
+**Automatisch:** Mit jedem Heizkessel entsteht sein Rauchrohr – waagerecht aus dem Gebläse-Ende auf Achshöhe (F9), mit Bögen zum Eintritt des zugeordneten Multizyklons, vom Zyklon-Austritt senkrecht als Kamin durchs Dach (ohne Zyklon unter 150 kW direkt vom Kessel). Erscheint **sofort** mit dem Kessel (schwebt nicht mit ein; nach dem Einschweben eingeblendet ohne Bewegung). Wird der Kessel verschoben/gedreht oder der Zyklon versetzt, wird das Rohr sofort neu geführt (eigene Anpassungen bleiben, solange sie gültig sind; sonst Meldung M21).
+- **3D:** Rohr `rauchrohr3d.rohr` (Edelstahl hell = `geraete3d.abgasrohr`), Ø maßstäblich, Bögen als Rohrbögen 90° (Segmente nach `geraete3d.teile`). Kamin `rauchrohr3d.kamin` (etwas dunkler, doppelwandig), Ringfugen alle `kaminRing_m`, am Fuß Reinigungsöffnung (kleines Rechteck `ablauf`-Farbe). Dachdurchführung: Kragen `rauchrohr3d.dachkragen` auf der Dachfläche. Ohne Dach endet der Kamin trotzdem auf Sollhöhe (sieht man vorher, wohin er geht).
+- **Mündungshöhe-Maß:** senkrechte Maßkette neben dem Kamin von Bezugshöhe (fiktiver First nach F12, Wert aus der Logik) bis Mündung, Text „{m} m über First (mind. {s} m)“; Stil `planzeichen.abstandsmass`, aber in `masslinie`-Graphit; immer sichtbar, wenn Dach drauf; im Export ja. Zu niedrig → Maß und Kaminkontur in `warnung`, Prüfhinweis P7.
+- **Grundriss:** Rohr als Doppellinie in Ø-Breite, Kamin als Kreis mit Kreuz (Planzeichen), Ø-Text „Ø 300“.
+- **Liste „Rauchrohre“** in Abschnitt 4 unter der Geräteliste (je Kessel eine Zeile, **kein ×** – automatisch): „Rauchrohr {Kesseltyp}“, darunter „Ø {d} mm · {l} m · {b} Bögen · Kamin {h} m“.
+- **Bearbeiten:** Rohr in 3D/Grundriss anklicken oder Zeile wählen → Rohr blau konturiert, zwei **Griffe** (`rauchrohr3d.griff`, Scheibe Ø `griff_px` am Bildschirm, `fokus`-Blau): Griff 1 auf der waagerechten Strecke = **Versatzhöhe** (Maus: hoch/runter ziehen, 10 cm), Griff 2 am Kaminfuß = **Kaminposition** (Maus: auf dem Boden ziehen, 10 cm). Touch/Tastatur: Felder in den Werkzeugen – „Rohrhöhe (Achse) {m}“ mit −/+ (10 cm, nicht unter Kesselanschluss), „Kamin“ Steuerkreuz + Text „Abstand links {x} m · vorne {z} m“, „Kamin über Dach {m}“ mit −/+, Knopf „Automatisch führen“ (`sekundaer`, setzt eigene Änderungen zurück, M17-artig mit Rückgängig: „Rauchrohr {Kesseltyp} neu geführt.“). Kein Entfernen.
+- **Kollision** (Rohr/Kamin schneidet Gerät, Innenwand, Öffnung, Attika): betroffenes Stück in `warnung` (Kontur + 30 % Fläche), Prüfhinweis P8. Das Rohr bleibt sichtbar (Hinweis, keine Sperre).
+
+### 22.5 Neue Bauteile in „Gerät wählen“ (A28, F15, F17)
+Gruppen (`optgroup`) in dieser Reihenfolge: „Heizkessel“ · „Multizyklon“ · „Aschebehälter“ · „Austragung“ (Schubboden, Stoker/Förderschnecke, Zellenradschleuse, Befülltrog, Hydraulikaggregat) · „Hydraulik“ (Puffer, Verteiler, Druckhaltung). Gruppe „Kessel HSK-RA“ entfällt. Einträge „{Name} {Größe}“, z. B. „Puffer 5000 l“, „Schubboden 4 × 6 m“, „Zellenradschleuse 250“.
+Modelle: einfache Silhouetten, keine Schrift, Kontur `korpusKante`, **geschätzte Maße gestrichelte Kontur** (`geraete3d.geschaetztKante`, F15/F17 sind fast alle geschätzt):
+
+| Bauteil | Silhouette | Farbe |
+|---|---|---|
+| Puffer | stehender Zylinder mit flachem Deckel, 4 Stutzen-Stummel | `geraete3d.hydraulik` |
+| Verteiler | liegender Zylinder (Balken) auf zwei Konsolen, Stutzen nach oben | `hydraulik` |
+| Druckhaltung | kleiner stehender Zylinder auf Füßen + Quader (Pumpe) | `hydraulik`, Pumpe `antrieb` |
+| Schubboden | flacher Quader am Boden (Höhe `schubbodenHoehe_m`) mit Längslinien (Schubstangen) | `geraete3d.hackgut`, Linien `korpusKante` |
+| Stoker / Förderschnecke | liegender Zylinder (Kanal-Ø) mit Motor-Zylinder am Ende | `stahl`, Motor `antrieb` |
+| Zellenradschleuse | Würfel + stehender Motor | `stahl`, Motor `antrieb` |
+| Befülltrog | Quader, oben offen (Innenseite dunkler) | `stahl` |
+| Hydraulikaggregat | Quader (Tank) + liegender Motor-Zylinder obenauf | `antrieb`, Tank `stahl` |
+
+Einsetzen, Verschieben, Drehen, × wie §12/§21 (Einschweben). Kollision auch mit Innenwänden (M15 „… würde in die Innenwand {n} ragen.“). Höchstzahl je Haus legt der Architekt fest (bisher 8 – reicht für 2 Kessel + Zyklone + Austragung + Puffer kaum; Vorschlag 16, siehe offene Frage).
+
+### 22.6 Texte Auftrag 3 (verbindlich)
+**Namen:** RHK-AK heißen überall (Auswahl, Liste, Schriftfeld, Export, Ansagen, Prüfhinweise) **„Heizkessel {kW} kW“**, z. B. „Heizkessel 150 kW“. Zwei gleiche → „Heizkessel 150 kW (2)“. Modellkürzel nur noch in der Vorschau-Maßzeile klein: „Typ RHK-AK 150 P“ (Herkunft nachvollziehbar). Ersetzt §16.1 „Kessel RHK-AK“/„{Typ} · {kW} kW“ für Kessel.
+**Beschriftungen:** „5 Innenausbau“ · „Innenwände“ · „Wand ziehen“ · „Wand über Maße einfügen“ · „Start x“, „Start z“, „Länge“, „Richtung“, „nach rechts“, „nach hinten“ · „Wand einfügen“ · „Öffnungen“ · „Öffnung wählen“ · „An Wand setzen“ · „Wand“ · „Hier setzen“ · „Entlang der Wand“ · „Abstand vom Modulrand“ · „Unterkante“ · „Aufschlag nach außen“/„Aufschlag nach innen“ · „Anschlag links“/„Anschlag rechts“ · „Rauchrohre“ · „Rohrhöhe (Achse)“ · „Kamin“ · „Kamin über Dach“ · „Automatisch führen“.
+**Leer:** Innenwände: „Noch keine Innenwände. Ziehen Sie eine Wand im Grundriss oder in 3D.“ · Öffnungen: „Noch keine Tore, Türen oder Lüftungsöffnungen.“ · Rauchrohre (keine Kessel): Abschnitt entfällt.
+**Feldfehler:** „Bitte eine Zahl in Metern eingeben, z. B. 2,40.“ · „Der Startpunkt liegt außerhalb des Raums (innen {L} × {B} m).“ · „Die Wand würde aus dem Raum ragen – höchstens {max} m.“ · „Mindestens {min} m.“
+
+**Meldungen (Fortsetzung):**
+| Nr | Art | Text |
+|---|---|---|
+| M19 | Warnung (4 s) | „Geht nicht: Die Wand würde {Typ} schneiden.“ / „… eine andere Innenwand überlappen.“ / „… eine Öffnung verdecken.“ |
+| M20 | Warnung (4 s) | „Geht nicht: {Öffnung} passt hier nicht – {Grund}.“ Grund: „das Wandmodul ist zu kurz“, „sie überlappt {andere Öffnung}“, „{Typ} steht davor“, „bei 1 Wandlage zu hoch“ |
+| M21 | Warnung (6 s) | „Rauchrohr {Kesseltyp} wurde neu geführt, weil die eigene Führung nicht mehr passt.“ |
+| M22 | Warnung (6 s) | „Plattengröße geändert. {n} Innenwände/Öffnungen wurden entfernt, weil sie nicht mehr ins Haus passen.“ |
+| M23 | Warnung (8 s, beim Öffnen eines alten Links) | „HSK-RA-Kessel gibt es nicht mehr – entfernt.“ (bei mehreren: „HSK-RA-Kessel gibt es nicht mehr – {n} entfernt.“) |
+
+**Prüfhinweise (Abschnitt 4 bzw. 5, `warnung`/„i“ wie §13):**
+| Nr | Art | Text | Knopf |
+|---|---|---|---|
+| P7 | Warnung | „Kamin {Kesseltyp}: Mündung nur {m} m über First, nötig sind mind. {s} m (1. BImSchV § 19).“ | „Kamin auf {s} m verlängern“ |
+| P8 | Warnung | „Rauchrohr {Kesseltyp} stößt an {Typ/Innenwand {n}/Attika}.“ | – |
+| P9 | Hinweis | „Kamin {Kesseltyp}: Ab 200 kW gilt VDI 3781 Blatt 4 – Mündungshöhe vom Schornsteinfeger prüfen lassen.“ | – |
+| P10 | Warnung (F13) | „Zuluft fehlt: Der Heizraum braucht eine Öffnung ins Freie unten und eine oben (je mind. {A} cm² bei {kW} kW).“ – fehlt nur eine: „Abluft oben fehlt …“ / „Zuluft unten fehlt …“ | „Zuluft setzen“ (startet Platziermodus mit passender Größe) |
+| P11 | Warnung (F13) | „Zuluft zu klein: {ist} cm², nötig sind mind. {A} cm² bei {kW} kW.“ (ebenso „Abluft zu klein …“) | – |
+| P12 | Warnung (F14) | „Heizraum zu klein: {v} m³, nötig sind mind. 8 m³ bei Feststoffkesseln ab 50 kW.“ | – |
+| P13 | Warnung (F14) | „Tür {n}: Schlägt nicht in Fluchtrichtung auf – Heizraumtüren müssen nach außen öffnen.“ | „Aufschlag nach außen“ |
+| P14 | Hinweis (F14) | „Öffnung zwischen Heizraum und Nebenraum: feuerhemmend und selbstschließend ausführen.“ | – |
+Unter den Prüfhinweisen Raum klein (`textLeise`): „Nur Hinweise nach Musterverordnung – Landesrecht prüfen.“ Der Prüfgrenzen-Text §20.6 bleibt unverändert.
+**Ansagen:** „Innenwand {n}, {l} m, eingefügt.“ · „Wand ziehen beendet.“ · „{Öffnung} gesetzt.“ · „Rauchrohr {Kesseltyp} ausgewählt.“ · „Rohrhöhe {h} m.“ · „Kamin {h} m über First.“
+**Schriftfeld/Stückliste (A29):** neue Zeilen nur wenn vorhanden: „Innenwände {l} m“ · „Tore {n}“ · „Türen {n}“ · „Lüftungsöffnungen {n}“ · „Rauchrohr Ø {d} mm {l} m · {b} Bögen“ · „Kamin Ø {d} mm {h} m“; am Bildschirm zusammengefasst als eine Zeile „Innenausbau {k} Wände · {o} Öffnungen“, ausführlich im Export (Block wie Geräteblock, nur auf Anforderung – 7 Grundzeilen bleiben).
+
+### 22.7 Zustände
+| Nr | Zustand | 3D / Grundriss | Bedienleiste |
+|---|---|---|---|
+| I0 | leer (keine Innenwände/Öffnungen) | – | Leertexte, „Wand ziehen“, Auswahl „Öffnung wählen“ |
+| I1 | Modus „Wand ziehen“, kein Start | Fadenkreuz + Fangpunkt | Knopf aktiv, Hilfetext „Startpunkt“ |
+| I2 | Gummiband | Geister-Wand orange + Längen-Schild | Hilfetext „Endpunkt“ |
+| I3 | Gummiband ungültig | Geister-Wand rot | Hilfetext unverändert, beim Klick M19 |
+| I4 | Innenwand/Öffnung gewählt | blaue Kontur | Zeile markiert, Werkzeuge |
+| I5 | Platziermodus Öffnung | Geister-Öffnung an der Wand unter dem Zeiger | Hilfetext + Feld „Wand“ |
+| I6 | Rauchrohr gewählt | blaue Kontur + 2 Griffe + Mündungsmaß | Zeile „Rauchrohr …“ markiert, Felder |
+| I7 | Mündung zu niedrig / Kollision | Maß bzw. Rohrstück `warnung` | P7/P8, Warnsymbol in der Rohrzeile |
+| I8 | Raum-Prüfhinweise (F13/F14) | – (Tür-Aufschlag im Grundriss bleibt sichtbar) | P10–P14 unter „Öffnungen“ |
+| I9 | Feldfehler | – | Fehlertext unter dem Feld, nichts eingefügt |
+| I10 | ohne WebGL | Ersatzfläche | alles über Grundriss + Felder bedienbar |
+| I11 | Handy 390 px | 3D: Tippen wählt nur aus | Abschnitt 5 unter 4; Felder volle Breite, 48 px; Auswahlleiste unten in der 3D-Fläche „{Innenwand n / Öffnung / Rauchrohr …} ausgewählt · Werkzeuge ↓“ (§17); Steuerkreuz 3 × 48 px, rechts Entfernen; Start x/z nebeneinander, Länge + Richtung darunter |
+
+### 22.8 Übergabe Architekt/Entwickler
+- Kennungen: `werkzeug-wand-ziehen`, `innenwand-form` (Felder `innenwand-start-x`, `-start-z`, `-laenge`, `-richtung`), `innenwand-einfuegen`, `innenwand-liste`, `innenwand-entfernen-<i>`, `oeffnung-auswahl`, `oeffnung-setzen`, `oeffnung-wand`, `oeffnung-liste`, `oeffnung-entfernen-<i>`, `rauchrohr-liste`, `rauchrohr-hoehe`, `kamin-ueber-dach`, `rauchrohr-automatisch`; Prüfhinweise `data-nr="P7"` … `"P14"`.
+- Tests: Klick-Klick setzt achsparallele Wand im 10-cm-Raster; Esc 1× verwirft Gummiband, 2× beendet Modus mit Fokus am Knopf; Feldweg gleichwertig; × wie §21; Tor > 2,3 m bei 1 Lage gesperrt; Öffnung bleibt im Modul; Rohr folgt dem Kessel; P7/P10/P12/P13 erscheinen und verschwinden; alter Link mit HSK-RA → M23, Kessel fehlt, Rest bleibt; „Heizkessel 150 kW“ statt „RHK-AK 150 P“ in Liste/Schriftfeld (bestehende Tests mit RHK-Namen vorher auflisten – Lektion „Meldetexte gegen Architekturtests prüfen“).
+- Keine Animation außer Einschweben neuer Geräte (`bewegung.$auftrag3`). Alle Farben/Maße nur aus `design/tokens.json`.

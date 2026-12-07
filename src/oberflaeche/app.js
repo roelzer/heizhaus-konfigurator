@@ -4,11 +4,12 @@
 import {
   rasterGrenzen, schalteWand, setzeAlleWaende, aendereRaster, setzeDach, anzahlWaende, setzeLagen, wandLagen,
   geraeteListe, fuegeGeraetEin, fuegeGeraetHinzu, verschiebeGeraet, dreheGeraet, spiegleGeraet, entferneGeraet,
+  setzeRauchrohr,
 } from '../logik/konfiguration.js';
-import { pruefhinweise, vorschlagMultizyklon, vorschlagAschebehaelter } from '../logik/aufstellung.js';
-import {
-  berechneStueckliste, stuecklistenZeilen, schriftfeldKopf, wandlagenZeile, geraeteZeilen,
-} from '../logik/stueckliste.js';
+import { rauchrohre } from '../logik/rauchrohr.js';
+import { innenwaendeListe, oeffnungenListe } from '../logik/ausbau-daten.js';
+import { vorschlagMultizyklon, vorschlagAschebehaelter } from '../logik/aufstellung.js';
+import { berechneStueckliste, stuecklistenZeilen, schriftfeldKopf } from '../logik/stueckliste.js';
 import { formatiereLaenge } from '../logik/format.js';
 import { exportiere } from '../export/export.js';
 import { exportDateiname } from '../export/download.js';
@@ -25,12 +26,17 @@ import {
   ansageGeraet, ansagePosition, geraeteSchild, auswahlLeisteText,
 } from './oberflaechen-texte.js';
 import { modellInfo, typName } from './geraete-auswahl.js';
+import {
+  geraeteNamen, ansageRauchrohrGewaehlt, ansageRohrhoehe, rauchrohrNeuGefuehrt,
+} from './ausbau-texte.js';
 import { pfeilVerschiebung } from './aufstellung-plan.js';
 import { erzeugeHeiztechnik } from './heiztechnik-dom.js';
+import { erzeugeAusbauSteuerung } from './ausbau-steuerung.js';
 import { element, symbol } from './dom.js';
 import { liesAdresse, schreibeAdresse } from './adresszeile.js';
 import { erzeugeSchema } from './schema-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
+import { exportZusatz } from './export-zusatz.js';
 import { erzeugeMeldungsplatz } from './meldung.js';
 import { erzeugeHilfe } from './hilfe.js';
 import { setzeTokenVariablen } from './tokens-css.js';
@@ -75,6 +81,8 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   /** Ausgewähltes Gerät (Index in der Geräteliste) und Schalter „Wartungsflächen zeigen“ – nur Anzeigezustand. */
   let ausgewaehlt = null;
   let wartungZeigen = true;
+  /** Gewähltes Rauchrohr als Nummer seines Kessels in der Geräteliste (wie setzeRauchrohr), sonst null. */
+  let rauchrohrGewaehlt = null;
   const grenzen = rasterGrenzen();
 
   // ---------- Aufbau ----------
@@ -177,6 +185,9 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     beiFokus: (kantenId) => { if (ansichtNutzbar()) ansicht.zeigeFokus(kantenId); },
     beiGeraet: (index) => waehleGeraet(index),
     beiGeraetVerschieben: ({ index, x_dm, z_dm }) => verschiebeAuf(index, x_dm, z_dm),
+    beiPlanPunkt: (punkt) => ausbau.planPunkt(punkt),
+    beiInnenwand: (index) => ausbau.innenwandKlick(index),
+    beiOeffnung: (index) => ausbau.oeffnungKlick(index),
   });
   const alleKnopf = element('button', { type: 'button', class: 'knopf sekundaer breit', 'data-test': 'alle-waende-knopf', text: TEXT.alleWaende });
   const alleHinweis = element('p', { class: 'hilfetext', 'data-test': 'alle-waende-hinweis' });
@@ -230,12 +241,22 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     beiEntfernen: (index) => entferne(index),
     beiAktion: (aktion) => loeseHinweis(aktion),
     beiWartung: (zeigen) => schalteWartung(zeigen),
-    beiZuSpeichern: () => springeZuSpeichern(),
+    beiRauchrohrWahl: (kessel) => waehleRauchrohr(kessel),
+    beiRauchrohr: (kessel, rauchrohr, art) => aendereRauchrohr(kessel, rauchrohr, art),
   });
 
+  const ausbau = erzeugeAusbauSteuerung(idPraefix, {
+    holeKonfig: () => konfig,
+    aendere: (aenderung, rueckmeldung) => aendere(aenderung, rueckmeldung),
+    melde: (meldung) => meldungen.zeige(meldung),
+    sage: (text) => { ansage.textContent = text; },
+    zeigeNeu: () => zeigeAuswahl(),
+    beiAuswahl: () => { ausgewaehlt = null; rauchrohrGewaehlt = null; },
+    beiZuSpeichern: () => springeZuSpeichern(),
+  });
   const schriftfeld = erzeugeSchriftfeld();
   const bedienleiste = element('aside', { class: 'bedienleiste' }, [
-    statusleiste, bodenplatte, waendeAbschnitt, speichernAbschnitt, heiztechnik.element,
+    statusleiste, bodenplatte, waendeAbschnitt, speichernAbschnitt, heiztechnik.element, ausbau.element,
   ]);
   const ansage = element('p', { class: 'ansage nur-vorleser', 'aria-live': 'polite' });
   const appEl = element('div', { class: 'app' }, [kopfleiste, buehne, bedienleiste, ansage, hilfe.element]);
@@ -362,8 +383,9 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   /** Geräte, Auswahl und Wandlagen in Grundriss, Heiztechnik-Abschnitt und Auswahlleiste. */
   function zeigeGeraeteStand() {
     const stand = { ausgewaehlt, wartungZeigen };
-    schema.zeige(konfig, stand);
-    heiztechnik.zeige(konfig, stand);
+    schema.zeige(konfig, { ...stand, innenausbau: ausbau.planStand() });
+    heiztechnik.zeige(konfig, { ...stand, rauchrohr: rauchrohrGewaehlt });
+    ausbau.zeige(konfig);
     zeigeLagen();
     auswahlLeiste.hidden = ausgewaehlt === null;
     if (ausgewaehlt !== null) auswahlLeiste.textContent = auswahlLeisteText(geraetTyp(konfig, ausgewaehlt));
@@ -373,6 +395,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   function zeigeAlles() {
     // Nach einer Änderung kann das ausgewählte Gerät fehlen (Adresse gewechselt, entfernt).
     if (ausgewaehlt !== null && ausgewaehlt >= geraeteListe(konfig).length) ausgewaehlt = null;
+    if (rauchrohrGewaehlt !== null && !rauchrohre(konfig).some((r) => r.kessel === rauchrohrGewaehlt)) rauchrohrGewaehlt = null;
     if (ansichtNutzbar()) ansicht.zeige(konfig);
     ansichtEl.setAttribute('aria-label', ansichtBeschreibung(konfig));
     zeigeGeraeteStand();
@@ -420,6 +443,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   }
 
   function schalte(kantenId) {
+    if (ausbau.kanteKlick(kantenId)) return;
     aendere((k) => schalteWand(k, kantenId), (vorher, nachher) => ({
       meldung: meldungNachWandwechsel(vorher, nachher, kantenId),
       ansage: ansageWand(nachher, kantenId),
@@ -445,7 +469,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
       return neu;
     }, (vorher, nachher) => ({
       // Entfallene Geräte (M18) gehen vor; die Wandmeldungen der Größenänderung kommen sonst wie gewohnt.
-      meldung: meldungGeraeteEntfallen(vorher, nachher) ?? meldungNachRasterwechsel(vorher, nachher),
+      meldung: meldungGeraeteEntfallen(vorher, nachher) ?? ausbau.meldungNachRaster(vorher, nachher) ?? meldungNachRasterwechsel(vorher, nachher),
       ansage: ansageRaster(nachher),
     }));
   }
@@ -468,18 +492,42 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   });
 
   function geraetTyp(k, index) {
-    return typName(geraeteZeilen(k)[index]);
+    return geraeteNamen(k)[index];
   }
 
   /** Aktualisiert, was nur von Auswahl und Schalter abhängt; die 3D-Ansicht liest `zustand()` beim Zeigen. */
   function zeigeAuswahl() {
-    if (ansichtNutzbar() && geraeteListe(konfig).length > 0) ansicht.zeige(konfig);
+    if (ansichtNutzbar() && geraeteListe(konfig).length + innenwaendeListe(konfig).length + oeffnungenListe(konfig).length > 0) ansicht.zeige(konfig);
     zeigeGeraeteStand();
+  }
+
+  function waehleRauchrohr(kessel) {
+    ausgewaehlt = null;
+    ausbau.hebeAuf();
+    rauchrohrGewaehlt = kessel;
+    zeigeAuswahl();
+    ansage.textContent = ansageRauchrohrGewaehlt(geraetTyp(konfig, kessel));
+  }
+
+  /** Höhe, Kaminort oder „Automatisch führen“ (rauchrohr null, Meldung mit Rückgängig, DESIGN §22.4). */
+  function aendereRauchrohr(kessel, rauchrohr, art) {
+    if (art === 'automatisch') {
+      aendere((k) => setzeRauchrohr(k, kessel, null), (vorher) => ({
+        meldung: { nr: 'M17', art: 'erfolg', text: rauchrohrNeuGefuehrt(geraetTyp(vorher, kessel)) },
+        aktion: { text: TEXT.rueckgaengig, beiKlick: () => aendere(() => vorher) },
+      }));
+      return;
+    }
+    aendere((k) => setzeRauchrohr(k, kessel, rauchrohr), (vorher, nachher) => ({
+      ansage: art === 'hoehe' ? ansageRohrhoehe(rauchrohre(nachher).find((r) => r.kessel === kessel).hoehe_m) : '',
+    }));
   }
 
   function waehleGeraet(index) {
     if (index === ausgewaehlt) return;
     ausgewaehlt = index;
+    if (index !== null) rauchrohrGewaehlt = null;
+    if (index !== null) ausbau.hebeAuf();
     zeigeAuswahl();
     if (index !== null) ansage.textContent = ansageGeraet('ausgewaehlt', geraetTyp(konfig, index));
   }
@@ -589,6 +637,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     const geraet = geraeteListe(konfig)[index];
     const typ = geraetTyp(konfig, index);
     const vorherAusgewaehlt = ausgewaehlt;
+    rauchrohrGewaehlt = null;
     if (vorherAusgewaehlt === index) ausgewaehlt = null;
     else if (vorherAusgewaehlt !== null && vorherAusgewaehlt > index) ausgewaehlt = vorherAusgewaehlt - 1;
     const gelungen = aendere((k) => entferneGeraet(k, index), (vorher, nachher) => ({
@@ -676,21 +725,6 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     schriftfeld.zeige(konfig, projektname, new Date());
   });
 
-  /**
-   * Zusatzangaben des Exports (Wandlagen, Geräteblock, Prüfhinweise, Prüfgrenzen). Der Prüfgrenzen-Text steht
-   * immer drin, auch beim einfachsten Haus (eine Lage, keine Geräte); mehr kommt dann nicht dazu.
-   */
-  function exportZusatz() {
-    if (wandLagen(konfig) === 1 && geraeteListe(konfig).length === 0) return { pruefgrenzen: TEXT.pruefgrenzen };
-    const stueckliste = berechneStueckliste(konfig);
-    return {
-      wandlagenZeile: wandlagenZeile(stueckliste),
-      geraeteZeilen: geraeteZeilen(konfig),
-      pruefhinweise: pruefhinweise(konfig).length,
-      pruefgrenzen: TEXT.pruefgrenzen,
-    };
-  }
-
   async function exportieren(art) {
     if (exportLaeuft !== null || ansichtZustand !== 'bereit') return;
     exportLaeuft = art;
@@ -698,7 +732,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     const datum = new Date();
     try {
       const dateiname = exportDateiname(art, konfig.rasterX, konfig.rasterZ, datum);
-      const zusatz = exportZusatz();
+      const zusatz = exportZusatz(konfig, TEXT.pruefgrenzen);
       await exportiere(
         art,
         ansicht.bildAufnehmen(exportAufnahmeVorgabe(inhaltAusZusatz(zusatz))),
@@ -757,7 +791,9 @@ export function starteApp(wurzel, erzeugeAnsicht) {
       neu = erzeugeAnsicht(ansichtEl, {
         verdeckung: () => verdeckungFuer(aktuelleAnordnung),
         aufstellung: {
-          zustand: () => ({ ausgewaehlt, wartungZeigen }),
+          zustand: () => ({
+            ausgewaehlt, wartungZeigen, ausbau: rauchrohrGewaehlt === null ? ausbau.auswahl() : { art: 'rauchrohr', index: rauchrohrGewaehlt },
+          }),
           beiAuswahl: (index) => { if (aktuell()) waehleGeraet(index); },
           beiVerschieben: ({ index, x_dm, z_dm }) => { if (aktuell()) verschiebeAuf(index, x_dm, z_dm); },
           beiGeraetVorschau: (vorschau) => { if (aktuell()) zeigeGeraeteVorschau(vorschau); },
@@ -806,13 +842,15 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   }
 
   /** Übernimmt einen gelesenen Adress-Stand wie beim Start (AE-16). */
-  function uebernimmAdresse({ konfig: gelesen, status }) {
+  function uebernimmAdresse({ konfig: gelesen, status, entfallen = [] }) {
     konfig = gelesen;
     ausgewaehlt = null;
+    rauchrohrGewaehlt = null;
+    ausbau.hebeAuf();
     // Ungültig → bereinigen; gültig → kanonische Schreibweise. Leer bleibt leer bis zur ersten Änderung.
     if (status !== 'leer') schreibeAdresse(konfig);
     zeigeAlles();
-    const meldung = meldungNachAdresse(status);
+    const meldung = meldungNachAdresse(status, entfallen);
     if (meldung !== null) meldungen.zeige(meldung);
   }
 
