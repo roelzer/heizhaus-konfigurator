@@ -6,6 +6,7 @@ import { normiereInnenwand } from '../logik/innenausbau.js';
 import {
   fuegeInnenwandHinzu, verschiebeInnenwand, aendereInnenwandLaenge, entferneInnenwand,
   fuegeOeffnungHinzu, verschiebeOeffnung, entferneOeffnung, innenwaendeMaxAnzahl, oeffnungenMaxAnzahl,
+  wandBisWand, dreheInnenwand,
 } from '../logik/konfiguration.js';
 import { pfeilVerschiebung } from './aufstellung-plan.js';
 import { gummibandWand, mitteAufWand_dm, schiebeVorzeichen } from './ausbau-plan.js';
@@ -13,7 +14,7 @@ import { erzeugeAusbauAbschnitt, oeffnungDaten } from './ausbau-dom.js';
 import { TEXT } from './oberflaechen-texte.js';
 import {
   AUSBAU_TEXT, geraeteNamen, meldungInnenwand, meldungOeffnung, meldungInnenwandEntfernt, meldungOeffnungEntfernt,
-  meldungAusbauEntfallen, ansageInnenwandEingefuegt, ansageOeffnungGesetzt,
+  meldungAusbauEntfallen, ansageInnenwandEingefuegt, ansageOeffnungGesetzt, meldungInnenwandEingepasst,
 } from './ausbau-texte.js';
 import tokens from '../../design/tokens.json';
 
@@ -130,6 +131,13 @@ export function erzeugeAusbauSteuerung(idPraefix, app) {
         const w = innenwaendeListe(k)[index];
         return verschiebeInnenwand(k, index, w.x1_dm + dx_dm, w.z1_dm + dz_dm);
       }, meldeWand);
+    },
+    beiInnenwandEinpassen: (drehen) => {
+      const { index } = gewaehlt;
+      fuehreAus((k) => (drehen ? dreheInnenwand(k, index) : wandBisWand(k, index)), meldeWand, () => {}, (vorher, nachher) => ({
+        meldung: meldungInnenwandEingepasst(index, innenwandLaenge_m(innenwaendeListe(nachher)[index]), drehen, nachher !== vorher),
+        aktion: nachher === vorher ? null : { text: TEXT.rueckgaengig, beiKlick: () => app.aendere(() => vorher) },
+      }));
     },
     beiInnenwandLaenge: (laenge_dm) => fuehreAus((k) => aendereInnenwandLaenge(k, gewaehlt.index, laenge_dm), meldeWand),
     beiInnenwandEntfernen: (index) => {

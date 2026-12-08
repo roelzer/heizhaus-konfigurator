@@ -221,3 +221,103 @@ export function oeffnungsAngebot() {
   }
   return ANGEBOT;
 }
+
+/** Innenwand als Linie: `quer_dm` = Lage quer zur Achse, `von_dm` ≤ `bis_dm` längs. */
+function achsenLage(wand) {
+  const inX = wand.z1_dm === wand.z2_dm;
+  return inX
+    ? { inX, quer_dm: wand.z1_dm, von_dm: wand.x1_dm, bis_dm: wand.x2_dm }
+    : { inX, quer_dm: wand.x1_dm, von_dm: wand.z1_dm, bis_dm: wand.z2_dm };
+}
+
+/**
+ * Enden bis an die nächste Wandfläche auf jeder Seite der Wandmitte: Innenseite der Außenwand oder Fläche einer
+ * querenden Innenwand. Das Ende rundet auf das Raster hinter die Fläche, damit keine Fuge bleibt (es steckt
+ * weniger als 10 cm in der Wand dahinter; an einer Innenwand liegt es so auf deren Mittellinie).
+ * Eine Wand, die nur mit ihrem Ende innerhalb der Länge anstößt (T-Stoß an diese Wand), begrenzt nichts – sonst
+ * würde eine durchgehende Wand an jedem Abzweig gekürzt.
+ */
+function buendigeEnden(konfig, index, lage) {
+  const innen = innenflaeche(konfig);
+  const halb_m = wandDicke_m / 2;
+  const mitte_m = (lage.von_dm + lage.bis_dm) / 20;
+  let minus_m = lage.inX ? innen.minX_m : innen.minZ_m;
+  let plus_m = lage.inX ? innen.maxX_m : innen.maxZ_m;
+  innenwaendeListe(konfig).forEach((w, i) => {
+    const andere = achsenLage(w);
+    if (i === index || andere.inX === lage.inX || lage.quer_dm < andere.von_dm || lage.quer_dm > andere.bis_dm) return;
+    const stoesstAn = lage.quer_dm === andere.von_dm || lage.quer_dm === andere.bis_dm;
+    if (stoesstAn && andere.quer_dm > lage.von_dm && andere.quer_dm < lage.bis_dm) return;
+    const linie_m = andere.quer_dm / 10;
+    // Liegt die Wandmitte in der querenden Wand selbst, begrenzt diese keine Seite.
+    if (linie_m + halb_m <= mitte_m + RUNDUNG_M) minus_m = Math.max(minus_m, linie_m + halb_m);
+    else if (linie_m - halb_m >= mitte_m - RUNDUNG_M) plus_m = Math.min(plus_m, linie_m - halb_m);
+  });
+  return { von_dm: Math.floor(minus_m * 10 + RUNDUNG_M) + 0, bis_dm: Math.ceil(plus_m * 10 - RUNDUNG_M) + 0 };
+}
+
+/**
+ * Innenwand bündig eingepasst (drehen = false) oder um 90° um ihre Mitte gedreht (drehen = true; Entscheidung
+ * 2026-12-08: Länge bleibt, kein Einpassen). Die Mitte rundet auf das Raster ab und der Wandanfang wird zum
+ * Wandanfang; so ergibt zweimal Drehen auch bei ungerader Länge wieder die Ausgangslage. Öffnungen behalten beim
+ * Einpassen ihre Lage im Raum, beim Drehen ihren Abstand vom Wandanfang. Ob die Wand so stehen darf, entscheidet
+ * erst pruefeInnenwand (Aufrufer: konfiguration.js).
+ * @param {Konfiguration} konfig
+ * @param {number} index  vorhandene Innenwand (vom Aufrufer geprüft)
+ * @param {boolean} drehen
+ * @returns {{ wand: Innenwand, oeffnungen: ReadonlyArray<Oeffnung> }}  ohne Änderung: die bisherige Wand selbst
+ */
+export function eingepassteInnenwand(konfig, index, drehen) {
+  const alt = innenwaendeListe(konfig)[index];
+  const lage = achsenLage(alt);
+  let neu;
+  if (drehen) {
+    const laenge_dm = lage.bis_dm - lage.von_dm;
+    const von_dm = lage.quer_dm - Math.floor(laenge_dm / 2);
+    neu = { inX: !lage.inX, quer_dm: Math.floor((lage.von_dm + lage.bis_dm) / 2) + 0, von_dm, bis_dm: von_dm + laenge_dm };
+  } else {
+    const enden = buendigeEnden(konfig, index, lage);
+    if (enden.von_dm === lage.von_dm && enden.bis_dm === lage.bis_dm) return { wand: alt, oeffnungen: oeffnungenListe(konfig) };
+    neu = { ...lage, ...enden };
+  }
+  const versatz_dm = drehen ? 0 : lage.von_dm - neu.von_dm;
+  const wandId = `innen-${index}`;
+  return {
+    wand: Object.freeze(neu.inX
+      ? { x1_dm: neu.von_dm, z1_dm: neu.quer_dm, x2_dm: neu.bis_dm, z2_dm: neu.quer_dm }
+      : { x1_dm: neu.quer_dm, z1_dm: neu.von_dm, x2_dm: neu.quer_dm, z2_dm: neu.bis_dm }),
+    oeffnungen: oeffnungenListe(konfig).map((o) => (o.wand === wandId && versatz_dm !== 0 ? Object.freeze({ ...o, pos_dm: o.pos_dm + versatz_dm }) : o)),
+  };
+}
+
+/**
+ * Fangpunkt für „Wand ziehen“: Liegt der Punkt höchstens eine Wanddicke (15 cm) vor einer Wandfläche, rastet die
+ * Koordinate quer zu ihr so ein, dass ein Wandende dort bündig anliegt – an der Außenwand auf das Raster hinter der
+ * Innenseite, an einer Innenwand (nur in ihrem Bereich) auf deren Mittellinie, bei mehreren auf die nächste.
+ * Sonst der nächste Rasterpunkt.
+ * @param {Konfiguration} konfig
+ * @param {number} x_m
+ * @param {number} z_m
+ * @returns {{ x_dm: number, z_dm: number }}
+ * @throws {RangeError} wenn eine Koordinate keine endliche Zahl ist
+ */
+export function fangeWandpunkt(konfig, x_m, z_m) {
+  if (!Number.isFinite(x_m) || !Number.isFinite(z_m)) {
+    throw new RangeError(`Der Punkt braucht endliche Zahlen in Metern (erhalten: ${String(x_m)}, ${String(z_m)}).`);
+  }
+  const innen = innenflaeche(konfig);
+  const waende = innenwaendeListe(konfig).map(achsenLage);
+  const fange = (wert_m, min_m, max_m, inX, laengs_m) => {
+    if (wert_m <= min_m + wandDicke_m + RUNDUNG_M) return Math.floor(min_m * 10 + RUNDUNG_M) + 0;
+    if (wert_m >= max_m - wandDicke_m - RUNDUNG_M) return Math.ceil(max_m * 10 - RUNDUNG_M) + 0;
+    let naechste = null;
+    for (const w of waende) {
+      if (w.inX !== inX || laengs_m < w.von_dm / 10 - RUNDUNG_M || laengs_m > w.bis_dm / 10 + RUNDUNG_M) continue;
+      const abstand_m = Math.abs(wert_m - w.quer_dm / 10);
+      if (abstand_m <= wandDicke_m / 2 + wandDicke_m + RUNDUNG_M && (naechste === null || abstand_m < naechste.abstand_m)) naechste = { abstand_m, quer_dm: w.quer_dm };
+    }
+    return naechste === null ? Math.round(wert_m * 10) + 0 : naechste.quer_dm;
+  };
+  // x rastet an quer laufenden Wänden (Linie in z), z an längs laufenden (Linie in x).
+  return { x_dm: fange(x_m, innen.minX_m, innen.maxX_m, false, z_m), z_dm: fange(z_m, innen.minZ_m, innen.maxZ_m, true, x_m) };
+}

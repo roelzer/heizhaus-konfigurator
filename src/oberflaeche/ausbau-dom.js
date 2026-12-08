@@ -72,14 +72,24 @@ function knopf(kennung, text, klasse, beiKlick, aria = null) {
   return k;
 }
 
-/** Liste mit ×-Spalte wie §21 (Optionen ohne Knöpfe, × in eigener Gruppe). */
-function erzeugeListe(kennung, titel, beiWahl, beiEntfernen) {
+/**
+ * Liste mit ×-Spalte wie §21 (Optionen ohne Knöpfe, × in eigener Gruppe). Wird die Liste leer, während der
+ * Fokus in ihr stand, geht er an `fokusBeiLeer` (§21.4 „Liste leer → Auswahlfeld“) statt an den Seitenanfang.
+ */
+function erzeugeListe(kennung, titel, beiWahl, beiEntfernen, fokusBeiLeer) {
   const liste = element('div', { class: 'geraete-liste', role: 'listbox', 'aria-label': titel, 'data-test': `${kennung}-liste` });
   const kreuze = element('div', { class: 'geraete-kreuze', role: 'group', 'aria-label': `${titel} – ${TEXT.entfernen}` });
   const tabelle = element('div', { class: 'geraete-tabelle' }, [liste, kreuze]);
   return {
     tabelle,
+    /** Fokus auf Zeile `index` oder, wenn es sie nicht mehr gibt, auf die letzte; bei leerer Liste auf `fokusBeiLeer`. */
+    fokusiereZeile(index) {
+      const zeilen = liste.children;
+      if (zeilen.length === 0) fokusBeiLeer();
+      else zeilen[Math.min(index, zeilen.length - 1)].focus();
+    },
     zeige(eintraege, gewaehlt) {
+      const hatteFokus = tabelle.contains(document.activeElement);
       tabelle.hidden = eintraege.length === 0;
       tabelle.style.gridTemplateRows = eintraege.length > 0 ? `repeat(${eintraege.length}, auto)` : '';
       ersetzeKinderMitFokus(liste, eintraege.map((e, i) => {
@@ -101,6 +111,7 @@ function erzeugeListe(kennung, titel, beiWahl, beiEntfernen) {
         k.addEventListener('click', () => beiEntfernen(i));
         return k;
       }));
+      if (hatteFokus && eintraege.length === 0) fokusBeiLeer();
     },
   };
 }
@@ -111,6 +122,7 @@ function erzeugeListe(kennung, titel, beiWahl, beiEntfernen) {
  *   beiWandZiehen(): void, beiWandEinfuegen(wand: import('../logik/ausbau-daten.js').Innenwand): void,
  *   beiWahl(auswahl: AusbauAuswahl): void, beiInnenwandSchieben(richtung: string, gross: boolean): void,
  *   beiInnenwandLaenge(laenge_dm: number): void, beiInnenwandEntfernen(index: number): void,
+ *   beiInnenwandEinpassen(drehen: boolean): void,
  *   beiAnWandSetzen(modell: string): void, beiHierSetzen(modell: string, wandId: string): void,
  *   beiOeffnungSchieben(rechts: boolean, gross: boolean): void, beiOeffnungAbstand(abstand_m: number): void,
  *   beiOeffnungEntfernen(index: number): void, beiZuSpeichern(): void
@@ -149,7 +161,7 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
     einfuegen,
   ]);
   const wandLeer = element('p', { class: 'hilfetext', text: AUSBAU_TEXT.leerInnenwaende });
-  const wandListe = erzeugeListe('innenwand', AUSBAU_TEXT.titelInnenwaende, (i) => rueckrufe.beiWahl({ art: 'innenwand', index: i }), (i) => rueckrufe.beiInnenwandEntfernen(i));
+  const wandListe = erzeugeListe('innenwand', AUSBAU_TEXT.titelInnenwaende, (i) => rueckrufe.beiWahl({ art: 'innenwand', index: i }), (i) => rueckrufe.beiInnenwandEntfernen(i), () => wandZiehen.focus());
   const wandLaenge = massFeld(`${idPraefix}-iw-wl`, 'innenwand-werkzeug-laenge', AUSBAU_TEXT.laenge, '');
   wandLaenge.feld.addEventListener('change', () => {
     const wert_m = liesMeter(wandLaenge.feld.value);
@@ -167,6 +179,10 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
   const wandWerkzeuge = element('div', { class: 'werkzeuge' }, [
     element('div', { class: 'steuerkreuz-zeile' }, [kreuz]),
     wandLaenge.block,
+    element('div', { class: 'werkzeug-knoepfe' }, [
+      knopf('innenwand-bis-wand', AUSBAU_TEXT.bisZurWand, 'knopf sekundaer', () => rueckrufe.beiInnenwandEinpassen(false)),
+      knopf('innenwand-drehen', AUSBAU_TEXT.drehen90, 'knopf sekundaer', () => rueckrufe.beiInnenwandEinpassen(true)),
+    ]),
     knopf('innenwand-entfernen', TEXT.entfernen, 'knopf sekundaer gefahr', () => rueckrufe.beiInnenwandEntfernen(stand.gewaehlt.index)),
   ]);
 
@@ -185,7 +201,7 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
     knopf('oeffnung-hier-setzen', AUSBAU_TEXT.hierSetzen, 'knopf sekundaer', () => rueckrufe.beiHierSetzen(auswahl.value, wandFeld.value)),
   ]);
   const oeLeer = element('p', { class: 'hilfetext', text: AUSBAU_TEXT.leerOeffnungen });
-  const oeListe = erzeugeListe('oeffnung', AUSBAU_TEXT.titelOeffnungen, (i) => rueckrufe.beiWahl({ art: 'oeffnung', index: i }), (i) => rueckrufe.beiOeffnungEntfernen(i));
+  const oeListe = erzeugeListe('oeffnung', AUSBAU_TEXT.titelOeffnungen, (i) => rueckrufe.beiWahl({ art: 'oeffnung', index: i }), (i) => rueckrufe.beiOeffnungEntfernen(i), () => auswahl.focus());
   const abstand = massFeld(`${idPraefix}-oe-ab`, 'oeffnung-abstand', AUSBAU_TEXT.abstandVomModulrand, '');
   abstand.feld.addEventListener('change', () => {
     const wert_m = liesMeter(abstand.feld.value);
@@ -252,6 +268,10 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
   return {
     element: abschnitt,
     zeige(neueKonfig, neuerStand) {
+      // Werden die Werkzeuge mit dem Fokus darin ausgeblendet („Entfernen“), geht er an die Liste (Zeile i bzw.
+      // i − 1, leer → Auswahlfeld); ein Fokus in ausgeblendeten Knöpfen spränge im Browser an den Seitenanfang.
+      const fokusWerkzeuge = [[wandWerkzeuge, wandListe], [oeWerkzeuge, oeListe]].find(([w]) => w.contains(document.activeElement));
+      const vorherIndex = stand.gewaehlt?.index;
       konfig = neueKonfig;
       stand = neuerStand;
       wandZiehen.setAttribute('aria-pressed', String(stand.modus === 'wand'));
@@ -279,6 +299,7 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
       wandFeld.replaceChildren(...wahl.map((w) => element('option', { value: w.id, text: w.text })));
       if (wahl.some((w) => w.id === vorher)) wandFeld.value = vorher;
       zeigeWerkzeuge({ innen, abstaende });
+      if (fokusWerkzeuge !== undefined && fokusWerkzeuge[0].hidden) fokusWerkzeuge[1].fokusiereZeile(vorherIndex);
       if (geraeteListe(konfig).length + innen.length + oeffnungen.length > 0) abschnitt.append(zuSpeichern);
       else zuSpeichern.remove();
     },

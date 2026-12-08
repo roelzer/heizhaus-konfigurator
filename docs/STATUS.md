@@ -1,6 +1,7 @@
 # Status – Heizhaus-Konfigurator
 
-**Phase:** Auftrag 3 fertig gebaut (Schnellbau, Pakete A3-T1, A3-T2, A3-T3 gemergt), 1184 Tests grün, Merge-Schranke grün (Stand 95565df). Browser-Stichprobe ok (Rauchrohr, Kamin „0,40 m über First“, Bauhinweise, Abschnitt 5, kein Querscrollen). Nächster Schritt: Simons Ja zum GitHub-Export (noreply-Commit, Cloudflare baut automatisch).
+**Phase:** Auftrag 3 fertig gebaut (Schnellbau, Pakete A3-T1, A3-T2, A3-T3 gemergt), 1184 Tests grün, Merge-Schranke grün (Stand 95565df). Browser-Stichprobe ok (Rauchrohr, Kamin „0,40 m über First“, Bauhinweise, Abschnitt 5, kein Querscrollen). Auf GitHub exportiert (964786b, noreply, Simon 2026-12-07 „Jetzt hochladen“), Cloudflare-Build gestartet.
+n**Nachbesserung 2026-12-08:** W1 Tastaturfokus behoben und gemergt (30cf5d7, Review 🟢). Innenwände bündig/„Bis zur Wand“/„90° drehen“ (A3-W) in Fix-Runde nach Review; danach GitHub-Export.
 
 **App:** https://heizhaus-konfigurator.simon-roelz.workers.dev (Cloudflare Access, 3 freigegebene Adressen; jeder Push auf GitHub-main geht automatisch online)
 

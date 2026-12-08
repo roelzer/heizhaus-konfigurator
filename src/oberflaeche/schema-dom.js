@@ -12,7 +12,7 @@ import { planGeometrie } from './aufstellung-plan.js';
 import {
   ausbauPlan, innenwandFlaeche, planPunktZuDm, gummibandWand,
 } from './ausbau-plan.js';
-import { pruefeInnenwand, normiereInnenwand } from '../logik/innenausbau.js';
+import { pruefeInnenwand, normiereInnenwand, fangeWandpunkt } from '../logik/innenausbau.js';
 import { innenwandLaenge_m } from '../logik/ausbau-daten.js';
 import { schemaKurzname, schemaKnopfName, plattenMassText, TEXT } from './oberflaechen-texte.js';
 import { element } from './dom.js';
@@ -125,9 +125,11 @@ export function erzeugeSchema({
     zeichneAusbau();
   }
 
+  /** Zeigerpunkt für „Wand ziehen“; nahe einer Wandfläche rastet er bündig ein (Klick und Vorschau gleich). */
   function punktAus(ereignis) {
     const rahmen = flaeche.getBoundingClientRect();
-    return planPunktZuDm(konfig, breiteStand_px, ereignis.clientX - rahmen.left, ereignis.clientY - rahmen.top);
+    const p = planPunktZuDm(konfig, breiteStand_px, ereignis.clientX - rahmen.left, ereignis.clientY - rahmen.top);
+    return fangeWandpunkt(konfig, p.x_dm / DM_JE_M, p.z_dm / DM_JE_M);
   }
 
   /** Gummiband: orange, rot wenn die Logik die Wand abweist oder sie kürzer als die Mindestlänge ist (I2/I3). */

@@ -8,7 +8,7 @@ import { eintrag } from '../katalog/katalog.js';
 import { wandLagen, geraeteListe, pruefeLage, freieLage } from './aufstellung.js';
 import { innenwaendeListe, oeffnungenListe } from './ausbau-daten.js';
 import {
-  pruefeInnenwand, pruefeOeffnung, normiereInnenwand, normiereOeffnung, oeffnungenUmnummeriert,
+  pruefeInnenwand, pruefeOeffnung, normiereInnenwand, normiereOeffnung, oeffnungenUmnummeriert, eingepassteInnenwand,
 } from './innenausbau.js';
 import { normiereRauchrohr } from './rauchrohr.js';
 
@@ -75,9 +75,7 @@ function abschnitteFuer(rasterX, rasterZ) {
  */
 function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = [], innenwaende = [], oeffnungen = []) {
   const vorhanden = new Set(waende);
-  const sortiert = abschnitteFuer(rasterX, rasterZ)
-    .map((a) => a.id)
-    .filter((id) => vorhanden.has(id));
+  const sortiert = abschnitteFuer(rasterX, rasterZ).map((a) => a.id).filter((id) => vorhanden.has(id));
   const konfig = { rasterX, rasterZ, waende: Object.freeze(sortiert), dach };
   if (lagen !== 1) konfig.lagen = lagen;
   if (geraete.length > 0) konfig.geraete = Object.isFrozen(geraete) ? geraete : Object.freeze([...geraete]);
@@ -89,14 +87,9 @@ function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = [], innenwaen
 /** Kopie mit geänderten Feldern; alles andere bleibt, wie es ist. */
 function mit(konfig, aenderung) {
   return baue(
-    konfig.rasterX,
-    konfig.rasterZ,
-    aenderung.waende ?? konfig.waende,
-    aenderung.dach ?? konfig.dach,
-    aenderung.lagen ?? wandLagen(konfig),
-    aenderung.geraete ?? geraeteListe(konfig),
-    aenderung.innenwaende ?? innenwaendeListe(konfig),
-    aenderung.oeffnungen ?? oeffnungenListe(konfig),
+    konfig.rasterX, konfig.rasterZ, aenderung.waende ?? konfig.waende, aenderung.dach ?? konfig.dach,
+    aenderung.lagen ?? wandLagen(konfig), aenderung.geraete ?? geraeteListe(konfig),
+    aenderung.innenwaende ?? innenwaendeListe(konfig), aenderung.oeffnungen ?? oeffnungenListe(konfig),
   );
 }
 
@@ -114,9 +107,7 @@ export function erzeugeKonfiguration(rasterX, rasterZ) {
 }
 
 /** @returns {Konfiguration} Startgröße 2 × 1, leer. */
-export function startKonfiguration() {
-  return erzeugeKonfiguration(startRasterX, startRasterZ);
-}
+export function startKonfiguration() { return erzeugeKonfiguration(startRasterX, startRasterZ); }
 
 /**
  * Alle Kantenabschnitte in fester Reihenfolge (hinten, rechts, vorne, links; je Index aufsteigend).
@@ -137,9 +128,7 @@ const RASTER_GRENZEN = Object.freeze({
  * Erlaubte Rasterzahlen je Richtung (K2): Die Oberfläche fragt hier, statt Grenzen abzutasten.
  * @returns {{ x: { min: number, max: number }, z: { min: number, max: number } }}  eingefroren
  */
-export function rasterGrenzen() {
-  return RASTER_GRENZEN;
-}
+export function rasterGrenzen() { return RASTER_GRENZEN; }
 
 /**
  * Gibt es diesen Abschnitt bei dieser Plattengröße? Einzige Stelle für diese Prüfung (K4).
@@ -309,9 +298,7 @@ function abgewiesen(konfig, grund, mit = null) {
 }
 
 /** @returns {number} Höchstzahl der Geräte je Haus (für Sperre und Hinweistext). */
-export function geraeteMaxAnzahl() {
-  return geraeteMax;
-}
+export function geraeteMaxAnzahl() { return geraeteMax; }
 
 /**
  * Setzt ein Gerät mit gegebener Lage an Stelle `index` ein (für Rückgängig und die Lösungsknöpfe).
@@ -492,6 +479,20 @@ export function aendereInnenwandLaenge(konfig, index, laenge_dm) {
   if (neu.x2_dm === alt.x2_dm && neu.z2_dm === alt.z2_dm) return { ok: true, konfig };
   return setzeInnenwand(konfig, index, neu);
 }
+
+/** Wand bündig einpassen oder drehen (innenausbau.js); abgewiesen → unveränderte Eingabe, auch bei verschobenen Öffnungen. */
+function passeInnenwandEin(konfig, index, drehen) {
+  pruefeListenIndex(innenwaendeListe(konfig), index, 'Innenwand');
+  const { wand, oeffnungen } = eingepassteInnenwand(konfig, index, drehen);
+  if (wand === innenwaendeListe(konfig)[index]) return { ok: true, konfig };
+  const ergebnis = setzeInnenwand(mit(konfig, { oeffnungen }), index, wand);
+  return ergebnis.ok ? ergebnis : abgewiesen(konfig, ergebnis.grund, ergebnis.mit);
+}
+
+/** Innenwand an beiden Enden bis an die nächste Wandfläche. @returns {AusbauErgebnis} @throws {RangeError} bei unbekanntem Index */
+export function wandBisWand(konfig, index) { return passeInnenwandEin(konfig, index, false); }
+/** Innenwand 90° um ihre Mitte drehen, Länge bleibt. @returns {AusbauErgebnis} @throws {RangeError} bei unbekanntem Index */
+export function dreheInnenwand(konfig, index) { return passeInnenwandEin(konfig, index, true); }
 
 /**
  * Entfernt eine Innenwand; ihre Öffnungen entfallen, Öffnungen in höher nummerierten Innenwänden rücken nach.

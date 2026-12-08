@@ -53,6 +53,8 @@ export const AUSBAU_TEXT = Object.freeze({
   hilfeWand: 'Klicken Sie auf eine Wand. Esc bricht ab.',
   feldZahl: 'Bitte eine Zahl in Metern eingeben, z. B. 2,40.',
   wandZiehenBeendet: 'Wand ziehen beendet.',
+  bisZurWand: 'Bis zur Wand',
+  drehen90: '90° drehen',
 });
 
 /**
@@ -289,6 +291,19 @@ export function meldungOeffnung(ergebnis, bezeichnung, andere, max) {
 export function meldungInnenwandEntfernt(index, oeffnungen) {
   if (oeffnungen === 0) return { nr: 'M17', art: 'erfolg', text: `Innenwand ${index + 1} entfernt.` };
   return { nr: 'M17', art: 'erfolg', text: `Innenwand ${index + 1} mit ${oeffnungen} ${oeffnungen === 1 ? 'Öffnung' : 'Öffnungen'} entfernt.` };
+}
+
+/**
+ * Nach „Bis zur Wand“ bzw. „90° drehen“.
+ * @param {number} index
+ * @param {number} laenge_m  neue Länge der Mittellinie
+ * @param {boolean} gedreht
+ * @param {boolean} geaendert  false: Wand lag schon bündig („Bis zur Wand“ ohne Wirkung)
+ * @returns {{ nr: 'M17', art: 'erfolg', text: string }}
+ */
+export function meldungInnenwandEingepasst(index, laenge_m, gedreht, geaendert) {
+  if (!geaendert) return { nr: 'M17', art: 'erfolg', text: `Innenwand ${index + 1} liegt schon bündig an.` };
+  return { nr: 'M17', art: 'erfolg', text: `Innenwand ${index + 1} ${gedreht ? 'gedreht' : 'bis zur Wand gezogen'}, ${meter(laenge_m)}.` };
 }
 
 /** @param {string} bezeichnung @returns {{ nr: 'M17', art: 'erfolg', text: string }} */

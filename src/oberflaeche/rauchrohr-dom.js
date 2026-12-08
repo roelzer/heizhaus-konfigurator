@@ -86,37 +86,45 @@ export function erzeugeRauchrohrListe(rueckrufe) {
     rueckrufe.beiAnpassung(kessel, { ...anpassung, kamin }, 'kamin');
   }
 
+  // Die Werkzeuge entstehen einmal und werden bei jeder Anzeige nur aktualisiert: Ein neu gebauter Knopf
+  // nähme dem gedrückten den Tastaturfokus weg (er spränge an den Seitenanfang).
+  const tiefer = knopf('rauchrohr-tiefer', '−', () => hoeheAendern(-1), AUSBAU_TEXT.tiefer);
+  const hoeher = knopf('rauchrohr-hoeher', '+', () => hoeheAendern(1), AUSBAU_TEXT.hoeher);
+  const hoeheAusgabe = element('output', { 'data-test': 'rauchrohr-hoehe' });
+  const hoeheFeld = element('div', { class: 'rauchrohr-feld' }, [
+    element('span', { class: 'feld-beschriftung', text: AUSBAU_TEXT.rohrhoehe }), tiefer, hoeheAusgabe, hoeher,
+  ]);
+  const kaminKreuz = element('div', { class: 'steuerkreuz', role: 'group', 'aria-label': AUSBAU_TEXT.kamin }, RICHTUNGEN.map((richtung) => knopf(
+    `kamin-${richtung}`, PFEIL_SYMBOL[richtung], () => kaminSchieben(richtung), AUSBAU_TEXT.kaminSchieben[richtung],
+  )));
+  const ueberDachAusgabe = element('output', { 'data-test': 'kamin-ueber-dach' });
+  const ueberDachFeld = element('div', { class: 'rauchrohr-feld' }, [
+    element('span', { class: 'feld-beschriftung', text: AUSBAU_TEXT.kaminUeberDach }), ueberDachAusgabe,
+  ]);
+  const automatisch = knopf('rauchrohr-automatisch', AUSBAU_TEXT.automatischFuehren, () => rueckrufe.beiAutomatisch(stand.kessel));
+
+  /** Sperrt einen Knopf; hatte er den Fokus, geht dieser an den Gegenknopf statt verloren (DESIGN: „der Fokus geht nicht
+   * an einem gesperrten Knopf verloren“). */
+  function sperre(k, gesperrt, gegenknopf) {
+    const hatteFokus = document.activeElement === k;
+    k.disabled = gesperrt;
+    if (gesperrt && hatteFokus) gegenknopf.focus();
+  }
+
   function zeigeWerkzeuge(konfig) {
     const {
       geraet, fuehrung, hoehe_dm, anpassung,
     } = stand;
-    const tiefer = knopf('rauchrohr-tiefer', '−', () => hoeheAendern(-1), AUSBAU_TEXT.tiefer);
-    const hoeher = knopf('rauchrohr-hoeher', '+', () => hoeheAendern(1), AUSBAU_TEXT.hoeher);
-    tiefer.disabled = !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm - 1 });
-    hoeher.disabled = !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm + 1 });
-    const ueberDach_m = kaminMuendung_m(konfig) - firstHoehe_m(konfig);
-    const teile = [
-      element('div', { class: 'rauchrohr-feld' }, [
-        element('span', { class: 'feld-beschriftung', text: AUSBAU_TEXT.rohrhoehe }),
-        tiefer,
-        element('output', { 'data-test': 'rauchrohr-hoehe', text: meterText(fuehrung.hoehe_m) }),
-        hoeher,
-      ]),
-    ];
+    sperre(tiefer, !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm - 1 }), hoeher);
+    sperre(hoeher, !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm + 1 }), tiefer);
+    hoeheAusgabe.textContent = meterText(fuehrung.hoehe_m);
+    ueberDachAusgabe.textContent = meterText(kaminMuendung_m(konfig) - firstHoehe_m(konfig));
     // Mit Multizyklon steht der Kamin auf dem Zyklon; nur ohne ihn lässt sich der Kaminort wählen (§22.4).
-    if (fuehrung.ziel === 'kamin') {
-      teile.push(element('div', { class: 'steuerkreuz', role: 'group', 'aria-label': AUSBAU_TEXT.kamin }, RICHTUNGEN.map((richtung) => knopf(
-        `kamin-${richtung}`, PFEIL_SYMBOL[richtung], () => kaminSchieben(richtung), AUSBAU_TEXT.kaminSchieben[richtung],
-      ))));
+    const teile = fuehrung.ziel === 'kamin' ? [hoeheFeld, kaminKreuz, ueberDachFeld, automatisch] : [hoeheFeld, ueberDachFeld, automatisch];
+    // Nur bei geänderter Zusammensetzung neu einhängen; auch das Wiedereinhängen derselben Knöpfe nähme den Fokus.
+    if (werkzeuge.children.length !== teile.length || teile.some((teil, i) => werkzeuge.children[i] !== teil)) {
+      werkzeuge.replaceChildren(...teile);
     }
-    teile.push(
-      element('div', { class: 'rauchrohr-feld' }, [
-        element('span', { class: 'feld-beschriftung', text: AUSBAU_TEXT.kaminUeberDach }),
-        element('output', { 'data-test': 'kamin-ueber-dach', text: meterText(ueberDach_m) }),
-      ]),
-      knopf('rauchrohr-automatisch', AUSBAU_TEXT.automatischFuehren, () => rueckrufe.beiAutomatisch(stand.kessel)),
-    );
-    werkzeuge.replaceChildren(...teile);
   }
 
   return {
