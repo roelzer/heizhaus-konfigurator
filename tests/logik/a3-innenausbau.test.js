@@ -143,7 +143,8 @@ describe('Innenwände (A24)', () => {
     expect(aendereInnenwandLaenge(k, 0, 30)).toEqual({ ok: false, grund: 'oeffnung', mit: 1, konfig: k });
     expect(innenwaendeListe(ok(aendereInnenwandLaenge(k, 0, 35)))).toEqual([W(0, -20, 0, 15)]);
     expect(pruefeInnenwand(k, 0, W(0, -20, 0, 10))).toEqual({ ok: false, grund: 'oeffnung', mit: 1 });
-    expect(pruefeInnenwand(k, null, W(0, -20, 0, 10))).toEqual({ ok: true });
+    // neue Wand (Index null) wird nicht gegen die Öffnungen von Wand 0 geprüft; 1 m daneben, keine Längsüberlappung
+    expect(pruefeInnenwand(k, null, W(10, -20, 10, 10))).toEqual({ ok: true });
   });
 
   it('test_a24_innenwand: entferneInnenwand nimmt ihre Öffnungen mit und nummeriert innen-1 → innen-0 um', () => {

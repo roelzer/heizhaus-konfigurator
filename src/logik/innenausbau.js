@@ -1,6 +1,7 @@
 // Prüfungen und Lage für Innenwände und Öffnungen (docs/ARCHITEKTUR.md §6.3, AE-43).
 // Reine Rechnung; importiert konfiguration.js nicht (die Mutatoren dort rufen diese Prüfungen auf).
-// Bewusst ungeprüft (AE-43): Innenwände untereinander, Innenwand oder Gerät vor einer Öffnung.
+// Innenwände untereinander: nur gleich ausgerichtete dürfen sich nicht längs überlappen; T-Stoß und Kreuzung sind
+// gewollt (AE-51). Bewusst ungeprüft (AE-43): Innenwand oder Gerät vor einer Öffnung.
 import { wandLaenge_m, wandDicke_m, zuluftUnterkante_m, abluftAbstandDecke_m } from '../masse.js';
 import { oeffnungEintrag, oeffnungsModelle } from '../katalog/katalog.js';
 import { innenflaeche, geraetGrundflaeche, geraeteListe, lichteHoehe_m } from './aufstellung.js';
@@ -36,7 +37,8 @@ function halbePlatte(konfig) {
  * @param {Konfiguration} konfig
  * @param {number | null} index  Wand, die ersetzt wird; null = neue Wand
  * @param {Innenwand} wand
- * @returns {Pruefung}  'aussen' | 'geraet' (mit Geräte-Index) | 'oeffnung' (mit Öffnungs-Index)
+ * @returns {Pruefung}  in dieser Reihenfolge: 'aussen' | 'geraet' (mit Geräte-Index) | 'innenwand' (mit kleinstem Index
+ *   einer gleich ausgerichteten Innenwand, die sie längs überlappt, AE-51) | 'oeffnung' (mit Öffnungs-Index)
  */
 export function pruefeInnenwand(konfig, index, wand) {
   const { halbX_m, halbZ_m } = halbePlatte(konfig);
@@ -49,6 +51,12 @@ export function pruefeInnenwand(konfig, index, wand) {
   const geraete = geraeteListe(konfig);
   for (let j = 0; j < geraete.length; j += 1) {
     if (rechteckeUeberlappen(koerper, geraetGrundflaeche(geraete[j]))) return abgelehnt('geraet', j);
+  }
+  const inX = wand.z1_dm === wand.z2_dm;
+  const waende = innenwaendeListe(konfig);
+  for (let j = 0; j < waende.length; j += 1) {
+    const gleichAusgerichtet = (waende[j].z1_dm === waende[j].z2_dm) === inX;
+    if (j !== index && gleichAusgerichtet && rechteckeUeberlappen(koerper, innenwandRechteck(waende[j]))) return abgelehnt('innenwand', j);
   }
   if (index !== null) {
     const probe = { ...konfig, innenwaende: innenwaendeListe(konfig).map((w, i) => (i === index ? wand : w)) };
@@ -235,7 +243,9 @@ function achsenLage(wand) {
  * querenden Innenwand. Das Ende rundet auf das Raster hinter die Fläche, damit keine Fuge bleibt (es steckt
  * weniger als 10 cm in der Wand dahinter; an einer Innenwand liegt es so auf deren Mittellinie).
  * Eine Wand, die nur mit ihrem Ende innerhalb der Länge anstößt (T-Stoß an diese Wand), begrenzt nichts – sonst
- * würde eine durchgehende Wand an jedem Abzweig gekürzt.
+ * würde eine durchgehende Wand an jedem Abzweig gekürzt. Eine gleich ausgerichtete Wand, deren Körper die Linie
+ * berührt (Achsabstand unter einer Wanddicke), begrenzt Stoß an Stoß an ihrem Ende; ihre Enden liegen schon im
+ * Raster. Sie liegt ganz auf einer Seite der Wandmitte, weil sich solche Wände nicht längs überlappen (AE-51).
  */
 function buendigeEnden(konfig, index, lage) {
   const innen = innenflaeche(konfig);
@@ -243,9 +253,22 @@ function buendigeEnden(konfig, index, lage) {
   const mitte_m = (lage.von_dm + lage.bis_dm) / 20;
   let minus_m = lage.inX ? innen.minX_m : innen.minZ_m;
   let plus_m = lage.inX ? innen.maxX_m : innen.maxZ_m;
+  // Wandkörper auf der ganzen Linie: Eine gleichlaufende Wand begrenzt genau dann, wenn pruefeInnenwand sie bei
+  // Längsüberlappung abweisen würde (gleiche Toleranz über rechteckeUeberlappen).
+  const quer_m = lage.quer_dm / 10;
+  const linie = lage.inX
+    ? { minX_m: -Infinity, maxX_m: Infinity, minZ_m: quer_m - halb_m, maxZ_m: quer_m + halb_m }
+    : { minX_m: quer_m - halb_m, maxX_m: quer_m + halb_m, minZ_m: -Infinity, maxZ_m: Infinity };
   innenwaendeListe(konfig).forEach((w, i) => {
     const andere = achsenLage(w);
-    if (i === index || andere.inX === lage.inX || lage.quer_dm < andere.von_dm || lage.quer_dm > andere.bis_dm) return;
+    if (i === index) return;
+    if (andere.inX === lage.inX) {
+      if (!rechteckeUeberlappen(linie, innenwandRechteck(w))) return;
+      if (2 * andere.bis_dm <= lage.von_dm + lage.bis_dm) minus_m = Math.max(minus_m, andere.bis_dm / 10);
+      else plus_m = Math.min(plus_m, andere.von_dm / 10);
+      return;
+    }
+    if (lage.quer_dm < andere.von_dm || lage.quer_dm > andere.bis_dm) return;
     const stoesstAn = lage.quer_dm === andere.von_dm || lage.quer_dm === andere.bis_dm;
     if (stoesstAn && andere.quer_dm > lage.von_dm && andere.quer_dm < lage.bis_dm) return;
     const linie_m = andere.quer_dm / 10;

@@ -101,3 +101,48 @@ Stand: 2026-12-07 (Architekt). Signaturen und Festlegungen: `docs/ARCHITEKTUR.md
 3. Kessel drehen/verschieben → Rohr folgt sofort, eigene Höhe bleibt. (T1 `test_a26_rohr_kamin_ohne_zyklon` mit 90°, T2 `test_a26_rohr_3d`)
 4. Komma-Eingaben „2,4“ / „2.4“ / leer in Maßfeldern → gleiche Wand bzw. Feldfehler. (T3 `test_a24_feldweg`)
 5. Lange Adresse mit 16/16/16 → bleibt unter 2000 und lädt wieder vollständig. (T1 `test_a30_v3_rundreise`)
+
+---
+
+## Bauplan A3-R – Restpunkte Auftrag 3 (Simon 2026-12-08; mittel: kleine Geometrie-Prüfung plus drei unabhängige Oberflächen-Kleinigkeiten, keine Fachregel neu)
+Ein Paket, ein Entwickler. Festlegung: `docs/ARCHITEKTUR.md` AE-51 und §6.3. Texte: DESIGN §22.2/§22.4.
+**Risiko-Auslöser:** nein – keine neue Eingabe von außen; die Adresse wird nur strenger (Doppelwand → ungültig), der Lesepfad bleibt unverändert.
+
+**Vorarbeit (nicht Entwickler):** Tester stellt `tests/logik/a3-innenausbau.test.js:146` auf eine nicht überlappende Wand um (läuft bereits; vor dem Entwickler-Branch auf dem Arbeitsbranch committen). Weitere bestehende Tests mit überlappenden gleich ausgerichteten Innenwänden: **keine** – getestet in einer Wegwerf-Kopie mit eingebauter Prüfung plus „Bis zur Wand“-Stopp: 1233 Tests, einziger roter ist Z. 146. Keine Architekt-Vorarbeit (R13-Ausnahmen bleiben).
+
+**Dateien**
+- ändern `src/logik/innenausbau.js`: `pruefeInnenwand` (neue Schleife nach den Geräten, vor den Öffnungen); `buendigeEnden` (gleichlaufende Wand); Kopfkommentar Z. 3 und JSDoc `@returns` von `pruefeInnenwand` an AE-51 anpassen.
+- ändern `src/logik/konfiguration.js` **nur Z. 46** (JSDoc `AusbauErgebnis`: `'innenwand'` in dieselbe Zeile einfügen). Die Datei steht bei 550 = R13-Grenze: keine zusätzliche Zeile, keine Logik dort.
+- ändern `src/logik/rauchrohr.js`: neue Abfrage `kaminAbstand`.
+- ändern `src/oberflaeche/ausbau-texte.js`: `meldungInnenwand` + Grund `innenwand`; neu `kaminAbstandText`, `ansageKamin`.
+- ändern `src/oberflaeche/rauchrohr-dom.js`: Ausgabe unter dem Steuerkreuz.
+- ändern `src/oberflaeche/app.js` `aendereRauchrohr` (Z. 521–523): Ansage für `art === 'kamin'` (app.js 876/920 Zeilen, höchstens +3).
+- ändern `src/oberflaeche/ausbau-dom.js`: `change`-Handler des Felds „Abstand vom Modulrand“ (Z. 206–212) und `zeigeWerkzeuge` (Z. 253).
+- Tests (neu): `tests/logik/a3r-innenwand-ueberlappung.test.js`, `tests/logik/a3r-kamin-abstand.test.js`, `tests/oberflaeche/a3r-restpunkte.test.js`. Hilfsfunktionen (`W`, `ok`, `starte`, `setze`, `$`) aus `a3-innenausbau.test.js` / `a3-ausbau-dom.test.js` / `a3-rauchrohr-dom.test.js` in die neuen Dateien kopieren, die alten nicht ändern.
+
+**Nutzt:** `rechteckeUeberlappen(a, b) → boolean`, `innenwandRechteck(wand) → Rechteck`, `innenwaendeListe(konfig)` (`ausbau-daten.js`); `innenflaeche(konfig) → Rechteck` (`aufstellung.js`, in `rauchrohr.js` schon importiert); `rauchrohre(konfig)` (`.kessel`, `.durchmesser_mm`, `.kamin.x_m`, `.kamin.z_m`); `formatiereZahl` und `meter` in `ausbau-texte.js`.
+
+**Liefert**
+- `pruefeInnenwand(konfig, index | null, wand)` zusätzlich `{ ok: false, grund: 'innenwand', mit: j }`. Regel AE-51: Wand j ≠ `index`, gleiche Ausrichtung (`z1_dm === z2_dm` bei beiden bzw. bei keiner), `rechteckeUeberlappen(innenwandRechteck(wand), innenwandRechteck(w_j))`; j = kleinster Index. Reihenfolge `aussen` → `geraet` → `innenwand` → `oeffnung`. Bei `index === null` wird gegen alle Wände geprüft. Damit melden `fuegeInnenwandHinzu`, `verschiebeInnenwand`, `aendereInnenwandLaenge`, `wandBisWand`, `dreheInnenwand` den Grund ohne weitere Änderung (laufen alle über `setzeInnenwand`); die Grundriss-Vorschau (`schema-dom.js:142`) wird dadurch von selbst rot.
+- `buendigeEnden` (intern; Wahl des Architekten): eine Wand gleicher Ausrichtung mit Achsabstand `|Δquer| / 10 < wandDicke_m − 0,001` begrenzt ebenfalls: liegt sie ganz auf der Minus-Seite der Wandmitte, endet die Wand an ihrem Ende `bis_dm`; ganz auf der Plus-Seite an ihrem Anfang `von_dm` (Stoß an Stoß; die Enden liegen schon im Raster). Wände, die die Mitte überdecken, gibt es nach AE-51 nicht.
+- `kaminAbstand(konfig, kessel) → Readonly<{ links_m: number, vorne_m: number }>` in `rauchrohr.js`: Führung `f` = Eintrag von `rauchrohre(konfig)` mit `f.kessel === kessel`; `r = f.durchmesser_mm / 2000`; `links_m = f.kamin.x_m − r − innen.minX_m`, `vorne_m = innen.maxZ_m − (f.kamin.z_m + r)` (wie `abstandZumInnenrand`: vorne = +z). Ungerundet, darf negativ sein. Kein Eintrag → `RangeError('Gerät {kessel} hat kein Rauchrohr …')`. Gilt auch mit Multizyklon (dann Kamin auf dem Zyklon); die Oberfläche zeigt den Text trotzdem nur ohne Zyklon.
+- `meldungInnenwand`: Grund `innenwand` → `Geht nicht: Die Wand würde Innenwand ${ergebnis.mit + 1} längs überlappen.` (M19, warnung; Nummer 1-basiert wie `meldungInnenwandEntfernt`). Gegen die Architekturtests geprüft (gelesen): kein Satz-/Wortverbot für Texte; R5/R6 betreffen den Text nicht.
+- `kaminAbstandText({ links_m, vorne_m }) → string` = `Abstand links {meter(links_m)} · vorne {meter(vorne_m)}` (wie `positionText`, DESIGN §22.4); `ansageKamin(abstand) → string` = `Kamin: ` + `kaminAbstandText(abstand)` + `.`
+- `rauchrohr-dom.js`: `element('output', { 'data-test': 'kamin-abstand' })` direkt nach `kaminKreuz`, nur in der `teile`-Liste mit `kaminKreuz` (also nur `ziel === 'kamin'`); in `zeige` einmal erzeugt, nur Text aktualisieren (Fokus-Regel Z. 88). Wert über `kaminAbstand(konfig, kessel)` – nie aus `.rauchrohr`, `fuehrung.kamin` selbst rechnen oder Katalog lesen (R1/R9).
+- `app.js` `aendereRauchrohr`: `ansage` für `art === 'kamin'` = `ansageKamin(kaminAbstand(nachher, kessel))`; `'hoehe'` unverändert.
+- `ausbau-dom.js`: `zeigeWerkzeuge` merkt sich die zuletzt gezeigten `wandlisten` (eine Variable im Modul-Abschluss). Der `change`-Handler ruft wie bisher `rueckrufe.beiOeffnungAbstand(wert_m)` und schreibt **danach**, wenn noch eine Öffnung gewählt ist, `abstand.feld.value = formatiereZahl(gemerkt.abstaende[stand.gewaehlt.index], 2)` – der wirklich gesetzte Wert (gerundet aufs 10-cm-Raster bzw. bei Abweisung der alte). Trägt, weil `app.aendere` synchron neu zeichnet (`app.js:425–443`). Feldfehler-Fälle (keine Zahl, < 0) bleiben wie sie sind.
+
+**Tests** (erwartete Werte von Hand; Platte 2 × 1: Innenfläche x ±5,908 m, z ±2,879 m, siehe Kopf `a3-innenwand-buendig.test.js`; Wanddicke 0,15 m)
+- `test_a24r_laengs_ueberlappt`: `k` = 2 × 1 mit `W(0,-20,0,20)`. `pruefeInnenwand(k, null, W(0,-10,0,30))` → `{ ok: false, grund: 'innenwand', mit: 0 }`; deckungsgleich `W(0,-20,0,20)` → dito; 10 cm daneben `W(1,-20,1,20)` → dito (Körper x [−0,075; 0,075] und [0,025; 0,175] überlappen 5 cm); 20 cm daneben `W(2,-20,2,20)` → `{ ok: true }`.
+- `test_a24r_erlaubt`: Stoß an Stoß `W(0,20,0,40)`, T-Stoß `W(0,0,10,0)`, Kreuzung `W(-10,0,10,0)` → je `{ ok: true }`.
+- `test_a24r_eigene_nummer`: `pruefeInnenwand(k, 0, W(0,-20,0,25))` → `{ ok: true }`; `k2` = `k` + `W(0,30,0,40)`: `aendereInnenwandLaenge(k2, 0, 55)` → `{ ok: false, grund: 'innenwand', mit: 1, konfig: k2 }`; `aendereInnenwandLaenge(k2, 0, 50)` → ok (endet bei 30 = Stoß).
+- `test_a24r_reihenfolge`: Kessel `ak150` bei (0, 0) und eine bestehende Wand, die neue Wand trifft beide → `grund: 'geraet'`; Wand über den Rand und über eine Wand → `'aussen'`.
+- `test_a24r_bis_zur_wand_gleichlaufend`: Wände `W(-40,0,-20,0)`, `W(0,0,20,0)`. `wandBisWand(k, 0)` → Wände `[W(-60,0,0,0), W(0,0,20,0)]`; `wandBisWand(k, 1)` → `[W(-40,0,-20,0), W(-20,0,60,0)]` (in der Wegwerf-Kopie so bestätigt).
+- `test_a24r_adresse_doppelwand`: `liesKonfiguration('v=3&r=2x1&w=&d=0&l=1&g=&i=0.-20.0.20,0.-20.0.20&o=')` → `status: 'ungueltig'` (bestätigt).
+- `test_a24r_m19`: `meldungInnenwand({ grund: 'innenwand', mit: 1 }, [], 16, 0.5)` → `{ nr: 'M19', art: 'warnung', text: 'Geht nicht: Die Wand würde Innenwand 2 längs überlappen.' }`; DOM: Wand im Grundriss deckungsgleich nachzeichnen → Meldung enthält diesen Text, Liste bleibt bei 1 Wand.
+- `test_a26r_kamin_abstand`: Kessel `ak30` bei (−30, 0) allein (wie `kesselAllein`): `links_m` = `f.kamin.x_m − f.durchmesser_mm/2000 + 5.908`, `vorne_m` = `2.879 − f.kamin.z_m − f.durchmesser_mm/2000` (`toBeCloseTo`, 9 Stellen). Kamin um +1 dm in x (`setzeRauchrohr` mit `lx_dm` + 1, ungespiegelt) → `links_m` + 0,1, `vorne_m` gleich. Index eines Nicht-Kessels bzw. 5 → `RangeError`.
+- `test_a26r_kamin_text`: `kaminAbstandText({ links_m: 1.2, vorne_m: 0.5 })` → `'Abstand links 1,20\u202Fm · vorne 0,50\u202Fm'` (U+202F nur als Escape); `ansageKamin` → `'Kamin: Abstand links 1,20\u202Fm · vorne 0,50\u202Fm.'`. DOM: Rohr wählen → `$('kamin-abstand')` ist `OUTPUT` mit `kaminAbstandText(kaminAbstand(konfig, 0))`; nach `kamin-rechts` neuer Text und `.ansage` enthält `ansageKamin(…)` des neuen Stands; mit Zyklon gibt es `kamin-abstand` nicht.
+- `test_a25r_abstand_feld`: Tür `tu1021` (Breite 1,00 m) in `vorne-0`, `pos_dm` 30, gewählt. Feld **fokussieren** (`$('oeffnung-abstand').focus()`, sonst prüft der Test nichts), `'0,54'` setzen → `pos_dm` 10, Feld zeigt `'0,50'`; `'0,0'` → M20 „das Wandmodul ist zu kurz“, `pos_dm` 10, Feld zeigt `'0,50'`; `'abc'` → Feldfehler, Wert bleibt `'abc'`.
+
+**Randfälle:** Kamin außerhalb der Innenfläche (`lx_dm` bis 999) → negativer bzw. großer Abstand wird so angezeigt, keine Sperre (P8 meldet Stöße); zwei Wände mit 10 cm Achsabstand → abgewiesen (Körper durchdringen sich); `aendereRaster` bleibt unverändert (prüft gegen eine Konfiguration ohne Innenwände).
+**Eskalation:** stoppen, wenn ein bestehender Test außer `a3-innenausbau.test.js:146` rot wird, wenn `konfiguration.js` über 550 Zeilen ginge, oder wenn der Kamin-Abstand nur mit einem Zugriff auf `.rauchrohr`/Katalog in der Oberfläche ginge.

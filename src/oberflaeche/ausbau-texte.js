@@ -175,6 +175,14 @@ export const rauchrohrTitel = (name) => `Rauchrohr ${name}`;
 export const ansageRauchrohrGewaehlt = (name) => `Rauchrohr ${name} ausgewählt.`;
 /** @param {number} hoehe_m @returns {string} Ansage §22.6 */
 export const ansageRohrhoehe = (hoehe_m) => `Rohrhöhe ${meter(hoehe_m)}.`;
+/**
+ * Zeile unter dem Kamin-Steuerkreuz (§22.4, wie die Position der Geräte): „Abstand links 1,20 m · vorne 0,50 m“.
+ * @param {{ links_m: number, vorne_m: number }} abstand  aus `kaminAbstand`
+ * @returns {string}
+ */
+export const kaminAbstandText = ({ links_m, vorne_m }) => `Abstand links ${meter(links_m)} · vorne ${meter(vorne_m)}`;
+/** @param {{ links_m: number, vorne_m: number }} abstand @returns {string} Ansage nach dem Verschieben des Kamins */
+export const ansageKamin = (abstand) => `Kamin: ${kaminAbstandText(abstand)}.`;
 /** @param {string} name @returns {string} Meldung nach „Automatisch führen“ (§22.4, M17-artig) */
 export const rauchrohrNeuGefuehrt = (name) => `Rauchrohr ${name} neu geführt.`;
 /** @param {number} wert_m @returns {string} */
@@ -247,9 +255,9 @@ export const ansageInnenwandEingefuegt = (index, laenge_m) => `Innenwand ${index
 export const ansageOeffnungGesetzt = (bezeichnung) => `${bezeichnung} gesetzt.`;
 
 /**
- * M19 nach einer abgewiesenen Innenwand (§22.6, Schnellbau: Innenwände untereinander ungeprüft).
+ * M19 nach einer abgewiesenen Innenwand (§22.6; Innenwände untereinander nur bei Längsüberlappung, AE-51).
  * @param {{ grund: string, mit?: number | null }} ergebnis  aus der Logik; zusätzlich 'kurz' aus der Oberfläche
- * @param {string[]} namen  aus `geraeteNamen`
+ * @param {string[]} namen  aus `geraeteNamen`; bei 'innenwand' ist `mit` die Nummer der Innenwand (0-basiert)
  * @param {number} max  Höchstzahl der Innenwände
  * @param {number} min_m  Mindestlänge
  * @returns {{ nr: 'M19', art: 'warnung', text: string }}
@@ -258,6 +266,7 @@ export const ansageOeffnungGesetzt = (bezeichnung) => `${bezeichnung} gesetzt.`;
 export function meldungInnenwand(ergebnis, namen, max, min_m) {
   const texte = {
     geraet: () => `Geht nicht: Die Wand würde ${namen[ergebnis.mit]} schneiden.`,
+    innenwand: () => `Geht nicht: Die Wand würde Innenwand ${ergebnis.mit + 1} längs überlappen.`,
     oeffnung: () => 'Geht nicht: Die Wand würde eine Öffnung verdecken.',
     aussen: () => 'Geht nicht: Die Wand würde aus dem Raum ragen.',
     kurz: () => `Geht nicht: ${feldMindestens(min_m)}`,

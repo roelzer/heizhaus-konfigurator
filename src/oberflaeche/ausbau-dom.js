@@ -205,10 +205,19 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
   const abstand = massFeld(`${idPraefix}-oe-ab`, 'oeffnung-abstand', AUSBAU_TEXT.abstandVomModulrand, '');
   abstand.feld.addEventListener('change', () => {
     const wert_m = liesMeter(abstand.feld.value);
-    if (wert_m === null) return abstand.zeigeFehler(AUSBAU_TEXT.feldZahl);
-    if (wert_m < 0) return abstand.zeigeFehler(feldMindestens(0));
+    if (wert_m === null) {
+      abstand.zeigeFehler(AUSBAU_TEXT.feldZahl);
+      return;
+    }
+    if (wert_m < 0) {
+      abstand.zeigeFehler(feldMindestens(0));
+      return;
+    }
     abstand.zeigeFehler(null);
-    return rueckrufe.beiOeffnungAbstand(wert_m);
+    rueckrufe.beiOeffnungAbstand(wert_m);
+    // Die App zeichnet synchron neu, überspringt das Feld aber, solange es den Fokus hat. Darum hier den wirklich
+    // gesetzten Wert zeigen: aufs 10-cm-Raster gerundet bzw. nach einer Abweisung den alten.
+    if (stand.gewaehlt?.art === 'oeffnung') abstand.feld.value = formatiereZahl(gezeigt.abstaende[stand.gewaehlt.index], 2);
   });
   const pfeil = (kennung, text, rechts, aria) => {
     const k = knopf(kennung, text, 'knopf sekundaer', () => {}, aria);
@@ -237,6 +246,8 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
 
   /** @type {AusbauStand} */
   let stand = { modus: null, gewaehlt: null, zugStart: null };
+  /** Zuletzt gezeigte Wandlisten (Innenwände, Abstände der Öffnungen vom Modulrand) für das Feld „Abstand“. */
+  let gezeigt = null;
 
   /** Tore höher als die lichte Höhe sind bei 1 Lage gesperrt (F16); ein gesperrter Eintrag bleibt nicht gewählt. */
   function zeigeAuswahl() {
@@ -251,6 +262,7 @@ export function erzeugeAusbauAbschnitt(idPraefix, rueckrufe) {
   }
 
   function zeigeWerkzeuge(wandlisten) {
+    gezeigt = wandlisten;
     const { gewaehlt } = stand;
     wandWerkzeuge.hidden = gewaehlt?.art !== 'innenwand';
     oeWerkzeuge.hidden = gewaehlt?.art !== 'oeffnung';

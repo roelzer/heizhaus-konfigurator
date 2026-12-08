@@ -43,7 +43,7 @@ export { wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe };
 /** @typedef {import('./ausbau-daten.js').Oeffnung} Oeffnung  pos_dm = Mitte ab Wandanfang; wand = KantenId oder 'innen-<n>' */
 /**
  * @typedef {{ ok: true, konfig: Konfiguration }
- *   | { ok: false, grund: 'aussen' | 'geraet' | 'oeffnung' | 'keine-wand' | 'zu-viele', mit: number | null, konfig: Konfiguration }} AusbauErgebnis
+ *   | { ok: false, grund: 'aussen' | 'geraet' | 'innenwand' | 'oeffnung' | 'keine-wand' | 'zu-viele', mit: number | null, konfig: Konfiguration }} AusbauErgebnis
  *   bei ok: false ist konfig die unveränderte Eingabe
  */
 

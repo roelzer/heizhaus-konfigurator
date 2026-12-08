@@ -1,13 +1,14 @@
 # Status – Heizhaus-Konfigurator
 
 **Phase:** Auftrag 3 fertig gebaut (Schnellbau, Pakete A3-T1, A3-T2, A3-T3 gemergt), 1184 Tests grün, Merge-Schranke grün (Stand 95565df). Browser-Stichprobe ok (Rauchrohr, Kamin „0,40 m über First“, Bauhinweise, Abschnitt 5, kein Querscrollen). Auf GitHub exportiert (964786b, noreply, Simon 2026-12-07 „Jetzt hochladen“), Cloudflare-Build gestartet.
-n**Nachbesserung 2026-12-08:** W1 Tastaturfokus behoben und gemergt (30cf5d7, Review 🟢). Innenwände bündig/„Bis zur Wand“/„90° drehen“ (A3-W) in Fix-Runde nach Review; danach GitHub-Export.
+**Nachbesserung 2026-12-08:** W1 Tastaturfokus behoben und gemergt (30cf5d7, Review 🟢). Innenwände bündig/„Bis zur Wand“/„90° drehen“ (A3-W) in Fix-Runde nach Review; danach GitHub-Export.
+**Restpunkte 2026-12-08 (A3-R, gemergt 5d8b143, Review 🟡 ohne wichtige Befunde):** parallele Innenwände überlappen nicht mehr (AE-51, alte Links mit Doppelwand ungültig), Kamin-Abstandstext + Ansage, Abstandsfeld zeigt gerundeten Wert, Kamin-Steuerkreuz als Kreuz. 1262 Tests grün.
 
 **App:** https://heizhaus-konfigurator.simon-roelz.workers.dev (Cloudflare Access, 3 freigegebene Adressen; jeder Push auf GitHub-main geht automatisch online)
 
 ## Auftrag 3 – zurückgestellt
-- W1 (Review, wichtig): Tastaturfokus geht beim Rauchrohr (+/−/Kamin/Automatisch) und nach dem letzten × verloren; Maus geht.
-- Review T3 klein: Kamin-Abstandstext fehlt, Abstandsfeld zeigt Eingabe statt gerundeten Wert, M23-App-Test, stiller Doppelklick beim Wandziehen.
+- Review T3 klein: M23-App-Test, stiller Doppelklick beim Wandziehen.
+- Review A3-R klein: Formatierzeile doppelt (ausbau-dom.js:220/275), ARCHITEKTUR §6.3 Z. 324 an AE-51 angleichen (Architekt); Frage: soll „1.000“ im Meterfeld 1 m bedeuten oder abgelehnt werden?; Wandlängen-Feld evtl. gleiches Neuabgleich-Problem.
 - Review T1 klein: setzeRauchrohr ohne Änderung neues Objekt, liegtIn dreifach, Rauchrohr-Grenzen nicht in masse.js.
 - Typ-Zusatz „RHK-AK …“ in der Vorschau entfällt vorerst; Token vorWand_m fehlt; Linter-Frage (OFFENE_FRAGEN Q1).
 - fehlerprobe.py unter Windows unbrauchbar (Plugin-Pflege).

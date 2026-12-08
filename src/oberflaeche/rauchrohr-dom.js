@@ -2,12 +2,14 @@
 // Bauplan A3-T3 „Regeln“). Rohre entstehen automatisch je Kessel: kein Entfernen, nur Höhe, Kaminort
 // (nur ohne Multizyklon) und „Automatisch führen“. Alle Werte kommen aus der Logik (rauchrohre, R1).
 import { geraeteListe, setzeRauchrohr } from '../logik/konfiguration.js';
-import { rauchrohre, kaminMuendung_m, firstHoehe_m, normiereRauchrohr } from '../logik/rauchrohr.js';
+import {
+  rauchrohre, kaminMuendung_m, firstHoehe_m, normiereRauchrohr, kaminAbstand,
+} from '../logik/rauchrohr.js';
 import { weltZuLokal } from '../logik/aufstellung.js';
 import { element, ersetzeKinderMitFokus } from './dom.js';
 import { PFEIL_SYMBOL, RICHTUNGEN, pfeilVerschiebung } from './aufstellung-plan.js';
 import {
-  AUSBAU_TEXT, geraeteNamen, rauchrohrMasse, rauchrohrTitel, meterText,
+  AUSBAU_TEXT, geraeteNamen, rauchrohrMasse, rauchrohrTitel, meterText, kaminAbstandText,
 } from './ausbau-texte.js';
 
 /** @typedef {import('../logik/konfiguration.js').Konfiguration} Konfiguration */
@@ -94,9 +96,12 @@ export function erzeugeRauchrohrListe(rueckrufe) {
   const hoeheFeld = element('div', { class: 'rauchrohr-feld' }, [
     element('span', { class: 'feld-beschriftung', text: AUSBAU_TEXT.rohrhoehe }), tiefer, hoeheAusgabe, hoeher,
   ]);
-  const kaminKreuz = element('div', { class: 'steuerkreuz', role: 'group', 'aria-label': AUSBAU_TEXT.kamin }, RICHTUNGEN.map((richtung) => knopf(
-    `kamin-${richtung}`, PFEIL_SYMBOL[richtung], () => kaminSchieben(richtung), AUSBAU_TEXT.kaminSchieben[richtung],
-  )));
+  const kaminKreuz = element('div', { class: 'steuerkreuz', role: 'group', 'aria-label': AUSBAU_TEXT.kamin }, RICHTUNGEN.map((richtung) => {
+    const k = knopf(`kamin-${richtung}`, PFEIL_SYMBOL[richtung], () => kaminSchieben(richtung), AUSBAU_TEXT.kaminSchieben[richtung]);
+    k.classList.add('steuerkreuz-knopf', `steuerkreuz-${richtung}`);
+    return k;
+  }));
+  const kaminAbstandAusgabe = element('output', { 'data-test': 'kamin-abstand' });
   const ueberDachAusgabe = element('output', { 'data-test': 'kamin-ueber-dach' });
   const ueberDachFeld = element('div', { class: 'rauchrohr-feld' }, [
     element('span', { class: 'feld-beschriftung', text: AUSBAU_TEXT.kaminUeberDach }), ueberDachAusgabe,
@@ -113,14 +118,17 @@ export function erzeugeRauchrohrListe(rueckrufe) {
 
   function zeigeWerkzeuge(konfig) {
     const {
-      geraet, fuehrung, hoehe_dm, anpassung,
+      kessel, geraet, fuehrung, hoehe_dm, anpassung,
     } = stand;
     sperre(tiefer, !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm - 1 }), hoeher);
     sperre(hoeher, !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm + 1 }), tiefer);
     hoeheAusgabe.textContent = meterText(fuehrung.hoehe_m);
     ueberDachAusgabe.textContent = meterText(kaminMuendung_m(konfig) - firstHoehe_m(konfig));
     // Mit Multizyklon steht der Kamin auf dem Zyklon; nur ohne ihn lässt sich der Kaminort wählen (§22.4).
-    const teile = fuehrung.ziel === 'kamin' ? [hoeheFeld, kaminKreuz, ueberDachFeld, automatisch] : [hoeheFeld, ueberDachFeld, automatisch];
+    if (fuehrung.ziel === 'kamin') kaminAbstandAusgabe.textContent = kaminAbstandText(kaminAbstand(konfig, kessel));
+    const teile = fuehrung.ziel === 'kamin'
+      ? [hoeheFeld, kaminKreuz, kaminAbstandAusgabe, ueberDachFeld, automatisch]
+      : [hoeheFeld, ueberDachFeld, automatisch];
     // Nur bei geänderter Zusammensetzung neu einhängen; auch das Wiedereinhängen derselben Knöpfe nähme den Fokus.
     if (werkzeuge.children.length !== teile.length || teile.some((teil, i) => werkzeuge.children[i] !== teil)) {
       werkzeuge.replaceChildren(...teile);

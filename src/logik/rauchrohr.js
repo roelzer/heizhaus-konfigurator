@@ -236,3 +236,20 @@ export function rauchrohre(konfig) {
     .filter((z) => hatRauchrohr(eintrag(liste[z.kessel].modell)))
     .map((z) => fuehrung(konfig, z.kessel, z.multizyklon)));
 }
+
+/**
+ * Lichter Abstand der Kamin-Außenkante zur Innenseite links (−x) und vorne (+z), wie abstandZumInnenrand (AE-51).
+ * Ungerundet; steht der Kamin außerhalb der Innenfläche, ist der Wert negativ (keine Sperre, P8 meldet Stöße).
+ * Mit Multizyklon ist es der Kamin auf dem Zyklon.
+ * @param {Konfiguration} konfig
+ * @param {number} kessel  Index des Kessels in der Geräteliste
+ * @returns {Readonly<{ links_m: number, vorne_m: number }>}
+ * @throws {RangeError} wenn das Gerät kein Rauchrohr hat oder es den Index nicht gibt
+ */
+export function kaminAbstand(konfig, kessel) {
+  const f = rauchrohre(konfig).find((r) => r.kessel === kessel);
+  if (f === undefined) throw new RangeError(`Gerät ${String(kessel)} hat kein Rauchrohr (kein Kessel mit Rauchrohr-Achse).`);
+  const r_m = f.durchmesser_mm / 2000;
+  const innen = innenflaeche(konfig);
+  return Object.freeze({ links_m: f.kamin.x_m - r_m - innen.minX_m, vorne_m: innen.maxZ_m - (f.kamin.z_m + r_m) });
+}

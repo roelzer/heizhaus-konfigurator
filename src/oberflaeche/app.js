@@ -6,7 +6,7 @@ import {
   geraeteListe, fuegeGeraetEin, fuegeGeraetHinzu, verschiebeGeraet, dreheGeraet, spiegleGeraet, entferneGeraet,
   setzeRauchrohr,
 } from '../logik/konfiguration.js';
-import { rauchrohre } from '../logik/rauchrohr.js';
+import { rauchrohre, kaminAbstand } from '../logik/rauchrohr.js';
 import { innenwaendeListe, oeffnungenListe } from '../logik/ausbau-daten.js';
 import { vorschlagMultizyklon, vorschlagAschebehaelter } from '../logik/aufstellung.js';
 import { berechneStueckliste, stuecklistenZeilen, schriftfeldKopf } from '../logik/stueckliste.js';
@@ -27,7 +27,7 @@ import {
 } from './oberflaechen-texte.js';
 import { modellInfo, typName } from './geraete-auswahl.js';
 import {
-  geraeteNamen, ansageRauchrohrGewaehlt, ansageRohrhoehe, rauchrohrNeuGefuehrt,
+  geraeteNamen, ansageRauchrohrGewaehlt, ansageRohrhoehe, rauchrohrNeuGefuehrt, ansageKamin,
 } from './ausbau-texte.js';
 import { pfeilVerschiebung } from './aufstellung-plan.js';
 import { erzeugeHeiztechnik } from './heiztechnik-dom.js';
@@ -519,7 +519,9 @@ export function starteApp(wurzel, erzeugeAnsicht) {
       return;
     }
     aendere((k) => setzeRauchrohr(k, kessel, rauchrohr), (vorher, nachher) => ({
-      ansage: art === 'hoehe' ? ansageRohrhoehe(rauchrohre(nachher).find((r) => r.kessel === kessel).hoehe_m) : '',
+      ansage: art === 'hoehe'
+        ? ansageRohrhoehe(rauchrohre(nachher).find((r) => r.kessel === kessel).hoehe_m)
+        : ansageKamin(kaminAbstand(nachher, kessel)),
     }));
   }
 
