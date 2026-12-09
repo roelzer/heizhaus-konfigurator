@@ -13,8 +13,9 @@ projekt="${CLAUDE_PROJECT_DIR:-$PWD}"
 # Nur wenn es installiert UND nicht abgeschaltet ist (in den Einstellungen "dev-team@roelz-plugins": true).
 # Läuft vor jedem Werkzeugaufruf: deshalb nur Bash-Bordmittel, keine zusätzlichen Prozesse (grep, cat).
 lies() { local x=""; [ -f "$1" ] && { IFS= read -r -d '' x < "$1" || true; }; printf -v "$2" '%s' "$x"; }
+# Auch als Plugin aus dem claude.ai-Konto (Kennung dev-team@synced) – dann ebenfalls nichts kopieren, sonst gäbe es alles doppelt.
 lies "$HOME/.claude/plugins/installed_plugins.json" _installiert
-if [[ "$_installiert" == *dev-team@roelz-plugins* ]]; then
+if [[ "$_installiert" == *dev-team@roelz-plugins* || "$_installiert" == *'"dev-team@synced'* ]] || compgen -G "$HOME/.claude/plugins/synced/*/dev-team" >/dev/null; then
   lies "$HOME/.claude/settings.json" _s1; lies "$projekt/.claude/settings.local.json" _s2
   aus_re='"dev-team@roelz-plugins"[[:space:]]*:[[:space:]]*false'
   if ! [[ "$_s1" =~ $aus_re ]] && ! [[ "$_s2" =~ $aus_re ]]; then
@@ -54,7 +55,8 @@ case "$modus" in
   start)
     if ! holen; then
       echo "⚠ Dev-Team konnte in dieser Cloud-Sitzung nicht geladen werden: Das Repo roelzer/roelz-plugins ist nicht erreichbar."
-      echo "Projektleiter: Sag Simon das zu Beginn. Abhilfe: roelzer/roelz-plugins zur Sitzung bzw. zur Cloud-Umgebung hinzufügen, dann 'bash .claude/dev-team-start.sh start' ausführen und die Ausgabe als Arbeitsregeln übernehmen."
+      echo "Du kannst normal arbeiten (lesen, ändern, testen, committen, den Arbeitsbranch pushen); es fehlen nur Team-Agenten und Agenten-Protokoll."
+      echo "Projektleiter: Sag Simon das in einem Satz. Dauerhafte Abhilfe: roelzer/roelz-plugins in der Cloud-Umgebung hinzufügen und eine neue Sitzung starten."
       exit 0
     fi
     # Agenten und Skills ins Projekt kopieren (nicht committen, siehe .gitignore).
@@ -81,6 +83,7 @@ case "$modus" in
     else
       echo "Dev-Team-Stand festgenagelt auf: $ref"
     fi
+    echo "Hinweis Cloud-Sitzung: Das Dev-Team läuft über den Rückfallweg (Kopien aus dem Startskript). Zuverlässiger, auch in Sitzungen mit mehreren Repos und in Projekt-Threads: Plugin im claude.ai-Konto einschalten oder Setup-Skript der Umgebung ($plugin/vorlagen/cloud-setup.sh), siehe $plugin/wissen/cloud-laden.md."
     echo "Hinweis Cloud-Sitzung: Die Dev-Team-Befehle heißen hier mit Bindestrich, z. B. /dev-team-auftrag statt /dev-team:auftrag; die Agenten ohne Präfix, z. B. kritiker statt dev-team:kritiker. Für Aufgaben der Stufe Normal/Groß den Skill dev-team-auftrag verwenden."
     ;;
   agent)
@@ -92,27 +95,33 @@ case "$modus" in
       printf '%s' "$eingabe" | CLAUDE_PLUGIN_ROOT="$plugin" CLAUDE_PROJECT_DIR="$projekt" bash "$plugin/scripts/waechter.sh"
       exit $?
     fi
-    # Dev-Team nicht geladen: keine Agenten und keine Schreibvorgänge ohne Wächter.
-    case "$eingabe" in
-      *'"tool_name":"Agent"'*|*'"tool_name": "Agent"'*|*'"tool_name":"Task"'*|*'"tool_name": "Task"'*|\
-      *'"tool_name":"Write"'*|*'"tool_name": "Write"'*|*'"tool_name":"Edit"'*|*'"tool_name": "Edit"'*|\
-      *'"tool_name":"MultiEdit"'*|*'"tool_name": "MultiEdit"'*|*'"tool_name":"NotebookEdit"'*|*'"tool_name": "NotebookEdit"'*|\
-      *'"tool_name":"Workflow"'*|*'"tool_name": "Workflow"'*|*'"tool_name":"Monitor"'*|*'"tool_name": "Monitor"'*|\
-      *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*|*'"tool_name":"PowerShell"'*|*'"tool_name": "PowerShell"'*)
-        echo "⛔ Dev-Team-Wächter: Das Dev-Team ist in dieser Sitzung nicht geladen (Repo roelzer/roelz-plugins nicht erreichbar). Ohne Team wird nicht gebaut. Simon Bescheid geben." >&2
-        exit 2 ;;
-    esac
+    # Dev-Team nicht geladen (z. B. Cloud-Umgebung ohne roelzer/roelz-plugins): nichts sperren. Der Sitzungsstart
+    # sagt dem Projektleiter, dass das Team fehlt.
+    exit 0
     ;;
-  einstellungen)
-    if [ -f "$plugin/scripts/einstellungs-schutz.sh" ]; then
-      printf '%s' "$eingabe" | CLAUDE_PROJECT_DIR="$projekt" bash "$plugin/scripts/einstellungs-schutz.sh"
+  angriff)
+    if [ -f "$plugin/scripts/angriff-sperre.sh" ]; then
+      printf '%s' "$eingabe" | CLAUDE_PROJECT_DIR="$projekt" bash "$plugin/scripts/angriff-sperre.sh"
       exit $?
+    fi
+    # Dev-Team nicht geladen: Läuft gerade ein Angriff, lieber jeden Shell-Befehl sperren als ungeprüft angreifen.
+    if [ -f "$projekt/.dev-team/angriff-laeuft" ] && [[ "$eingabe" == *'"tool_name"'*'"Bash"'* && "$eingabe" != *angriff-laeuft* ]]; then
+      echo "⛔ Angriffs-Sperre: Das Dev-Team ist in dieser Sitzung nicht geladen, die Scope-Prüfung fehlt. Während eines Angriffs (.dev-team/angriff-laeuft) sind Shell-Befehle deshalb gesperrt. Angriff beenden: rm .dev-team/angriff-laeuft" >&2
+      exit 2
     fi
     exit 0
     ;;
   fertig)
     [ -d "$plugin" ] || exit 0
     printf '%s' "$eingabe" | CLAUDE_PROJECT_DIR="$projekt" bash "$plugin/scripts/fertig-pruefung.sh"
+    ;;
+  durchlauf)
+    [ -f "$plugin/scripts/durchlauf.sh" ] || exit 0
+    printf '%s' "$eingabe" | CLAUDE_PROJECT_DIR="$projekt" bash "$plugin/scripts/durchlauf.sh"
+    ;;
+  kontext)
+    [ -f "$plugin/scripts/kontext.sh" ] || exit 0
+    printf '%s' "$eingabe" | CLAUDE_PLUGIN_ROOT="$plugin" CLAUDE_PROJECT_DIR="$projekt" bash "$plugin/scripts/kontext.sh" hinweis
     ;;
   log-start|log-ende)
     [ -d "$plugin" ] || exit 0
