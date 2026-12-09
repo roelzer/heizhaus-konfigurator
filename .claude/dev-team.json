@@ -8,5 +8,6 @@
   ],
   "sicherheitsbefehl": "npm audit --audit-level=high",
   "plugin_stand": "",
-  "meilensteinbefehle": []
+  "meilensteinbefehle": [],
+  "plugin_version": "3.68.0"
 }
