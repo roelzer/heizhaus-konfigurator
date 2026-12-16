@@ -7,9 +7,8 @@ from pathlib import Path
 
 SERVER_ORDNER = Path(__file__).resolve().parents[1]
 
-#: Beispiel-Passwort laut Vertrag (nur Entwicklung, muss beim ersten Anmelden geändert werden)
-# Vom API-Vertrag vorgegeben und öffentlich dokumentiert; Produktion startet nicht, solange es irgendwo gilt.
-BEISPIEL_PASSWORT = "Entwicklung-Nur-Lokal-2026!"
+#: Datei im Datenordner mit dem zufälligen Erst-Passwort der Demo-Nutzer (nur Entwicklung, wird nie ins Repo geschrieben)
+ERSTPASSWORT_DATEI = "ERSTES-PASSWORT.txt"
 #: Ersatz-Geheimnis für die Entwicklung; in Produktion verboten
 ENTWICKLUNGS_GEHEIMNIS = "entwicklung-nur-lokal-kein-echtes-geheimnis"
 
@@ -34,6 +33,8 @@ class Einstellungen:
     #: Erst-Admin in Produktion (nur, solange es noch keinen Benutzer gibt)
     admin_email: str | None = None
     admin_passwort: str | None = None
+    #: Erst-Passwort der Demo-Nutzer in der Entwicklung; None = beim ersten Start zufällig erzeugen
+    erstes_passwort: str | None = None
     sitzung_stunden: int = 12
     plan_max_bytes: int = 100 * MB
     modell_max_bytes: int = 50 * MB
@@ -57,8 +58,6 @@ class Einstellungen:
             raise Startfehler("VERTEILER_UMGEBUNG muss 'entwicklung' oder 'produktion' sein.")
         if self.produktion and (len(self.geheimnis) < 32 or self.geheimnis == ENTWICKLUNGS_GEHEIMNIS):
             raise Startfehler("In Produktion muss VERTEILER_GEHEIMNIS gesetzt sein (mindestens 32 Zeichen).")
-        if self.produktion and self.admin_passwort == BEISPIEL_PASSWORT:
-            raise Startfehler("In Produktion ist das Beispiel-Passwort nicht erlaubt.")
 
     @classmethod
     def aus_umgebung(cls) -> Einstellungen:

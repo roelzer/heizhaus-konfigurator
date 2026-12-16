@@ -1,6 +1,9 @@
 """App-Fabrik: `uvicorn --factory app.main:app_aus_umgebung`."""
 from __future__ import annotations
 
+import logging
+import os
+import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -14,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.csv_import import ImportFehler, importieren
 from app.groessen import GroessenGrenze
-from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
+from app.konfig import ERSTPASSWORT_DATEI, Einstellungen, Startfehler
 from app.modelle import Basis, Bauteil, Benutzer
 from app.routen import auth, bauteile, benutzer, cad, plaene, projekte
 from app.sicherheit import Anmeldebremse, passwort_fehler, passwort_hashen, passwort_pruefen
@@ -51,17 +54,36 @@ def _benutzer_einrichten(einst: Einstellungen, fabrik) -> None:
             if einst.produktion:
                 if not einst.admin_email or not einst.admin_passwort or passwort_fehler(einst.admin_passwort):
                     raise Startfehler("Erststart in Produktion: VERTEILER_ADMIN_EMAIL und VERTEILER_ADMIN_PASSWORT "
-                                      "(mindestens 12 Zeichen, nicht das Beispiel-Passwort) setzen.")
+                                      "(mindestens 12 Zeichen) setzen.")
                 db.add(Benutzer(email=einst.admin_email.strip().lower(), name="Administrator", rolle="admin",
                                 passwort_hash=passwort_hashen(einst.admin_passwort), muss_passwort_aendern=True))
             else:
-                hash_ = passwort_hashen(BEISPIEL_PASSWORT)
+                erst = einst.erstes_passwort or _erstpasswort_erzeugen(einst)
+                hash_ = passwort_hashen(erst)
                 for email, name, rolle in DEMO_NUTZER:
                     db.add(Benutzer(email=email, name=name, rolle=rolle, passwort_hash=hash_, muss_passwort_aendern=True))
             db.commit()
-        elif einst.produktion and any(passwort_pruefen(BEISPIEL_PASSWORT, b.passwort_hash) for b in vorhanden):
-            raise Startfehler("In Produktion hat noch ein Benutzer das Beispiel-Passwort. Erst in der Entwicklung ändern "
-                              "oder den Benutzer löschen.")
+        elif einst.produktion:
+            datei = einst.daten_ordner / ERSTPASSWORT_DATEI
+            erst = datei.read_text(encoding="utf-8").strip().splitlines()[-1] if datei.exists() else None
+            if erst and any(passwort_pruefen(erst, b.passwort_hash) for b in vorhanden):
+                raise Startfehler("In Produktion hat noch ein Benutzer das Erst-Passwort aus der Entwicklung. "
+                                  "Erst ändern oder den Benutzer löschen.")
+
+
+def _erstpasswort_erzeugen(einst: Einstellungen) -> str:
+    """Zufälliges Erst-Passwort für die Demo-Nutzer; steht nur in einer Datei im Datenordner (Rechte 600)."""
+    erst = secrets.token_urlsafe(12)
+    einst.daten_ordner.mkdir(parents=True, exist_ok=True)
+    datei = einst.daten_ordner / ERSTPASSWORT_DATEI
+    datei.write_text("Erst-Passwort fuer admin@, konstruktion@ und vertrieb@verteiler.local (muss beim ersten "
+                     "Anmelden geaendert werden). Diese Datei nach dem Aendern loeschen.\n" + erst + "\n", encoding="utf-8")
+    try:
+        os.chmod(datei, 0o600)
+    except OSError:
+        pass
+    logging.getLogger("verteiler").warning("Erst-Passwort der Demo-Nutzer steht in %s", datei)
+    return erst
 
 
 def _beispiel_bauteile_laden(einst: Einstellungen, fabrik) -> None:

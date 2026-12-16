@@ -3,8 +3,8 @@
 Stand 2026-12-16. Server: Python 3.12+, FastAPI, SQLAlchemy 2, Datenbank SQLite (Standard, Datei `daten/verteiler.db`) oder PostgreSQL über `VERTEILER_DATENBANK_URL`. Vorbild für Anmeldung, Sicherheit und Aufbau: ENERPIPE-CRM (`backend/app/core/security.py`, `api/deps.py`). Alle Texte deutsch. Präfix `/api/v1`. Antworten JSON, Fehler `{ "detail": "<deutscher Text>" }`.
 
 ## Betrieb
-- `VERTEILER_UMGEBUNG` = `entwicklung` (Standard) | `produktion`. In `produktion` startet der Server nicht mit Beispiel-Passwort oder ohne `VERTEILER_GEHEIMNIS` (≥ 32 Zeichen).
-- Erststart in `entwicklung`: Admin `admin@verteiler.local`, Passwort `Entwicklung-Nur-Lokal-2026!`, muss beim ersten Anmelden geändert werden; dazu Demo-Nutzer `konstruktion@verteiler.local` und `vertrieb@verteiler.local` (gleiches Passwort).
+- `VERTEILER_UMGEBUNG` = `entwicklung` (Standard) | `produktion`. In `produktion` startet der Server nicht ohne `VERTEILER_GEHEIMNIS` (≥ 32 Zeichen).
+- Erststart in `entwicklung`: Admin `admin@verteiler.local` sowie Demo-Nutzer `konstruktion@verteiler.local` und `vertrieb@verteiler.local`. Das Erst-Passwort wird zufällig erzeugt und nur in `server/daten/ERSTES-PASSWORT.txt` abgelegt (Rechte 600, nicht im Repo); es muss beim ersten Anmelden geändert werden. In `produktion` startet der Server nicht, solange ein Benutzer dieses Erst-Passwort noch hat.
 - Der Server liefert in Produktion auch die gebaute Oberfläche (`verteiler/dist`) unter `/` aus.
 
 ## Anmeldung und Rollen

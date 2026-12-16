@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 from hilfen import (
     ADMIN,
+    ERST_PASSWORT,
     KONSTRUKTION,
     NEUES_PASSWORT,
     VERTRIEB,
@@ -19,7 +20,7 @@ from hilfen import (
 )
 from sqlalchemy import select
 
-from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
+from app.konfig import ERSTPASSWORT_DATEI, Einstellungen, Startfehler
 from app.main import erstelle_app
 from app.modelle import Benutzer
 
@@ -58,7 +59,7 @@ def test_demo_nutzer_mit_rollen(app):
         assert r.json()["rolle"] == rolle
 
 
-@pytest.mark.parametrize("email,passwort", [(ADMIN, "falsch-falsch-falsch"), ("niemand@verteiler.local", BEISPIEL_PASSWORT)])
+@pytest.mark.parametrize("email,passwort", [(ADMIN, "falsch-falsch-falsch"), ("niemand@verteiler.local", ERST_PASSWORT)])
 def test_falsche_anmeldung_ist_401_mit_gleichem_text(app, email, passwort):
     r = anmelden(neuer_client(app), email, passwort)
     assert r.status_code == 401
@@ -87,7 +88,7 @@ def test_vor_passwortwechsel_sind_fachfunktionen_gesperrt(app):
 def test_passwort_aendern(app):
     c = neuer_client(app)
     anmelden(c, ADMIN)
-    r = c.post(f"{API}/auth/passwort", json={"alt": BEISPIEL_PASSWORT, "neu": NEUES_PASSWORT}, headers=csrf(c))
+    r = c.post(f"{API}/auth/passwort", json={"alt": ERST_PASSWORT, "neu": NEUES_PASSWORT}, headers=csrf(c))
     assert r.status_code == 200
     assert r.json()["muss_passwort_aendern"] is False
     assert c.get(f"{API}/projekte").status_code == 200
@@ -97,8 +98,7 @@ def test_passwort_aendern(app):
 
 @pytest.mark.parametrize("alt,neu,teiltext", [
     ("falsch-falsch-falsch", "Ganz-Neues-2026!", "bisherige"),
-    (BEISPIEL_PASSWORT, "Elf-Zeich-1", "12"),
-    (BEISPIEL_PASSWORT, BEISPIEL_PASSWORT, "Beispiel"),
+    (ERST_PASSWORT, "Elf-Zeich-1", "12"),
 ])
 def test_passwort_aendern_abgelehnt(app, alt, neu, teiltext):
     c = neuer_client(app)
@@ -112,7 +112,7 @@ def test_passwort_aendern_abgelehnt(app, alt, neu, teiltext):
 def test_passwort_mit_genau_12_zeichen_erlaubt(app):
     c = neuer_client(app)
     anmelden(c, ADMIN)
-    r = c.post(f"{API}/auth/passwort", json={"alt": BEISPIEL_PASSWORT, "neu": "Zwoelf-Zeich"}, headers=csrf(c))
+    r = c.post(f"{API}/auth/passwort", json={"alt": ERST_PASSWORT, "neu": "Zwoelf-Zeich"}, headers=csrf(c))
     assert r.status_code == 200
 
 
@@ -149,7 +149,7 @@ def test_aendernde_anfrage_ohne_passenden_csrf_ist_403(app, kopf):
     c = neuer_client(app)
     anmelden(c, ADMIN)
     headers = {} if kopf is None else {"X-CSRF-Token": kopf}
-    r = c.post(f"{API}/auth/passwort", json={"alt": BEISPIEL_PASSWORT, "neu": NEUES_PASSWORT}, headers=headers)
+    r = c.post(f"{API}/auth/passwort", json={"alt": ERST_PASSWORT, "neu": NEUES_PASSWORT}, headers=headers)
     assert r.status_code == 403
     assert "CSRF" in r.json()["detail"]
     assert c.get(f"{API}/auth/ich").json()["muss_passwort_aendern"] is True
@@ -231,11 +231,15 @@ def test_produktion_ohne_geheimnis_startet_nicht(tmp_path):
         erstelle_app(e)
 
 
-def test_produktion_mit_beispiel_passwort_startet_nicht(tmp_path):
-    e = Einstellungen(umgebung="produktion", daten_ordner=tmp_path, geheimnis="x" * 32,
-                      admin_email="chef@firma.example", admin_passwort=BEISPIEL_PASSWORT)
-    with pytest.raises(Startfehler, match="Beispiel"):
-        erstelle_app(e)
+def test_entwicklung_erzeugt_zufaelliges_erstpasswort_in_datei(tmp_path):
+    a = erstelle_app(Einstellungen(daten_ordner=tmp_path))
+    erst = (tmp_path / ERSTPASSWORT_DATEI).read_text(encoding="utf-8").strip().splitlines()[-1]
+    assert len(erst) >= 12
+    assert anmelden(neuer_client(a), ADMIN, erst).status_code == 200
+    a.state.engine.dispose()
+    b = erstelle_app(Einstellungen(daten_ordner=tmp_path / "zwei"))
+    assert (tmp_path / "zwei" / ERSTPASSWORT_DATEI).read_text(encoding="utf-8").strip().splitlines()[-1] != erst
+    b.state.engine.dispose()
 
 
 def test_produktion_ohne_erst_admin_startet_nicht(tmp_path):
@@ -245,9 +249,9 @@ def test_produktion_ohne_erst_admin_startet_nicht(tmp_path):
 
 
 def test_produktion_verweigert_datenbank_mit_beispiel_passwort(tmp_path):
-    erstelle_app(Einstellungen(daten_ordner=tmp_path))  # Entwicklung legt Demo-Nutzer mit Beispiel-Passwort an
+    erstelle_app(Einstellungen(daten_ordner=tmp_path)).state.engine.dispose()  # Demo-Nutzer mit Erst-Passwort
     e = Einstellungen(umgebung="produktion", daten_ordner=tmp_path, geheimnis="x" * 32)
-    with pytest.raises(Startfehler, match="Beispiel"):
+    with pytest.raises(Startfehler, match="Erst-Passwort"):
         erstelle_app(e)
 
 

@@ -12,8 +12,6 @@ from datetime import datetime
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
-from app.konfig import BEISPIEL_PASSWORT
-
 PASSWORT_MIN_ZEICHEN = 12
 PASSWORT_MAX_ZEICHEN = 256
 
@@ -39,8 +37,6 @@ def passwort_fehler(passwort: str) -> str | None:
         return f"Das Passwort muss mindestens {PASSWORT_MIN_ZEICHEN} Zeichen lang sein."
     if len(passwort) > PASSWORT_MAX_ZEICHEN:
         return f"Das Passwort darf höchstens {PASSWORT_MAX_ZEICHEN} Zeichen lang sein."
-    if passwort == BEISPIEL_PASSWORT:
-        return "Das Beispiel-Passwort ist nicht erlaubt."
     return None
 
 

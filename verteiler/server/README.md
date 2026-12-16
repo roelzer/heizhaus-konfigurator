@@ -9,7 +9,8 @@ Antworten JSON, Fehler immer `{"detail": "<deutscher Text>"}`.
 - legt beim ersten Mal `.venv` an, installiert `requirements.txt` und (optional) `requirements-cad.txt`,
   startet auf **http://127.0.0.1:8090**. Ohne CAD-Pakete: `VERTEILER_OHNE_CAD=1`.
 - Erste Anmeldung (Entwicklung): `admin@verteiler.local`, `konstruktion@verteiler.local`, `vertrieb@verteiler.local`,
-  Passwort `Entwicklung-Nur-Lokal-2026!` – muss beim ersten Anmelden geändert werden.
+  Erst-Passwort: wird beim ersten Start zufällig erzeugt und steht in `daten/ERSTES-PASSWORT.txt` (nur auf diesem Rechner,
+  nicht im Repo). Es muss beim ersten Anmelden geändert werden; danach die Datei löschen.
 - Liegt eine gebaute Oberfläche in `verteiler/dist` (`npm run build`), liefert der Server sie unter `/` aus.
 
 ## Tests
@@ -43,14 +44,14 @@ mit derselben Aufrufform vertreten (Linux und Windows).
   `VERTEILER_GEHEIMNIS`). Abmelden, Deaktivieren, Löschen und Passwort-Zurücksetzen beenden Sitzungen sofort.
 - Alle drei Entwicklungs-Nutzer müssen das Erstpasswort ändern. Bis dahin sind alle Fachfunktionen gesperrt (403);
   erlaubt bleiben `/auth/ich`, `/auth/abmelden`, `/auth/passwort`.
-- Passwort ändern: das neue Passwort darf nicht das Beispiel-Passwort und nicht gleich dem alten sein; andere
+- Passwort ändern: das neue Passwort darf nicht gleich dem alten sein; andere
   Sitzungen desselben Nutzers werden beendet. Ein falsches altes Passwort zählt für die Anmeldebremse mit.
 - Anmeldebremse: 5 Fehlversuche je E-Mail (Groß-/Kleinschreibung egal, auch unbekannte E-Mails) in 15 Minuten →
   429, auch mit richtigem Passwort. Erfolgreiche Anmeldung setzt den Zähler zurück. Im Speicher des Prozesses
   (bei mehreren Prozessen gilt die Grenze je Prozess).
 - CSRF: Kopfzeile `X-CSRF-Token` muss gleich dem Cookie `vk_csrf` **und** dem Wert der Sitzung sein.
   Reihenfolge der Prüfungen: 401 (nicht angemeldet) → 403 CSRF → 403 Passwortwechsel → 403 Rolle.
-- Produktion startet nicht, wenn `VERTEILER_GEHEIMNIS` fehlt/zu kurz ist, wenn noch ein Nutzer das Beispiel-Passwort
+- Produktion startet nicht, wenn `VERTEILER_GEHEIMNIS` fehlt/zu kurz ist, wenn noch ein Nutzer das Erst-Passwort aus der Entwicklung
   hat, oder beim Erststart ohne `VERTEILER_ADMIN_EMAIL`/`VERTEILER_ADMIN_PASSWORT`. Demo-Nutzer gibt es nur in der
   Entwicklung. API-Doku (`/docs`) nur in der Entwicklung.
 - Admin kann sich nicht selbst löschen, deaktivieren oder die Admin-Rolle entziehen (400).

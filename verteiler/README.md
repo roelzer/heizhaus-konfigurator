@@ -17,7 +17,7 @@ Voraussetzung zusätzlich: Python 3.12. Einzelheiten in `server/README.md`.
 cd verteiler/server
 ./start.sh          (Windows: start.bat)
 ```
-Der Server läuft auf `http://127.0.0.1:8090`. Im Entwicklungsbetrieb leitet `npm run dev` alle Anfragen an `/api` dorthin weiter; die App zeigt dann die Anmeldung. Erstanmeldung siehe `server/README.md` (Passwort muss beim ersten Anmelden geändert werden).
+Der Server läuft auf `http://127.0.0.1:8090`. Im Entwicklungsbetrieb leitet `npm run dev` alle Anfragen an `/api` dorthin weiter; die App zeigt dann die Anmeldung. Das Erst-Passwort für `admin@verteiler.local` steht nach dem ersten Start in `server/daten/ERSTES-PASSWORT.txt` und muss beim ersten Anmelden geändert werden.
 
 Für den Betrieb im Firmennetz: `npm run build` erzeugt `verteiler/dist`; der Server liefert diese Oberfläche im Produktionsbetrieb selbst aus (eine Adresse für alles).
 

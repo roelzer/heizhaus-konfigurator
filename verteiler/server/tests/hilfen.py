@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.konfig import BEISPIEL_PASSWORT, Einstellungen
+from app.konfig import Einstellungen
 from app.main import erstelle_app
 
 NEUES_PASSWORT = "Neues-Passwort-2026!"
+#: Testwert für das Erst-Passwort der Demo-Nutzer (im Betrieb zufällig)
+ERST_PASSWORT = "Test-Erstpasswort-0000"
 ADMIN = "admin@verteiler.local"
 KONSTRUKTION = "konstruktion@verteiler.local"
 VERTRIEB = "vertrieb@verteiler.local"
@@ -37,7 +39,8 @@ def uhr() -> Uhr:
 
 @pytest.fixture
 def einstellungen(tmp_path: Path) -> Einstellungen:
-    return Einstellungen(daten_ordner=tmp_path / "daten", oberflaeche_ordner=tmp_path / "keine-oberflaeche")
+    return Einstellungen(daten_ordner=tmp_path / "daten", oberflaeche_ordner=tmp_path / "keine-oberflaeche",
+                         erstes_passwort=ERST_PASSWORT)
 
 
 @pytest.fixture
@@ -51,7 +54,7 @@ def neuer_client(app) -> TestClient:
     return TestClient(app)
 
 
-def anmelden(client: TestClient, email: str, passwort: str = BEISPIEL_PASSWORT):
+def anmelden(client: TestClient, email: str, passwort: str = ERST_PASSWORT):
     return client.post("/api/v1/auth/anmelden", json={"email": email, "passwort": passwort})
 
 
@@ -67,7 +70,7 @@ def angemeldet(app, email: str) -> TestClient:
         r = anmelden(c, email, NEUES_PASSWORT)
     assert r.status_code == 200, r.text
     if r.json()["muss_passwort_aendern"]:
-        r = c.post("/api/v1/auth/passwort", json={"alt": BEISPIEL_PASSWORT, "neu": NEUES_PASSWORT}, headers=csrf(c))
+        r = c.post("/api/v1/auth/passwort", json={"alt": ERST_PASSWORT, "neu": NEUES_PASSWORT}, headers=csrf(c))
         assert r.status_code == 200, r.text
     return c
 
