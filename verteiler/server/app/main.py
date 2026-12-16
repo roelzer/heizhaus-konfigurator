@@ -12,7 +12,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
 from app.modelle import Basis, Benutzer
-from app.routen import auth, projekte
+from app.groessen import GroessenGrenze
+from app.routen import auth, benutzer, plaene, projekte
 from app.sicherheit import Anmeldebremse, passwort_fehler, passwort_hashen, passwort_pruefen
 
 API = "/api/v1"
@@ -83,7 +84,10 @@ def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> 
     app.state.bremse = Anmeldebremse(uhr)
     app.add_exception_handler(RequestValidationError, _ungueltig)
     app.include_router(auth.router, prefix=API)
+    app.include_router(benutzer.router, prefix=API)
     app.include_router(projekte.router, prefix=API)
+    app.include_router(plaene.router, prefix=API)
+    app.add_middleware(GroessenGrenze, einstellungen=einst)
     return app
 
 

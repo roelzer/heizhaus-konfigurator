@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app import ablage
 from app.deps import ALLE, NUR_ADMIN, PFLEGE, Angemeldet, get_db
 from app.hilfen import LISTE_MAX, Kurztext, Langtext, Titel, like_muster, name_von, nicht_gefunden, zeit_text
 from app.modelle import Projekt, Stand
@@ -93,11 +94,13 @@ def aendern(projekt_id: int, ein: ProjektAendern, request: Request, a: Angemelde
 
 
 @router.delete("/{projekt_id}", status_code=204)
-def loeschen(projekt_id: int, _: Angemeldet = Depends(NUR_ADMIN),
+def loeschen(projekt_id: int, request: Request, _: Angemeldet = Depends(NUR_ADMIN),
              db: Session = Depends(get_db)) -> Response:
     p = projekt_laden(db, projekt_id)
     db.delete(p)
     db.commit()
+    # DSGVO: mit dem Projekt verschwinden auch seine hochgeladenen Pläne
+    ablage.projekt_ordner_loeschen(request.app.state.einstellungen, projekt_id)
     return Response(status_code=204)
 
 
