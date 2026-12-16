@@ -17,7 +17,8 @@ import { Ansicht3D } from './Ansicht3D';
 import { Bauteilbaum } from './Bauteilbaum';
 import { dateiname, speichereDatei } from './download';
 import { Eigenschaften } from './Eigenschaften';
-import { Exporte } from './Exporte';
+import { Exporte, SchriftfeldDialog } from './Exporte';
+import { Zeichnung2D } from './Zeichnung2D';
 import { Kopfzeile } from './Projektliste';
 import { Kundenplan } from './Kundenplan';
 import { Pruefliste } from './Pruefliste';
@@ -32,6 +33,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const [tab, setTab] = useState<string | null>('3d');
   const [speicher, setSpeicher] = useState<Speicherzustand>('gespeichert');
   const [staendeOffen, setStaendeOffen] = useState(false);
+  const [schriftfeldOffen, setSchriftfeldOffen] = useState(false);
   const ansicht = useRef<VerteilerAnsicht | null>(null);
   const nurLesen = !darfBearbeiten(sitzung.benutzer);
 
@@ -126,7 +128,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
             <Menu.Dropdown>
               <Menu.Label>Stückliste</Menu.Label>
               <Menu.Item onClick={() => speichereDatei(stuecklisteCsv(st, { projekt: projekt.name, verteiler: v.name }), dateiname(`${projekt.name} Stückliste`, 'csv'), 'text/csv;charset=utf-8')}>Stückliste als CSV (Excel)</Menu.Item>
-              <Exporte projekt={projekt} v={v} aufbau={aufbau} st={st} ansicht={ansicht} />
+              <Exporte projekt={projekt} v={v} aufbau={aufbau} st={st} ansicht={ansicht} benutzer={sitzung.benutzer} schriftfeld={() => setSchriftfeldOffen(true)} />
               <Menu.Divider />
               <Menu.Item onClick={() => speichereDatei(JSON.stringify(v, null, 2), dateiname(projekt.name, 'verteiler.json'), 'application/json')}>Verteiler als Datei (JSON)</Menu.Item>
             </Menu.Dropdown>
@@ -142,12 +144,16 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
         <Tabs value={tab} onChange={setTab} keepMounted style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <Tabs.List mb="sm">
             <Tabs.Tab value="3d">3D-Ansicht</Tabs.Tab>
+            <Tabs.Tab value="2d">2D-Ansichten</Tabs.Tab>
             <Tabs.Tab value="plan">Kundenplan</Tabs.Tab>
             <Tabs.Tab value="stueckliste">Stückliste</Tabs.Tab>
             <Tabs.Tab value="pruefung" rightSection={fehlerZahl + warnZahl > 0 ? <Badge size="sm" color={fehlerZahl ? 'red' : 'orange'}>{fehlerZahl + warnZahl}</Badge> : undefined}>Prüfung</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="3d" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
             <Ansicht3D aufbau={aufbau} auswahl={auswahl} waehle={setAuswahl} bereit={(a) => { ansicht.current = a; }} />
+          </Tabs.Panel>
+          <Tabs.Panel value="2d" style={{ flex: 1, minHeight: 0, background: '#fff', borderRadius: 16, overflow: 'hidden' }}>
+            {tab === '2d' && <Zeichnung2D v={v} aufbau={aufbau} />}
           </Tabs.Panel>
           <Tabs.Panel value="plan" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
             {tab === 'plan' && <Kundenplan sitzung={sitzung} projektId={projekt.id} v={v} aufbau={aufbau} nurLesen={nurLesen} setze={setze} waehle={setAuswahl} />}
@@ -165,6 +171,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
         <Eigenschaften v={v} aufbau={aufbau} auswahl={auswahl} setze={setze} waehle={setAuswahl} nurLesen={nurLesen} />
       </AppShell.Aside>
 
+      {schriftfeldOffen && <SchriftfeldDialog offen schliessen={() => setSchriftfeldOffen(false)} />}
       <Versionen offen={staendeOffen} schliessen={() => setStaendeOffen(false)} sitzung={sitzung} projekt={projekt} nurLesen={nurLesen} laden={(neu) => setze(() => neu)} />
     </AppShell>
   );

@@ -215,3 +215,29 @@ describe('Verlauf', () => {
     expect(h.nachher).toEqual([]);
   });
 });
+
+import { ansicht2d } from '../src/kern/ansichten2d';
+describe('2D-Ansichten', () => {
+  it('Vorderansicht: Gesamtlänge und Kette summieren sich', () => {
+    const v = vorlage('heizhaus-400');
+    const a = berechneAufbau(v);
+    const vo = ansicht2d(v, a, 'vorne');
+    const gesamt = vo.masse.find((m) => m.versatz === -350)!;
+    expect(Number(gesamt.text)).toBe(Math.round(a.sammlerLaenge_mm));
+    const kette = vo.masse.filter((m) => m.versatz === -200).reduce((s, m) => s + (m.bis[0] - m.von[0]), 0);
+    expect(kette).toBeCloseTo(a.sammlerLaenge_mm, 6);
+    expect(vo.texte).toHaveLength(v.abgaenge.length);
+  });
+  it('Seitenansicht zeigt Sammler als Kreis bzw. Quadrat und den Achsabstand', () => {
+    const v = { ...vorlage('heizhaus-400'), sammler: { ...vorlage('heizhaus-400').sammler, profil: 'rund' as const } };
+    const se = ansicht2d(v, berechneAufbau(v), 'seite');
+    expect(se.elemente.filter((e) => e.typ === 'kreis' && e.bauteil.startsWith('sammler'))).toHaveLength(2);
+    expect(se.masse.some((m) => m.text === String(v.sammler.achsabstand_mm))).toBe(true);
+  });
+  it('Draufsicht: Tiefe ≥ Achsabstand', () => {
+    const v = vorlage('heizhaus-400');
+    const ob = ansicht2d(v, berechneAufbau(v), 'oben');
+    const tiefe = ob.masse.find((m) => m.versatz === 350)!;
+    expect(Number(tiefe.text)).toBeGreaterThanOrEqual(v.sammler.achsabstand_mm);
+  });
+});

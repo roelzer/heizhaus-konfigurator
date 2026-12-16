@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import * as WebIFC from 'web-ifc';
+import { berechneAufbau } from '../src/kern/aufbau';
+import { alleAnsichten } from '../src/kern/ansichten2d';
+import { VORLAGEN } from '../src/kern/vorlagen';
+import { dxfText, erzeugeDxf } from '../src/export/dxf-export';
+import { erzeugeIfc, ifcGuid, ifcText } from '../src/export/ifc-export';
+import { liesDxf } from '../src/plan/dxf';
+import { erzeugeStep, flaechen, stepText } from '../src/export/step-export';
+import { pdfText, waehleMassstab } from '../src/export/pdf-export';
+import occtFabrik from 'occt-import-js';
+
+const v = VORLAGEN.find((x) => x.id === 'heizhaus-400')!.erzeuge();
+const a = berechneAufbau(v);
+
+describe('DXF-Export', () => {
+  it('lässt sich mit dem eigenen Leser wieder einlesen, Einheit mm, alle Ebenen', () => {
+    const t = erzeugeDxf(alleAnsichten(v, a), { projekt: 'Test', verteiler: v.name, kunde: 'Müller', datum: '16.12.2026', bearbeiter: 'SR' });
+    const d = liesDxf(t);
+    expect(d.einheit_m).toBe(0.001);
+    expect(d.ebenen).toEqual(expect.arrayContaining(['VORLAUF', 'RUECKLAUF', 'MASSE', 'PUMPEN', 'GESTELL', 'RAHMEN']));
+    expect(d.linien.length).toBeGreaterThan(100);
+    expect(t).toContain('Kunde: Mueller');
+  });
+  it('Texte nur ASCII', () => {
+    expect(dxfText('Rücklauf – Ø 80\n')).toBe('Ruecklauf - %%c 80');
+  });
+});
+
+describe('IFC-Export', () => {
+  it('Texte und GUIDs', () => {
+    expect(ifcText("O'Brien Ä")).toBe("'O''Brien \\X2\\00C4\\X0\\'");
+    const g = ifcGuid(1, 5);
+    expect(g).toMatch(/^[0-3][0-9A-Za-z_$]{21}$/);
+    expect(ifcGuid(2, 5)).not.toBe(g);
+  });
+  it('web-ifc liest die Datei und erzeugt für jedes Element Geometrie', async () => {
+    const text = erzeugeIfc(v, a, 'Testprojekt', new Date('2026-12-16T12:00:00Z'));
+    expect(text.startsWith('ISO-10303-21;')).toBe(true);
+    const api = new WebIFC.IfcAPI();
+    await api.Init();
+    const id = api.OpenModel(new TextEncoder().encode(text));
+    let netze = 0;
+    let punkte = 0;
+    api.StreamAllMeshes(id, (m) => {
+      netze++;
+      for (let i = 0; i < m.geometries.size(); i++) {
+        const g = api.GetGeometry(id, m.geometries.get(i).geometryExpressID);
+        punkte += g.GetVertexDataSize();
+        g.delete();
+      }
+    });
+    const pumpen = api.GetLineIDsWithType(id, WebIFC.IFCPUMP).size();
+    api.CloseModel(id);
+    const erwartet = a.koerper.filter((k) => k.rolle !== 'daemmung').length;
+    expect(netze).toBe(erwartet);
+    expect(punkte).toBeGreaterThan(0);
+    expect(pumpen).toBeGreaterThan(0);
+  }, 30000);
+});
+
+describe('STEP-Export', () => {
+  it('Texte nur ASCII, Hochkomma verdoppelt', () => {
+    expect(stepText("Müller's Ø80")).toBe("Mueller''s DN80");
+  });
+  it('Quader hat 6 Flächen, Zylinder 26', () => {
+    expect(flaechen({ art: 'quader', bauteil: 'x', rolle: 'gestell', mitte: [0, 0, 0], groesse: [1, 2, 3] })).toHaveLength(6);
+    expect(flaechen({ art: 'zylinder', bauteil: 'x', rolle: 'vorlauf', mitte: [0, 0, 0], achse: 'y', durchmesser_mm: 50, laenge_mm: 100 })).toHaveLength(26);
+  });
+  it('OpenCascade liest die Datei: ein Körper je Bauteil, Maße stimmen (Z oben)', async () => {
+    const occt = await (occtFabrik as () => Promise<{ ReadStepFile: (d: Uint8Array, p: null) => { success: boolean; meshes: { attributes: { position: { array: number[] } } }[] } }>)();
+    const r = occt.ReadStepFile(new TextEncoder().encode(erzeugeStep(v, a, 'Test')), null);
+    expect(r.success).toBe(true);
+    expect(r.meshes.length).toBe(a.koerper.filter((k) => k.rolle !== 'daemmung').length);
+    let zMax = -Infinity, xMax = -Infinity;
+    for (const m of r.meshes) { const p = m.attributes.position.array; for (let i = 0; i < p.length; i += 3) { xMax = Math.max(xMax, p[i]); zMax = Math.max(zMax, p[i + 2]); } }
+    expect(xMax).toBeCloseTo(a.max[0], 0);
+    expect(zMax).toBeCloseTo(a.max[1], 0);
+  }, 60000);
+});
+
+describe('PDF-Export', () => {
+  it('Sonderzeichen werden ersetzt, Umlaute bleiben', () => {
+    expect(pdfText('Rücklauf – Ø 80 ≥ 1')).toBe('Rücklauf - DN 80 >= 1');
+  });
+  it('Maßstab: kleinster Normmaßstab, der passt', () => {
+    const an = alleAnsichten(v, a);
+    const n = waehleMassstab([an[0], an[1]], 220, 110);
+    const breite = (an[0].max[0] - an[0].min[0] + an[1].max[0] - an[1].min[0]) / n + 15;
+    expect(breite).toBeLessThanOrEqual(220);
+    expect([1, 2, 5, 10, 15, 20, 25, 50, 100]).toContain(n);
+    expect(waehleMassstab([an[0]], 1e6, 1e6)).toBe(1);
+  });
+});
