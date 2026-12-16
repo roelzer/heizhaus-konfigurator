@@ -13,7 +13,8 @@ const ms = (x: number) => `${x.toFixed(2).replace('.', ',')} m/s`;
 export function pruefe(v: Verteiler, auf: Aufbau): Hinweis[] {
   const h: Hinweis[] = [];
   const daemm = v.daemmung.aktiv ? v.daemmung.dicke_mm : 0;
-  const oben = auf.max[1] + daemm;
+  // Dämmung ist als eigener Körper schon in auf.max enthalten
+  const oben = auf.max[1];
   const frei = v.raum.hoehe_mm - oben;
   if (frei < 0) h.push({ stufe: 'fehler', bauteil: null, text: `Verteiler ist ${mm(-frei)} höher als der Raum (${mm(oben)} bei ${mm(v.raum.hoehe_mm)} Raumhöhe).` });
   else if (frei < MIN_DECKENFREIHEIT_mm) h.push({ stufe: 'warnung', bauteil: null, text: `Nur ${mm(frei)} bis zur Decke – empfohlen sind mindestens ${mm(MIN_DECKENFREIHEIT_mm)} zum Montieren und Entlüften.` });

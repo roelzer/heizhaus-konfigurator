@@ -16,8 +16,8 @@ export function kalibrierFaktor(a: Punkt, b: Punkt, soll_m: number): number {
 /** Deutsche Zahleneingabe: „3,5“, „1.250,5“, „1.000“ (= tausend). Mehrdeutiges wie „1,250“ bei Metern gilt als 1,25. */
 export function liesZahl(text: string): number {
   const t = text.trim().replace(/\s/g, '');
-  if (!/^-?[\d.,]+$/.test(t)) return NaN;
   if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
-  if (t.includes(',')) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
-  return parseFloat(t);
+  if (/^-?\d+(,\d+)?$/.test(t)) return parseFloat(t.replace(',', '.'));
+  if (/^-?\d+\.\d{1,2}$/.test(t)) return parseFloat(t); // „3.5“ (Punkt als Komma, eindeutig, da keine 3 Stellen)
+  return NaN; // z. B. „1.2.3“ oder „1.25,5“
 }

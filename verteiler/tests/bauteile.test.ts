@@ -65,3 +65,13 @@ describe('Bibliothek und Stückliste', () => {
     setzeKatalog([]);
   });
 });
+
+describe('Import über vorhandene Bauteile', () => {
+  it('leere oder fehlende Spalten löschen keine Preise und Hersteller', async () => {
+    const { uebernimmZeile } = await import('../src/kern/bauteile');
+    const alt: Bauteil = { id: 1, schluessel: 'k', kategorie: 'armatur', hersteller: 'H', bezeichnung: 'Alt', artikelnr: 'A1', dn: 80, masse: {}, gewicht_kg: 3, preis_eur: 99, modell_datei: false, aktiv: false };
+    const r = liesBauteilCsv('schluessel;bezeichnung;artikelnr;preis_eur\nk;Neu;A2;\n');
+    const neu = uebernimmZeile(alt, r.zeilen[0], r.gesetzt[0]);
+    expect(neu).toMatchObject({ bezeichnung: 'Neu', artikelnr: 'A2', preis_eur: 99, hersteller: 'H', gewicht_kg: 3, dn: 80, aktiv: false, kategorie: 'armatur' });
+  });
+});

@@ -1,7 +1,7 @@
 /**
  * Bauteilbibliothek und eigene Vorlagen: gleiche Schnittstelle für Einzelplatz (Browser-Speicher) und Server.
  */
-import { KATEGORIEN, liesBauteilCsv, dekodiere, zuKatalog, type Bauteil, type BauteilDaten } from '../kern/bauteile';
+import { KATEGORIEN, liesBauteilCsv, dekodiere, uebernimmZeile, zuKatalog, type Bauteil, type BauteilDaten } from '../kern/bauteile';
 import { setzeKatalog } from '../kern/katalog';
 import type { Verteiler } from '../kern/modell';
 import { liesVerteiler } from '../kern/speicher';
@@ -85,10 +85,10 @@ export const lokaleBibliothek: Bibliothek = {
     const r = liesBauteilCsv(await csvText(datei));
     const l = liesLokal();
     let neu = 0, geaendert = 0;
-    for (const z of r.zeilen) {
+    r.zeilen.forEach((z, k) => {
       const i = l.findIndex((x) => x.schluessel === z.schluessel);
-      if (i >= 0) { l[i] = bereinige({ ...l[i], ...z }, l[i].id); geaendert++; } else { l.push(bereinige(z, crypto.randomUUID())); neu++; }
-    }
+      if (i >= 0) { l[i] = bereinige(uebernimmZeile(l[i], z, r.gesetzt[k]), l[i].id); geaendert++; } else { l.push(bereinige(z, crypto.randomUUID())); neu++; }
+    });
     schreibeLokal(l);
     return { neu, geaendert, fehler: r.fehler };
   },

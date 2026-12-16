@@ -185,6 +185,7 @@ export function erzeugeDatenblattPdf(v: Verteiler, a: Aufbau, st: Stueckliste, b
   sp.forEach(([t, x]) => d.text(t, x, y)); d.setFont('helvetica', 'normal'); y += 4.5;
   const ART: Record<string, string> = { erzeuger: 'Erzeuger', verbraucher: 'Verbraucher', puffer: 'Puffer', reserve: 'Reserve' };
   v.abgaenge.forEach((ab, i) => {
+    if (y > 282) { d.addPage('a4', 'portrait'); y = 20; d.setFont('helvetica', 'bold'); sp.forEach(([t, x]) => d.text(t, x, y)); d.setFont('helvetica', 'normal'); y += 4.5; }
     const p = ab.pumpe;
     const w = [ab.name, ART[ab.art], `${zahl(ab.leistung_kW)} kW`, String(a.abgaenge[i].dn), zahl(abgangVolumenstrom(ab), 2), p ? `${p.doppelpumpe ? '2× ' : ''}${p.hersteller} ${p.modell}${p.mischer !== 'keiner' ? `, ${p.mischer}-Mischer` : ''}` : '-'];
     w.forEach((t, k2) => d.text((d.splitTextToSize(pdfText(t), (sp[k2 + 1]?.[1] ?? 196) - sp[k2][1] - 2) as string[])[0], sp[k2][1], y));

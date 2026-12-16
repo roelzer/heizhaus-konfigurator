@@ -65,9 +65,9 @@ export function erzeugeIfc(v: Verteiler, a: Aufbau, projekt: string, zeitpunkt =
   const proj = neu(`IFCPROJECT('${guid()}',${hist},${ifcText(projekt)},$,$,$,$,(${kontext}),${einheiten})`);
   const lp = (rel: string | null) => neu(`IFCLOCALPLACEMENT(${rel ?? '$'},${welt})`);
   const pSite = lp(null);
-  const site = neu(`IFCSITE('${guid()}',${hist},'Grundstück',$,$,${pSite},$,$,.ELEMENT.,$,$,$,$,$)`);
+  const site = neu(`IFCSITE('${guid()}',${hist},'${ifcText('Grundstück')}',$,$,${pSite},$,$,.ELEMENT.,$,$,$,$,$)`);
   const pBau = lp(pSite);
-  const bau = neu(`IFCBUILDING('${guid()}',${hist},'Gebäude',$,$,${pBau},$,$,.ELEMENT.,$,$,$)`);
+  const bau = neu(`IFCBUILDING('${guid()}',${hist},'${ifcText('Gebäude')}',$,$,${pBau},$,$,.ELEMENT.,$,$,$)`);
   const pGes = lp(pBau);
   const ges = neu(`IFCBUILDINGSTOREY('${guid()}',${hist},'Heizraum',$,$,${pGes},$,$,.ELEMENT.,0.)`);
   neu(`IFCRELAGGREGATES('${guid()}',${hist},$,$,${proj},(${site}))`);

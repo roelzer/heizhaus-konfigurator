@@ -189,8 +189,7 @@ function ladeLasObjekt(daten: ArrayBuffer): GeladenerPlan {
   const w = liesLas(daten);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(w.punkte, 3));
-  // in den Ursprung verschieben (Landeskoordinaten sind sehr groß)
-  geo.translate(-w.min[0], -w.min[1], -w.min[2]);
+  // Punkte liegen schon relativ zum Minimum (siehe liesLas)
   const pkt = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x4f5d6b, size: 0.01 }));
   const g = gruppe('Plan');
   g.add(pkt);

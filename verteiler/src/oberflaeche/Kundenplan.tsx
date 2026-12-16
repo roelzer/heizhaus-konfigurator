@@ -66,6 +66,9 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   }, []);
   useEffect(() => { ansicht.current?.zeige(aufbau, null); }, [aufbau]);
 
+  const letzte = useRef<Record<string, { kal: Kalibrierung; plz: Platzierung }>>({});
+  const ausstehend = useRef<{ id: string; kal: Kalibrierung; plz: Platzierung } | null>(null);
+
   // Planliste
   const neuLaden = useCallback(async () => {
     try {
@@ -96,8 +99,10 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
         a.planGruppe.add(g.objekt);
         setGeladen(g);
         setSichtbar(Object.fromEntries(g.ebenen.map((e) => [e.name, true])));
-        setKal(eintrag.kalibrierung ?? STANDARD_KALIBRIERUNG);
-        setPlz(eintrag.platzierung ?? STANDARD_PLATZIERUNG);
+        // zuletzt bearbeiteter Stand hat Vorrang vor der (evtl. älteren) Planliste
+        const zuletzt = letzte.current[eintrag.id];
+        setKal(zuletzt?.kal ?? eintrag.kalibrierung ?? STANDARD_KALIBRIERUNG);
+        setPlz(zuletzt?.plz ?? eintrag.platzierung ?? STANDARD_PLATZIERUNG);
         bereit.current = true;
         setTimeout(() => a.alles(), 50);
       } catch (e) {
@@ -136,12 +141,21 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     if (punkte.length === 2) a.hilfsGruppe.add(linie(punkte[0], punkte[1], 0xf2b134));
   }, [plz.durchbrueche, punkte]);
 
-  // Kalibrierung/Platzierung speichern (verzögert)
+  // Kalibrierung/Platzierung speichern (verzögert); beim Planwechsel oder Verlassen sofort nachholen
+  const speichereJetzt = useCallback((id: string, k: Kalibrierung, p: Platzierung) => {
+    ablage.aendere(projektId, id, { kalibrierung: k, platzierung: p }).catch((e) => notifications.show({ color: 'red', message: (e as Error).message }));
+  }, [ablage, projektId]);
   useEffect(() => {
     if (!bereit.current || !aktivId || nurLesen) return;
-    const t = setTimeout(() => { ablage.aendere(projektId, aktivId, { kalibrierung: kal, platzierung: plz }).catch((e) => notifications.show({ color: 'red', message: (e as Error).message })); }, 800);
+    letzte.current[aktivId] = { kal, plz };
+    ausstehend.current = { id: aktivId, kal, plz };
+    const t = setTimeout(() => { ausstehend.current = null; speichereJetzt(aktivId, kal, plz); }, 800);
     return () => clearTimeout(t);
-  }, [kal, plz, aktivId, ablage, projektId, nurLesen]);
+  }, [kal, plz, aktivId, speichereJetzt, nurLesen]);
+  useEffect(() => () => {
+    const o = ausstehend.current;
+    if (o) { ausstehend.current = null; speichereJetzt(o.id, o.kal, o.plz); }
+  }, [aktivId, speichereJetzt]);
 
   // Klicks im Plan
   const modusRef = useRef(modus);
@@ -175,6 +189,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     if (!kalFrage) return;
     try {
       const soll = liesZahl(kalText);
+      if (!Number.isFinite(soll)) throw new Error('Bitte eine Zahl in Metern eingeben, z. B. 6,058.');
+      if (soll > 500 && !window.confirm(`${m2(soll)} m – ist das wirklich in Metern gemeint? (Bei Millimetern bitte durch 1.000 teilen.)`)) return;
       // Punkte liegen in Szenenmetern beim aktuellen Maßstab → Faktor relativ dazu
       const f = kalibrierFaktor([kalFrage.a.x, kalFrage.a.z], [kalFrage.b.x, kalFrage.b.z], soll);
       setKal((k) => ({ ...k, massstab: k.massstab * f, versatz_x: k.versatz_x * f, versatz_z: k.versatz_z * f }));

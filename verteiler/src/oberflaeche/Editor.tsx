@@ -70,35 +70,62 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
     setVerlauf((h) => (h ? schritt(h, f(h.jetzt)) : h));
   }, [nurLesen]);
 
-  // Automatisch speichern (1,2 s nach der letzten Änderung)
+  // Automatisch speichern (1,2 s nach der letzten Änderung), immer nur ein Speichervorgang zur Zeit.
+  // Die Versionsnummer aus der Antwort wird sofort übernommen, sonst meldet der Server fälschlich „gleichzeitig geändert“.
   const projektRef = useRef(projekt);
   projektRef.current = projekt;
+  const vRef = useRef(v);
+  vRef.current = v;
+  const laeuft = useRef(false);
+  const nochmal = useRef(false);
+  const speichernJetzt = useCallback(async (erzwingen = false) => {
+    if (nurLesen) return;
+    if (laeuft.current) { nochmal.current = true; return; }
+    laeuft.current = true;
+    try {
+      let zwingen = erzwingen;
+      for (;;) {
+        nochmal.current = false;
+        const p = projektRef.current;
+        const stand = vRef.current;
+        if (!p || !stand) break;
+        if (stand !== p.verteiler || zwingen) {
+          setSpeicher('speichert');
+          const neu = await sitzung.ablage.speichere({ ...p, verteiler: stand });
+          // Kopfdaten, die während des Speicherns geändert wurden, behalten; Version und Modellstand übernehmen
+          const jetzt = projektRef.current ?? neu;
+          const zusammen = { ...jetzt, version: neu.version, geaendert_am: neu.geaendert_am, geaendert_von: neu.geaendert_von, verteiler: stand };
+          projektRef.current = zusammen;
+          setProjekt(zusammen);
+          zwingen = jetzt.name !== neu.name;
+        }
+        if (!nochmal.current && vRef.current === projektRef.current?.verteiler && !zwingen) { setSpeicher('gespeichert'); break; }
+      }
+    } catch (e) {
+      setSpeicher('fehler');
+      const konflikt = e instanceof ApiFehler && e.status === 409;
+      notifications.show({ color: 'red', title: konflikt ? 'Gleichzeitig geändert' : 'Nicht gespeichert', message: konflikt ? `${(e as Error).message} Bitte das Projekt neu öffnen; Ihre Änderung können Sie als Datei sichern.` : (e as Error).message });
+    } finally {
+      laeuft.current = false;
+    }
+  }, [nurLesen, sitzung.ablage]);
   useEffect(() => {
     const p = projektRef.current;
     if (!p || !v || nurLesen || v === p.verteiler) return;
     setSpeicher('ungespeichert');
-    const t = setTimeout(async () => {
-      setSpeicher('speichert');
-      try {
-        const neu = await sitzung.ablage.speichere({ ...p, verteiler: v });
-        setProjekt(neu);
-        setSpeicher('gespeichert');
-      } catch (e) {
-        setSpeicher('fehler');
-        const konflikt = e instanceof ApiFehler && e.status === 409;
-        notifications.show({ color: 'red', title: konflikt ? 'Gleichzeitig geändert' : 'Nicht gespeichert', message: konflikt ? `${(e as Error).message} Bitte das Projekt neu öffnen; Ihre Änderung können Sie als Datei sichern.` : (e as Error).message });
-      }
-    }, 1200);
+    const t = setTimeout(() => void speichernJetzt(), 1200);
     return () => clearTimeout(t);
-  }, [v, nurLesen, sitzung.ablage]);
+  }, [v, nurLesen, speichernJetzt]);
+
+  // Beim Verlassen des Editors offene Änderungen sofort speichern
+  useEffect(() => () => {
+    const p = projektRef.current;
+    if (p && vRef.current && vRef.current !== p.verteiler) void speichernJetzt();
+  }, [speichernJetzt]);
 
   // Kopfdaten (Name) direkt speichern
   const aendereName = (name: string) => setProjekt((p) => (p ? { ...p, name: name.slice(0, 120) } : p));
-  const nameSpeichern = async () => {
-    const p = projektRef.current;
-    if (!p || nurLesen) return;
-    try { setProjekt(await sitzung.ablage.speichere({ ...p, verteiler: v ?? p.verteiler })); } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
-  };
+  const nameSpeichern = () => { setSpeicher('ungespeichert'); void speichernJetzt(true); };
 
   // Tastatur: Strg+Z / Strg+Y
   useEffect(() => {

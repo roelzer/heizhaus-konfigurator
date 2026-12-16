@@ -279,3 +279,13 @@ describe('Druckgefälle', () => {
     expect(druckgefaelle_Pa_m(0, 80)).toBe(0);
   });
 });
+
+describe('Prüfung mit Dämmung', () => {
+  it('zählt die Dämmung bei der Raumhöhe nicht doppelt', () => {
+    const b = VORLAGEN[0].erzeuge();
+    const v = { ...b, daemmung: { aktiv: true, dicke_mm: 50 } };
+    const a = berechneAufbau(v);
+    const w = { ...v, raum: { ...v.raum, hoehe_mm: Math.ceil(a.max[1]) + 210 } };
+    expect(pruefe(w, berechneAufbau(w)).filter((x) => /Decke|höher als der Raum/.test(x.text))).toEqual([]);
+  });
+});

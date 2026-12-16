@@ -22,23 +22,36 @@ export interface Ablage {
 }
 
 const SCHLUESSEL = 'verteiler-konfigurator:projekte:v1';
-interface LokalerSpeicher { projekte: Record<string, Projekt>; staende: Record<string, (Stand & { verteiler: Verteiler })[]> }
+interface LokalerSpeicher {
+  projekte: Record<string, Projekt>;
+  staende: Record<string, (Stand & { verteiler: Verteiler })[]>;
+  /** Einträge, die diese Version nicht lesen kann (z. B. aus einer neueren App-Version): unverändert mitführen, nie löschen */
+  unlesbar: Record<string, { projekt: unknown; staende: unknown }>;
+}
+
+export class SpeicherFehler extends Error {}
 
 function liesLokal(): LokalerSpeicher {
-  try {
-    const roh = JSON.parse(localStorage.getItem(SCHLUESSEL) ?? '{}');
-    const projekte: Record<string, Projekt> = {};
-    const staende: LokalerSpeicher['staende'] = {};
-    for (const [id, p] of Object.entries((roh.projekte ?? {}) as Record<string, Projekt>)) {
-      try {
-        projekte[id] = { ...kopfAus(p, id), verteiler: liesVerteiler(p.verteiler), version: Number(p.version) || 1 };
-        staende[id] = Array.isArray(roh.staende?.[id]) ? roh.staende[id].map((s: Stand & { verteiler: unknown }) => ({ ...s, verteiler: liesVerteiler(s.verteiler) })) : [];
-      } catch { /* kaputten Eintrag überspringen */ }
-    }
-    return { projekte, staende };
-  } catch {
-    return { projekte: {}, staende: {} };
+  const text = localStorage.getItem(SCHLUESSEL);
+  if (text === null) return { projekte: {}, staende: {}, unlesbar: {} };
+  let roh: { projekte?: Record<string, unknown>; staende?: Record<string, unknown> };
+  try { roh = JSON.parse(text); } catch {
+    // nicht überschreiben: der Inhalt bleibt im Browser-Speicher, bis jemand ihn sichert
+    throw new SpeicherFehler('Der Projektspeicher dieses Browsers ist beschädigt. Es wird nichts geändert. Bitte den Administrator fragen, bevor Daten gelöscht werden.');
   }
+  const projekte: Record<string, Projekt> = {};
+  const staende: LokalerSpeicher['staende'] = {};
+  const unlesbar: LokalerSpeicher['unlesbar'] = {};
+  for (const [id, p] of Object.entries((roh.projekte ?? {}) as Record<string, Projekt>)) {
+    try {
+      projekte[id] = { ...kopfAus(p, id), verteiler: liesVerteiler(p.verteiler), version: Number(p.version) || 1 };
+      const st = roh.staende?.[id];
+      staende[id] = Array.isArray(st) ? st.flatMap((x: Stand & { verteiler: unknown }) => { try { return [{ ...x, verteiler: liesVerteiler(x.verteiler) }]; } catch { return []; } }) : [];
+    } catch {
+      unlesbar[id] = { projekt: p, staende: roh.staende?.[id] ?? [] };
+    }
+  }
+  return { projekte, staende, unlesbar };
 }
 
 function kopfAus(p: Partial<ProjektKopf>, id: string): ProjektKopf {
@@ -46,7 +59,14 @@ function kopfAus(p: Partial<ProjektKopf>, id: string): ProjektKopf {
   return { id, name: t(p.name) || 'Projekt', kunde: t(p.kunde), ort: t(p.ort), notiz: t(p.notiz, 2000), geaendert_am: t(p.geaendert_am, 40), geaendert_von: t(p.geaendert_von, 80) };
 }
 
-function schreibeLokal(s: LokalerSpeicher) { localStorage.setItem(SCHLUESSEL, JSON.stringify(s)); }
+function schreibeLokal(s: LokalerSpeicher) {
+  // unlesbare Einträge an ihrer alten Stelle zurückschreiben, damit eine neuere App-Version sie wieder findet
+  const projekte: Record<string, unknown> = { ...s.projekte };
+  const staende: Record<string, unknown> = { ...s.staende };
+  for (const [id, u] of Object.entries(s.unlesbar)) { projekte[id] = u.projekt; staende[id] = u.staende; }
+  try { localStorage.setItem(SCHLUESSEL, JSON.stringify({ projekte, staende })); }
+  catch { throw new SpeicherFehler('Der Browser-Speicher ist voll. Bitte alte Projekte als Datei sichern und löschen oder mit Server arbeiten.'); }
+}
 const jetzt = () => new Date().toISOString();
 
 export const lokaleAblage: Ablage = {

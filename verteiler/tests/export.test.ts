@@ -92,3 +92,20 @@ describe('PDF-Export', () => {
     expect(waehleMassstab([an[0]], 1e6, 1e6)).toBe(1);
   });
 });
+
+describe('Datenblatt mit vielen Abgängen', () => {
+  it('bricht die Abgangstabelle auf eine neue Seite um', async () => {
+    const { erzeugeDatenblattPdf } = await import('../src/export/pdf-export');
+    const { neuerAbgang } = await import('../src/kern/aenderungen');
+    const { berechneStueckliste } = await import('../src/kern/stueckliste');
+    let viele = { ...v, abgaenge: [] as typeof v.abgaenge };
+    for (let i = 0; i < 40; i++) viele = neuerAbgang(viele, 'verbraucher');
+    viele = { ...viele, abgaenge: viele.abgaenge.map((x, i) => ({ ...x, name: `Abgang ${i + 1}` })) };
+    const a2 = berechneAufbau(viele);
+    const kopf = { projekt: 'P', kunde: '', ort: '', bearbeiter: '', stand: '16.12.2026', zeichnungsnr: 'X', firma: 'F', logo: null };
+    const d = erzeugeDatenblattPdf(viele, a2, berechneStueckliste(viele, a2), null, kopf);
+    const text = d.output();
+    expect(text).toContain('Abgang 40');
+    expect(d.getNumberOfPages()).toBeGreaterThanOrEqual(3);
+  });
+});

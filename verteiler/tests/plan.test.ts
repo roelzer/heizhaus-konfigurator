@@ -64,6 +64,10 @@ describe('Kalibrierung', () => {
     expect(liesZahl('1.000')).toBe(1000);
     expect(liesZahl('10')).toBe(10);
     expect(liesZahl('abc')).toBeNaN();
+    expect(liesZahl('1.2.3')).toBeNaN();
+    expect(liesZahl('6.058')).toBe(6058);
+    expect(liesZahl('3.5')).toBe(3.5);
+    expect(liesZahl('0,05')).toBe(0.05);
   });
 });
 
@@ -79,8 +83,26 @@ describe('LAS', () => {
     for (let i = 0; i < n; i++) { dv.setInt32(227 + i * 20, i * 100, true); dv.setInt32(227 + i * 20 + 4, 200, true); dv.setInt32(227 + i * 20 + 8, 300, true); }
     const w = liesLas(buf, 5);
     expect(w.anzahl).toBe(5);
-    expect(w.punkte[0]).toBe(0); expect(w.punkte[1]).toBeCloseTo(3); expect(w.punkte[2]).toBeCloseTo(-2);
+    // Punkte relativ zum Minimum, Minimum absolut (LAS z oben → Szene y; LAS y → Szene -z)
+    expect(w.min[1]).toBeCloseTo(3); expect(w.min[2]).toBeCloseTo(-2);
+    expect(w.punkte[0]).toBe(0); expect(w.punkte[1]).toBeCloseTo(0); expect(w.punkte[2]).toBeCloseTo(0);
     expect(w.punkte[3]).toBeCloseTo(2);
     expect(() => liesLas(new ArrayBuffer(10))).toThrow(/LAS/);
+  });
+  it('Landeskoordinaten: Punkte relativ zum Minimum, auf Millimeter genau', () => {
+    const buf = new ArrayBuffer(227 + 2 * 20);
+    const dv = new DataView(buf);
+    'LASF'.split('').forEach((c, i) => dv.setUint8(i, c.charCodeAt(0)));
+    dv.setUint8(25, 2);
+    dv.setUint32(96, 227, true); dv.setUint8(104, 0); dv.setUint16(105, 20, true); dv.setUint32(107, 2, true);
+    [131, 139, 147].forEach((o) => dv.setFloat64(o, 0.001, true));
+    dv.setFloat64(155, 500000, true); dv.setFloat64(163, 5400000, true); dv.setFloat64(171, 600, true);
+    dv.setInt32(247, 1234, true); dv.setInt32(251, 1234, true); dv.setInt32(255, 2500, true);
+    const w = liesLas(buf);
+    expect(w.min[0]).toBe(500000);
+    expect(w.punkte[3]).toBeCloseTo(1.234, 5); // x
+    expect(w.punkte[4]).toBeCloseTo(2.5, 5); // Höhe
+    expect(w.punkte[2]).toBeCloseTo(1.234, 5); // -y: Punkt 0 liegt 1,234 m hinter Punkt 1
+    expect(w.punkte[5]).toBeCloseTo(0, 5);
   });
 });

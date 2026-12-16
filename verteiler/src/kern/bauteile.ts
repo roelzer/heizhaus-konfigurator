@@ -66,19 +66,20 @@ function zerlege(zeile: string, trenner: string): string[] {
 
 const MAX_ZEILEN = 20000;
 
-export interface CsvErgebnis { zeilen: BauteilDaten[]; fehler: { zeile: number; text: string }[] }
+/** gesetzt: je Zeile die Felder, die in der Datei stehen und nicht leer sind – nur diese überschreiben vorhandene Bauteile */
+export interface CsvErgebnis { zeilen: BauteilDaten[]; gesetzt: (keyof BauteilDaten)[][]; fehler: { zeile: number; text: string }[] }
 
 export function liesBauteilCsv(text: string): CsvErgebnis {
   const zeilen = text.split(/\r\n|\n|\r/).filter((z) => z.trim() !== '');
-  if (zeilen.length === 0) return { zeilen: [], fehler: [{ zeile: 1, text: 'Die Datei ist leer.' }] };
-  if (zeilen.length > MAX_ZEILEN + 1) return { zeilen: [], fehler: [{ zeile: 1, text: `Höchstens ${MAX_ZEILEN} Zeilen je Datei.` }] };
+  if (zeilen.length === 0) return { zeilen: [], gesetzt: [], fehler: [{ zeile: 1, text: 'Die Datei ist leer.' }] };
+  if (zeilen.length > MAX_ZEILEN + 1) return { zeilen: [], gesetzt: [], fehler: [{ zeile: 1, text: `Höchstens ${MAX_ZEILEN} Zeilen je Datei.` }] };
   const trenner = zeilen[0].includes(';') ? ';' : zeilen[0].includes('\t') ? '\t' : ',';
   const kopf = zerlege(zeilen[0], trenner).map((k) => k.toLowerCase());
   const index: Record<string, number> = {};
   for (const s of CSV_SPALTEN) index[s] = kopf.indexOf(s);
   const fehlend = ['schluessel', 'bezeichnung'].filter((s) => index[s] < 0);
-  if (fehlend.length) return { zeilen: [], fehler: [{ zeile: 1, text: `Spalte fehlt: ${fehlend.join(', ')}. Erwartet: ${CSV_SPALTEN.join(';')}` }] };
-  const erg: CsvErgebnis = { zeilen: [], fehler: [] };
+  if (fehlend.length) return { zeilen: [], gesetzt: [], fehler: [{ zeile: 1, text: `Spalte fehlt: ${fehlend.join(', ')}. Erwartet: ${CSV_SPALTEN.join(';')}` }] };
+  const erg: CsvErgebnis = { zeilen: [], gesetzt: [], fehler: [] };
   const gesehen = new Set<string>();
   zeilen.slice(1).forEach((z, i) => {
     const nr = i + 2;
@@ -97,6 +98,9 @@ export function liesBauteilCsv(text: string): CsvErgebnis {
       if (gewicht !== null && (gewicht < 0 || gewicht > 100_000)) throw new Error('Gewicht außerhalb 0 … 100.000 kg');
       if (dn !== null && (!Number.isInteger(dn) || dn < 6 || dn > 1200)) throw new Error('DN muss eine ganze Zahl zwischen 6 und 1200 sein');
       gesehen.add(schluessel);
+      const felder: (keyof BauteilDaten)[] = ['schluessel'];
+      for (const sp of ['kategorie', 'hersteller', 'bezeichnung', 'artikelnr', 'dn', 'gewicht_kg', 'preis_eur'] as const) if (wert(sp) !== '') felder.push(sp);
+      erg.gesetzt.push(felder);
       erg.zeilen.push({
         schluessel, kategorie: kat, hersteller: wert('hersteller').slice(0, 120), bezeichnung: wert('bezeichnung').slice(0, 200) || schluessel,
         artikelnr: wert('artikelnr').slice(0, 80), dn, masse: {}, gewicht_kg: gewicht, preis_eur: preis, aktiv: true,
@@ -116,6 +120,13 @@ export function bauteileCsv(liste: Bauteil[]): string {
   const z = [CSV_SPALTEN.join(';')];
   for (const b of liste) z.push([b.schluessel, b.kategorie, b.hersteller, b.bezeichnung, b.artikelnr, dz(b.dn), dz(b.gewicht_kg), dz(b.preis_eur)].map((x) => zelle(String(x))).join(';'));
   return `\uFEFF${z.join('\r\n')}\r\n`;
+}
+
+/** Importzeile auf ein vorhandenes Bauteil anwenden: nur gesetzte Felder, Rest bleibt (Preise gehen nicht verloren) */
+export function uebernimmZeile<T extends BauteilDaten>(alt: T, zeile: BauteilDaten, felder: (keyof BauteilDaten)[]): T {
+  const neu = { ...alt };
+  for (const f of felder) (neu as Record<string, unknown>)[f] = zeile[f];
+  return neu;
 }
 
 /** Aktive Bauteile als Katalog für die Stückliste */
