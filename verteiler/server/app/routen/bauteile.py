@@ -14,12 +14,12 @@ from app.csv_import import DN_MAX, ImportFehler, KeinText, importieren
 from app.dateitypen import MODELL_ENDUNGEN, endung, sicherer_dateiname
 from app.deps import ALLE, NUR_ADMIN, PFLEGE, Angemeldet, get_db
 from app.hilfen import LISTE_MAX, Langtext, Titel, like_muster, nicht_gefunden
-from app.modelle import Bauteil, Vorlage
+from app.modelle import KATEGORIEN, Bauteil, Vorlage
 from app.routen.plaene import datei_antwort
 
 router = APIRouter(tags=["Bauteile"])
 
-Kategorie = Literal["pumpe", "armatur", "messtechnik", "rohr", "flansch", "sammler", "gestell", "zubehoer", "daemmung"]
+Kategorie = Literal[KATEGORIEN]
 Schluessel = Annotated[str, StringConstraints(max_length=120, strip_whitespace=True, min_length=1)]
 Text200 = Annotated[str, StringConstraints(max_length=200)]
 Zahl = Annotated[float, Field(ge=0, allow_inf_nan=False)]

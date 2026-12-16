@@ -66,6 +66,7 @@ class Anmeldebremse:
         self.fenster = fenster_sekunden
         self._fehler: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._aufrufe = 0
 
     def _aktuell(self, email: str) -> deque[float]:
         jetzt = self._uhr().timestamp()
@@ -83,6 +84,11 @@ class Anmeldebremse:
 
     def fehlversuch(self, email: str) -> None:
         with self._lock:
+            self._aufrufe += 1
+            if self._aufrufe % 1000 == 0:
+                # gelegentlich alle abgelaufenen E-Mails entfernen, auch solche, die nie wieder vorkommen
+                for alt in list(self._fehler):
+                    self._aktuell(alt)
             self._aktuell(email)
             self._fehler[email].append(self._uhr().timestamp())
 

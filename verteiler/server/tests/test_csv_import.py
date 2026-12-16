@@ -55,11 +55,12 @@ def test_import_neu_mit_deutschen_zahlen(konstruktion):
 
 
 def test_import_windows_1252(konstruktion):
-    csv = KOPF + "test-ventil;armatur;Müller;Ventil für Rücklauf ½\";;;0,5;\n"
+    # „–“ und „€“ gibt es nur in Windows-1252, nicht in Latin-1
+    csv = KOPF + "test-ventil;armatur;Müller;Ventil für Rücklauf ½\" – „Spar“ €;;;0,5;\n"
     r = importieren(konstruktion, csv.encode("cp1252"))
     assert r.json()["neu"] == 1
     b = bauteil(konstruktion, "test-ventil")
-    assert b["bezeichnung"] == "Ventil für Rücklauf ½\""
+    assert b["bezeichnung"] == "Ventil für Rücklauf ½\" – „Spar“ €"
     assert b["hersteller"] == "Müller"
     assert (b["dn"], b["preis_eur"], b["gewicht_kg"]) == (None, None, 0.5)
 

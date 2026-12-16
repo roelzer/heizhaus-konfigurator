@@ -1,7 +1,8 @@
 """App-Fabrik: `uvicorn --factory app.main:app_aus_umgebung`."""
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request
@@ -11,10 +12,10 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
+from app.csv_import import ImportFehler, importieren
+from app.groessen import GroessenGrenze
 from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
 from app.modelle import Basis, Bauteil, Benutzer
-from app.groessen import GroessenGrenze
-from app.csv_import import ImportFehler, importieren
 from app.routen import auth, bauteile, benutzer, cad, plaene, projekte
 from app.sicherheit import Anmeldebremse, passwort_fehler, passwort_hashen, passwort_pruefen
 
@@ -99,17 +100,28 @@ async def _sicherheits_kopfzeilen(request: Request, weiter):
     return antwort
 
 
+@asynccontextmanager
+async def _lebenszyklus(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    app.state.engine.dispose()  # Datenbankverbindungen beim Beenden sauber schließen
+
+
 def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> FastAPI:
     einst.pruefen()
     engine = _engine(einst)
-    Basis.metadata.create_all(engine)
     fabrik = sessionmaker(engine, expire_on_commit=False)
-    _benutzer_einrichten(einst, fabrik)
-    _beispiel_bauteile_laden(einst, fabrik)
+    try:
+        Basis.metadata.create_all(engine)
+        _benutzer_einrichten(einst, fabrik)
+        _beispiel_bauteile_laden(einst, fabrik)
+    except BaseException:
+        engine.dispose()  # Verbindungen schließen, der Startfehler selbst geht unverändert weiter
+        raise
 
     app = FastAPI(title="Verteiler-Konfigurator", version="1.0", openapi_url=None if einst.produktion else "/openapi.json",
-                  docs_url=None if einst.produktion else "/docs", redoc_url=None)
+                  docs_url=None if einst.produktion else "/docs", redoc_url=None, lifespan=_lebenszyklus)
     app.state.einstellungen = einst
+    app.state.engine = engine
     app.state.sitzungsfabrik = fabrik
     app.state.uhr = uhr
     app.state.bremse = Anmeldebremse(uhr)

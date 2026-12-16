@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import NUR_ADMIN, Angemeldet, get_db
 from app.hilfen import LISTE_MAX, Titel, nicht_gefunden
-from app.modelle import Benutzer, Sitzung
+from app.modelle import ROLLEN, Benutzer, Sitzung
 from app.sicherheit import passwort_fehler, passwort_hashen
 
 router = APIRouter(prefix="/benutzer", tags=["Benutzer"])
@@ -27,7 +27,7 @@ def _email(text: str) -> str:
 
 
 Email = Annotated[str, StringConstraints(max_length=254), AfterValidator(_email)]
-Rolle = Literal["admin", "konstruktion", "vertrieb"]
+Rolle = Literal[ROLLEN]
 
 
 class BenutzerNeu(BaseModel):

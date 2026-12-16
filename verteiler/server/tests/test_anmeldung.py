@@ -149,6 +149,18 @@ def test_csrf_einer_anderen_sitzung_gilt_nicht(app):
     assert r.status_code == 403
 
 
+def test_untergeschobenes_csrf_cookie_reicht_nicht(app):
+    # Wer ein eigenes vk_csrf-Cookie setzen kann (z. B. über eine Nachbar-Subdomain), kennt trotzdem nicht den Wert der Sitzung
+    opfer = neuer_client(app)
+    anmelden(opfer, ADMIN)
+    c = neuer_client(app)
+    c.cookies.set("vk_sitzung", opfer.cookies.get("vk_sitzung"))
+    c.cookies.set("vk_csrf", "selbst-gewaehlt")
+    r = c.post(f"{API}/auth/abmelden", headers={"X-CSRF-Token": "selbst-gewaehlt"})
+    assert r.status_code == 403
+    assert opfer.get(f"{API}/auth/ich").status_code == 200
+
+
 def test_csrf_auch_fuer_admin_bei_projekt_anlegen(admin):
     r = admin.post(f"{API}/projekte", json={"name": "P", "verteiler": {}})
     assert r.status_code == 403
@@ -243,3 +255,14 @@ def test_fehlerantwort_bei_kaputtem_json_ist_deutscher_text(app):
     assert r.status_code == 422
     assert isinstance(r.json()["detail"], str)
     assert "Ungültige Eingabe" in r.json()["detail"]
+
+
+def test_bremse_vergisst_alte_eintraege(uhr):
+    """Viele verschiedene erfundene E-Mails dürfen den Speicher nicht dauerhaft füllen."""
+    from app.sicherheit import Anmeldebremse
+    bremse = Anmeldebremse(uhr)
+    for i in range(999):  # der 1000. Fehlversuch räumt auf
+        bremse.fehlversuch(f"spam{i}@example.org")
+    uhr.vor(minutes=15)
+    bremse.fehlversuch("letzter@example.org")
+    assert len(bremse._fehler) == 1

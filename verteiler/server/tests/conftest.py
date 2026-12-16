@@ -44,7 +44,9 @@ def einstellungen(tmp_path: Path) -> Einstellungen:
 
 @pytest.fixture
 def app(einstellungen: Einstellungen, uhr: Uhr):
-    return erstelle_app(einstellungen, uhr=uhr)
+    a = erstelle_app(einstellungen, uhr=uhr)
+    yield a
+    a.state.engine.dispose()
 
 
 def neuer_client(app) -> TestClient:
