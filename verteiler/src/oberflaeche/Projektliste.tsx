@@ -74,7 +74,7 @@ export function Projektliste({ sitzung, oeffne }: { sitzung: Sitzung; oeffne: (i
             <Card>
               <Stack align="center" py="xl">
                 <Title order={2}>Noch keine Projekte</Title>
-                <Text c="dimmed">Starten Sie mit einer Vorlage, zum Beispiel dem Heizhaus Eschenlohe.</Text>
+                <Text c="dimmed">Starten Sie mit einer Vorlage, zum Beispiel dem Beispiel-Heizhaus 400 kW.</Text>
                 {bearbeiten && <Button onClick={() => setNeuOffen(true)}>Erstes Projekt anlegen</Button>}
               </Stack>
             </Card>
@@ -109,7 +109,7 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
   const [name, setName] = useState('');
   const [kunde, setKunde] = useState('');
   const [ort, setOrt] = useState('');
-  const [vorlage, setVorlage] = useState('eschenlohe');
+  const [vorlage, setVorlage] = useState('heizhaus-400');
   const [laeuft, setLaeuft] = useState(false);
   const anlegen = async () => {
     setLaeuft(true);
@@ -127,7 +127,7 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
   return (
     <Modal opened={offen} onClose={schliessen} title="Neues Projekt" size="lg">
       <Stack>
-        <TextInput label="Projektname" placeholder="z. B. 82438 Eschenlohe – Heizhaus" value={name} maxLength={120} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+        <TextInput label="Projektname" placeholder="z. B. 12345 Musterort – Heizhaus" value={name} maxLength={120} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
         <Group grow>
           <TextInput label="Kunde" value={kunde} maxLength={120} onChange={(e) => setKunde(e.currentTarget.value)} />
           <TextInput label="Ort" value={ort} maxLength={120} onChange={(e) => setOrt(e.currentTarget.value)} />

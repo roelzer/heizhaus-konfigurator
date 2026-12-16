@@ -29,7 +29,7 @@ describe('Hydraulik', () => {
     expect(dnVorschlag(10000, 1.0)).toBe(200);
   });
   it('Sammler: größere Seite, Puffer beidseitig, Reserve nicht', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     // Erzeuger 400/20 + 50/7 + Puffer 400/20 ; Verbraucher 450/25 + Puffer
     const erz = volumenstrom_m3h(400, 20) + volumenstrom_m3h(50, 7) + volumenstrom_m3h(400, 20);
     const verb = volumenstrom_m3h(450, 25) + volumenstrom_m3h(400, 20);
@@ -37,14 +37,14 @@ describe('Hydraulik', () => {
     expect(sammlerDn(v)).toBe(dnVorschlag(Math.max(erz, verb), 0.5));
   });
   it('manuelle DN hat Vorrang', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     expect(abgangDn({ ...v.abgaenge[0], dn: 150 })).toBe(150);
   });
 });
 
 describe('Aufbau', () => {
   it('Abgänge liegen im Mindestabstand, Länge = Überstände + Abstände', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     const a = berechneAufbau(v);
     expect(a.abgaenge[0].x_mm).toBe(v.sammler.ueberstand_mm);
     let x = v.sammler.ueberstand_mm;
@@ -57,7 +57,7 @@ describe('Aufbau', () => {
     expect(a.sammlerLaenge_mm).toBe(x + v.sammler.ueberstand_mm);
   });
   it('Maßänderung passt den ganzen Verteiler an (Achshöhe hebt alles)', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     const a1 = berechneAufbau(v);
     const a2 = berechneAufbau(ae.aendereSammler(v, { achshoehe_mm: v.sammler.achshoehe_mm + 100 }));
     expect(a2.max[1] - a1.max[1]).toBeCloseTo(100, 6);
@@ -69,7 +69,7 @@ describe('Aufbau', () => {
     for (let i = 1; i < a.fuesse_x_mm.length; i++) expect(a.fuesse_x_mm[i] - a.fuesse_x_mm[i - 1]).toBeLessThanOrEqual(1500);
   });
   it('Kastenprofil ist nie kleiner als das Rohr gleicher DN', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     expect(sammlerQuer_mm(v)).toBeGreaterThanOrEqual(139.7);
     expect(sammlerQuer_mm({ ...v, sammler: { ...v.sammler, profil: 'rund', dn: 100 } })).toBe(114.3);
   });
@@ -89,8 +89,8 @@ describe('Aufbau', () => {
 });
 
 describe('Stückliste', () => {
-  it('Eschenlohe: Sammler, 10 Klappen (5 Abgänge × 2), Pumpen, Gestell', () => {
-    const st = berechneStueckliste(vorlage('eschenlohe'));
+  it('Heizhaus 400: Sammler, 10 Klappen (5 Abgänge × 2), Pumpen, Gestell', () => {
+    const st = berechneStueckliste(vorlage('heizhaus-400'));
     const menge = (bez: string) => st.positionen.filter((p) => p.bezeichnung === bez).reduce((s, p) => s + p.menge, 0);
     expect(menge('Sammler Vorlauf')).toBe(1);
     expect(menge('Sammler Rücklauf')).toBe(1);
@@ -103,7 +103,7 @@ describe('Stückliste', () => {
   });
   it('ohne Katalogpreise: Summe 0 und alle Positionen ohne Preis', () => {
     setzeKatalog([]);
-    const st = berechneStueckliste(vorlage('eschenlohe'));
+    const st = berechneStueckliste(vorlage('heizhaus-400'));
     expect(st.summe_eur).toBe(0);
     expect(st.ohnePreis).toBe(st.positionen.length);
   });
@@ -118,7 +118,7 @@ describe('Stückliste', () => {
     setzeKatalog([]);
   });
   it('CSV: BOM, Semikolon, Komma, Formeln entschärft', () => {
-    const st = berechneStueckliste(vorlage('eschenlohe'));
+    const st = berechneStueckliste(vorlage('heizhaus-400'));
     const csv = stuecklisteCsv(st, { projekt: '=HYPERLINK("x")', verteiler: 'V;1' });
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
@@ -128,36 +128,36 @@ describe('Stückliste', () => {
 });
 
 describe('Prüfung', () => {
-  it('Eschenlohe passt in 3,50 m ohne Fehler', () => {
-    const v = vorlage('eschenlohe');
+  it('Heizhaus 400 passt in 3,50 m ohne Fehler', () => {
+    const v = vorlage('heizhaus-400');
     const h = pruefe(v, berechneAufbau(v));
     expect(h.filter((x) => x.stufe === 'fehler')).toEqual([]);
   });
   it('zu niedriger Raum gibt Fehler', () => {
-    const v = ae.aendereRaum(vorlage('eschenlohe'), { hoehe_mm: 1600 });
+    const v = ae.aendereRaum(vorlage('heizhaus-400'), { hoehe_mm: 1600 });
     expect(pruefe(v, berechneAufbau(v)).some((x) => x.stufe === 'fehler' && x.text.includes('höher als der Raum'))).toBe(true);
   });
   it('zu kleiner Abstand gibt Fehler am Abgang', () => {
-    let v = vorlage('eschenlohe');
+    let v = vorlage('heizhaus-400');
     v = ae.aendereAbgang(v, 'a2', { abstand_mm: 150 });
     const h = pruefe(v, berechneAufbau(v));
     expect(h.some((x) => x.bauteil === 'a2' && x.stufe === 'fehler')).toBe(true);
   });
   it('zu kurze Wand gibt Fehler', () => {
-    const v = ae.aendereRaum(vorlage('eschenlohe'), { wandlaenge_mm: 1000 });
+    const v = ae.aendereRaum(vorlage('heizhaus-400'), { wandlaenge_mm: 1000 });
     expect(pruefe(v, berechneAufbau(v)).some((x) => x.text.includes('an der Wand'))).toBe(true);
   });
 });
 
 describe('Änderungen', () => {
   it('klemmt Eingaben', () => {
-    const v = ae.aendereAbgang(vorlage('eschenlohe'), 'a1', { leistung_kW: -5, stutzenhoehe_mm: 99999 });
+    const v = ae.aendereAbgang(vorlage('heizhaus-400'), 'a1', { leistung_kW: -5, stutzenhoehe_mm: 99999 });
     expect(v.abgaenge[0].leistung_kW).toBe(0);
     expect(v.abgaenge[0].stutzenhoehe_mm).toBe(3000);
     expect(ae.aendereAbgang(v, 'a1', { leistung_kW: Number.NaN }).abgaenge[0].leistung_kW).toBe(0);
   });
   it('alter Stand bleibt unverändert', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     const json = JSON.stringify(v);
     ae.aendereArmaturen(v, 'a1', { manometer: true });
     ae.aenderePumpe(v, 'a1', { doppelpumpe: true });
@@ -165,7 +165,7 @@ describe('Änderungen', () => {
     expect(JSON.stringify(v)).toBe(json);
   });
   it('verschieben, duplizieren, entfernen', () => {
-    let v = vorlage('eschenlohe');
+    let v = vorlage('heizhaus-400');
     v = ae.verschiebeAbgang(v, 'a1', 1);
     expect(v.abgaenge.map((a) => a.id).slice(0, 2)).toEqual(['a2', 'a1']);
     expect(ae.verschiebeAbgang(v, 'a2', -1)).toBe(v);
@@ -184,7 +184,7 @@ describe('Änderungen', () => {
 
 describe('Einlesen', () => {
   it('Rundreise über JSON ist verlustfrei', () => {
-    const v = vorlage('eschenlohe');
+    const v = vorlage('heizhaus-400');
     expect(liesVerteiler(JSON.parse(JSON.stringify(v)))).toEqual(v);
   });
   it('lehnt Fremdes ab und verwirft Unsinn', () => {

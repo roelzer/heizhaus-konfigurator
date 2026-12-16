@@ -11,7 +11,7 @@ export function speichereDatei(inhalt: Blob | string, dateiname: string, typ = '
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Dateiname ohne Sonderzeichen: „Verteiler Eschenlohe“ → „Verteiler_Eschenlohe“ */
+/** Dateiname ohne Sonderzeichen: „Verteiler Heizhaus 400“ → „Verteiler_Heizhaus 400“ */
 export function dateiname(basis: string, endung: string) {
   const sauber = basis.normalize('NFKD').replace(/[^\w\- äöüÄÖÜß]/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'Verteiler';
   return `${sauber}.${endung}`;

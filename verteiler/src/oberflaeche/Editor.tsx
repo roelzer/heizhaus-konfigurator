@@ -150,7 +150,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
             <Ansicht3D aufbau={aufbau} auswahl={auswahl} waehle={setAuswahl} bereit={(a) => { ansicht.current = a; }} />
           </Tabs.Panel>
           <Tabs.Panel value="plan" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-            {tab === 'plan' && <Kundenplan sitzung={sitzung} projektId={projekt.id} aufbau={aufbau} nurLesen={nurLesen} />}
+            {tab === 'plan' && <Kundenplan sitzung={sitzung} projektId={projekt.id} v={v} aufbau={aufbau} nurLesen={nurLesen} setze={setze} waehle={setAuswahl} />}
           </Tabs.Panel>
           <Tabs.Panel value="stueckliste" style={{ flex: 1, minHeight: 0, background: 'var(--ep-flaeche)', borderRadius: 16 }}>
             <StuecklisteTabelle st={st} />

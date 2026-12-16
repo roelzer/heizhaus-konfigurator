@@ -19,6 +19,9 @@ export class VerteilerAnsicht {
   private beschriftungGruppe = new THREE.Group();
   /** Hintergrund-Gruppe für Kundenpläne (Phase 2); Kinder werden von außen gesetzt */
   readonly planGruppe = new THREE.Group();
+  /** Hilfslinien und Marken (Messen, Kalibrieren, Durchbrüche) */
+  readonly hilfsGruppe = new THREE.Group();
+  private bodenKlick: ((p: THREE.Vector3) => void) | null = null;
   /** Verteiler-Lage im Plan (Phase 2): Position in m, Drehung um y in Grad */
   private platzierung = { x: 0, z: 0, drehung_grad: 0 };
   private auswahl: string | null = null;
@@ -50,7 +53,7 @@ export class VerteilerAnsicht {
     const boden = new THREE.GridHelper(40, 80, BODEN_FARBE, BODEN_FARBE);
     (boden.material as THREE.Material).opacity = 0.6;
     (boden.material as THREE.Material).transparent = true;
-    this.szene.add(boden, this.planGruppe, this.verteilerGruppe, this.beschriftungGruppe);
+    this.szene.add(boden, this.planGruppe, this.verteilerGruppe, this.beschriftungGruppe, this.hilfsGruppe);
 
     this.beobachter = new ResizeObserver(() => this.groesse());
     this.beobachter.observe(behaelter);
@@ -67,6 +70,18 @@ export class VerteilerAnsicht {
   }
 
   setzeAuswahlRueckruf(f: (bauteil: string | null) => void) { this.beiAuswahl = f; }
+
+  /** Klickmodus „Punkt im Plan wählen“ (Kalibrieren, Messen, Platzieren); null = normale Auswahl */
+  setzeBodenKlick(f: ((p: THREE.Vector3) => void) | null) {
+    this.bodenKlick = f;
+    this.renderer.domElement.style.cursor = f ? 'crosshair' : '';
+  }
+
+  /** Lage des Verteilers in der Szene (für die Kollisionsprüfung) */
+  verteilerMatrix(): THREE.Matrix4 {
+    this.verteilerGruppe.updateMatrixWorld(true);
+    return this.verteilerGruppe.matrixWorld.clone();
+  }
 
   zeige(aufbau: Aufbau, auswahl: string | null) {
     this.aufbau = aufbau;
@@ -158,7 +173,8 @@ export class VerteilerAnsicht {
     if (box.isEmpty()) return;
     const mitte = box.getCenter(new THREE.Vector3());
     const r = box.getSize(new THREE.Vector3()).length();
-    this.kamera.position.copy(mitte).add(new THREE.Vector3(0.6, 0.9, 0.8).normalize().multiplyScalar(r * 1.1 + 1));
+    const abstand = (r / 2 / Math.tan((this.kamera.fov * Math.PI) / 360)) * 1.1 + 0.5;
+    this.kamera.position.copy(mitte).add(new THREE.Vector3(0.6, 0.9, 0.8).normalize().multiplyScalar(abstand));
     this.steuerung.target.copy(mitte);
   }
 
@@ -184,6 +200,12 @@ export class VerteilerAnsicht {
     const zeiger = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const strahl = new THREE.Raycaster();
     strahl.setFromCamera(zeiger, this.kamera);
+    if (this.bodenKlick) {
+      const planTreffer = strahl.intersectObjects(this.planGruppe.children, true).find((t) => t.object.visible && !(t.object instanceof THREE.LineSegments) && !(t.object instanceof THREE.Points));
+      const p = planTreffer?.point ?? strahl.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      if (p) this.bodenKlick(p.clone());
+      return;
+    }
     const treffer = strahl.intersectObjects(this.verteilerGruppe.children, false).find((t) => {
       const m = (t.object as THREE.Mesh).material as THREE.Material;
       return !m.transparent;
@@ -210,6 +232,7 @@ export class VerteilerAnsicht {
     leere(this.verteilerGruppe);
     leere(this.beschriftungGruppe);
     leere(this.planGruppe);
+    leere(this.hilfsGruppe);
     this.materialCache.forEach((m) => m.dispose());
     this.steuerung.dispose();
     this.renderer.dispose();

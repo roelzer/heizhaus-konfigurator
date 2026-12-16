@@ -1,4 +1,4 @@
-/** Startvorlagen. Grundlage: Simons Unterlagen (Heizhaus Eschenlohe, HiCAD-Beispielverteiler, 12/2026). */
+/** Startvorlagen. Grundlage: Simons Unterlagen (Beispiel-Heizhaus 400 kW, HiCAD-Beispielverteiler, 12/2026). */
 import { ARMATUREN_STANDARD, type Abgang, type Verteiler } from './modell';
 import { standardPumpe } from './aenderungen';
 
@@ -25,11 +25,11 @@ export interface Vorlage { id: string; titel: string; beschreibung: string; erze
 
 export const VORLAGEN: Vorlage[] = [
   {
-    id: 'eschenlohe',
-    titel: 'Heizhaus Eschenlohe (AK 500)',
+    id: 'heizhaus-400',
+    titel: 'Heizhaus 400 kW mit Wärmepumpe (Beispiel)',
     beschreibung: 'Heizomat 400 kW, Wärmepumpe 50 kW, Reserve, Puffer, Netzabgang mit Doppelpumpe. Raumhöhe 3,50 m.',
     erzeuge: () => {
-      const v = basis('Verteiler Heizhaus Eschenlohe');
+      const v = basis('Verteiler Heizhaus 400 kW');
       const kessel = abgang('a1', 'Heizomat 400 kW', 'erzeuger', 400);
       kessel.pumpe = { ...standardPumpe(kessel), ruecklaufanhebung: true };
       const wp = abgang('a2', 'Wärmepumpe 50 kW', 'erzeuger', 50, { spreizung_K: 7 });
