@@ -139,7 +139,7 @@ export function berechneAufbau(v: Verteiler): Aufbau {
   }
 
   // 4. Abgänge
-  v.abgaenge.forEach((a, i) => abgangKoerper(a, lagen[i], v, quer, k, b));
+  v.abgaenge.forEach((a, i) => abgangKoerper(a, lagen[i], v, quer, k, b, i));
 
   // 5. Zubehör am Sammler
   const z = v.zubehoer;
@@ -191,7 +191,7 @@ export function huelle(kk: Koerper): Vec3 {
   return kk.achse === 'x' ? [l, d, d] : kk.achse === 'y' ? [d, l, d] : [d, d, l];
 }
 
-function abgangKoerper(a: Abgang, lage: AbgangLage, v: Verteiler, quer: number, k: Koerper[], b: Beschriftung[]) {
+function abgangKoerper(a: Abgang, lage: AbgangLage, v: Verteiler, quer: number, k: Koerper[], b: Beschriftung[], index: number) {
   const y0 = v.sammler.achshoehe_mm;
   const r = a.seite === 'oben' ? 1 : -1;
   const x = lage.x_mm;
@@ -285,5 +285,6 @@ function abgangKoerper(a: Abgang, lage: AbgangLage, v: Verteiler, quer: number, 
     }
   }
 
-  b.push({ bauteil: id, text: a.name, pos: [x, ende + r * 140, 0] });
+  // Beschriftungen abwechselnd hoch, damit sich Nachbarn nicht überdecken
+  b.push({ bauteil: id, text: a.name, pos: [x, ende + r * (140 + (index % 2) * 190), 0] });
 }

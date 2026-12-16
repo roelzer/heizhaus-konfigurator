@@ -1,0 +1,148 @@
+import { ActionIcon, AppShell, Badge, Button, Card, FileButton, Group, Menu, Modal, Radio, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { IconDots, IconFileImport, IconLogout, IconPlus, IconSearch } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
+import type { ProjektKopf } from '../daten/ablage';
+import { liesVerteiler } from '../kern/speicher';
+import { VORLAGEN } from '../kern/vorlagen';
+import { darfBearbeiten, type Sitzung } from './App';
+import { tokens } from '../theme';
+
+const ROLLE: Record<string, string> = { admin: 'Admin', konstruktion: 'Konstruktion', vertrieb: 'Vertrieb' };
+
+export function Kopfzeile({ sitzung, children }: { sitzung: Sitzung; children?: React.ReactNode }) {
+  return (
+    <Group h="100%" px="lg" justify="space-between" wrap="nowrap">
+      <Group gap="md" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>{children}</Group>
+      <Group gap="xs" wrap="nowrap">
+        {sitzung.benutzer ? (
+          <>
+            <Text size="sm">{sitzung.benutzer.name || sitzung.benutzer.email}</Text>
+            <Badge variant="light">{ROLLE[sitzung.benutzer.rolle]}</Badge>
+            <ActionIcon variant="subtle" aria-label="Abmelden" onClick={sitzung.abmelden}><IconLogout size={18} /></ActionIcon>
+          </>
+        ) : (
+          <Badge color="gray" variant="light">Einzelplatz – Daten nur in diesem Browser</Badge>
+        )}
+      </Group>
+    </Group>
+  );
+}
+
+export function Projektliste({ sitzung, oeffne }: { sitzung: Sitzung; oeffne: (id: string) => void }) {
+  const [liste, setListe] = useState<ProjektKopf[] | null>(null);
+  const [suche, setSuche] = useState('');
+  const [neuOffen, setNeuOffen] = useState(false);
+  const bearbeiten = darfBearbeiten(sitzung.benutzer);
+
+  const laden = async () => {
+    try { setListe(await sitzung.ablage.liste(suche)); } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); setListe([]); }
+  };
+  useEffect(() => { void laden(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [suche, sitzung.ablage]);
+
+  const importieren = async (f: File | null) => {
+    if (!f) return;
+    try {
+      if (f.size > 5_000_000) throw new Error('Datei ist zu groß.');
+      const v = liesVerteiler(JSON.parse(await f.text()));
+      const p = await sitzung.ablage.neu({ name: v.name, kunde: '', ort: '', notiz: `Importiert aus ${f.name}`.slice(0, 200), verteiler: v });
+      oeffne(p.id);
+    } catch (e) {
+      notifications.show({ color: 'red', title: 'Import nicht möglich', message: (e as Error).message });
+    }
+  };
+
+  const loeschen = async (k: ProjektKopf) => {
+    if (!window.confirm(`Projekt „${k.name}“ endgültig löschen?`)) return;
+    try { await sitzung.ablage.loesche(k.id); void laden(); } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
+  };
+
+  return (
+    <AppShell header={{ height: tokens.kopfzeile }} padding="xl">
+      <AppShell.Header><Kopfzeile sitzung={sitzung}><Title order={2}>Verteiler-Konfigurator</Title></Kopfzeile></AppShell.Header>
+      <AppShell.Main>
+        <Stack maw={1200} mx="auto">
+          <Group justify="space-between">
+            <Title order={1}>Projekte</Title>
+            <Group>
+              <TextInput placeholder="Suchen …" leftSection={<IconSearch size={16} />} value={suche} onChange={(e) => setSuche(e.currentTarget.value)} />
+              {bearbeiten && <FileButton onChange={(f) => void importieren(f)} accept="application/json,.json">{(p) => <Button variant="default" leftSection={<IconFileImport size={16} />} {...p}>Datei öffnen</Button>}</FileButton>}
+              {bearbeiten && <Button leftSection={<IconPlus size={16} />} onClick={() => setNeuOffen(true)}>Neues Projekt</Button>}
+            </Group>
+          </Group>
+          {liste && liste.length === 0 && (
+            <Card>
+              <Stack align="center" py="xl">
+                <Title order={2}>Noch keine Projekte</Title>
+                <Text c="dimmed">Starten Sie mit einer Vorlage, zum Beispiel dem Heizhaus Eschenlohe.</Text>
+                {bearbeiten && <Button onClick={() => setNeuOffen(true)}>Erstes Projekt anlegen</Button>}
+              </Stack>
+            </Card>
+          )}
+          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
+            {liste?.map((k) => (
+              <Card key={k.id} style={{ cursor: 'pointer' }} onClick={() => oeffne(k.id)}>
+                <Group justify="space-between" wrap="nowrap" align="start">
+                  <div style={{ minWidth: 0 }}>
+                    <Text fw={600} truncate>{k.name}</Text>
+                    <Text size="sm" c="dimmed" truncate>{[k.kunde, k.ort].filter(Boolean).join(' · ') || 'ohne Kunde'}</Text>
+                  </div>
+                  {sitzung.benutzer?.rolle !== 'vertrieb' && sitzung.benutzer?.rolle !== 'konstruktion' && (
+                    <Menu>
+                      <Menu.Target><ActionIcon variant="subtle" aria-label="Mehr" onClick={(e) => e.stopPropagation()}><IconDots size={18} /></ActionIcon></Menu.Target>
+                      <Menu.Dropdown onClick={(e) => e.stopPropagation()}><Menu.Item color="red" onClick={() => void loeschen(k)}>Löschen</Menu.Item></Menu.Dropdown>
+                    </Menu>
+                  )}
+                </Group>
+                <Text size="xs" c="dimmed" mt="sm">Geändert {k.geaendert_am ? new Date(k.geaendert_am).toLocaleString('de-DE') : '–'}{k.geaendert_von ? ` · ${k.geaendert_von}` : ''}</Text>
+              </Card>
+            ))}
+          </SimpleGrid>
+        </Stack>
+        <NeuesProjekt offen={neuOffen} schliessen={() => setNeuOffen(false)} sitzung={sitzung} fertig={oeffne} />
+      </AppShell.Main>
+    </AppShell>
+  );
+}
+
+function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; schliessen: () => void; sitzung: Sitzung; fertig: (id: string) => void }) {
+  const [name, setName] = useState('');
+  const [kunde, setKunde] = useState('');
+  const [ort, setOrt] = useState('');
+  const [vorlage, setVorlage] = useState('eschenlohe');
+  const [laeuft, setLaeuft] = useState(false);
+  const anlegen = async () => {
+    setLaeuft(true);
+    try {
+      const v = VORLAGEN.find((x) => x.id === vorlage)!.erzeuge();
+      const p = await sitzung.ablage.neu({ name: name.trim() || v.name, kunde: kunde.trim(), ort: ort.trim(), notiz: '', verteiler: v });
+      schliessen();
+      fertig(p.id);
+    } catch (e) {
+      notifications.show({ color: 'red', message: (e as Error).message });
+    } finally {
+      setLaeuft(false);
+    }
+  };
+  return (
+    <Modal opened={offen} onClose={schliessen} title="Neues Projekt" size="lg">
+      <Stack>
+        <TextInput label="Projektname" placeholder="z. B. 82438 Eschenlohe – Heizhaus" value={name} maxLength={120} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+        <Group grow>
+          <TextInput label="Kunde" value={kunde} maxLength={120} onChange={(e) => setKunde(e.currentTarget.value)} />
+          <TextInput label="Ort" value={ort} maxLength={120} onChange={(e) => setOrt(e.currentTarget.value)} />
+        </Group>
+        <Radio.Group label="Startvorlage" value={vorlage} onChange={setVorlage}>
+          <Stack gap="xs" mt="xs">
+            {VORLAGEN.map((v) => (
+              <Radio.Card key={v.id} value={v.id} p="md" radius="md">
+                <Group wrap="nowrap" align="start"><Radio.Indicator /><div><Text fw={600}>{v.titel}</Text><Text size="sm" c="dimmed">{v.beschreibung}</Text></div></Group>
+              </Radio.Card>
+            ))}
+          </Stack>
+        </Radio.Group>
+        <Group justify="end"><Button variant="default" onClick={schliessen}>Abbrechen</Button><Button loading={laeuft} onClick={() => void anlegen()}>Anlegen</Button></Group>
+      </Stack>
+    </Modal>
+  );
+}
