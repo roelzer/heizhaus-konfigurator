@@ -14,7 +14,7 @@ from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
 from app.modelle import Basis, Bauteil, Benutzer
 from app.groessen import GroessenGrenze
 from app.csv_import import ImportFehler, importieren
-from app.routen import auth, bauteile, benutzer, plaene, projekte
+from app.routen import auth, bauteile, benutzer, cad, plaene, projekte
 from app.sicherheit import Anmeldebremse, passwort_fehler, passwort_hashen, passwort_pruefen
 
 API = "/api/v1"
@@ -106,6 +106,7 @@ def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> 
     app.include_router(projekte.router, prefix=API)
     app.include_router(plaene.router, prefix=API)
     app.include_router(bauteile.router, prefix=API)
+    app.include_router(cad.router, prefix=API)
     app.add_middleware(GroessenGrenze, einstellungen=einst)
     return app
 
