@@ -58,3 +58,18 @@ export function sammlerVolumenstrom(v: Verteiler): number {
 export function sammlerDn(v: Verteiler): Nennweite {
   return v.sammler.dn ?? dnVorschlag(sammlerVolumenstrom(v), V_MAX_SAMMLER_m_s);
 }
+
+/** Annahme: Rauheit Stahlrohr 0,045 mm, Wasser 70 °C (ν = 0,41·10⁻⁶ m²/s, ρ = 978 kg/m³). Nur als Richtwert. */
+const RAUHEIT_mm = 0.045;
+const NU_m2_s = 0.41e-6;
+const RHO_kg_m3 = 978;
+
+/** Druckgefälle R in Pa/m (Darcy-Weisbach, Reibungszahl nach Swamee-Jain; laminar 64/Re) */
+export function druckgefaelle_Pa_m(volumenstrom: number, dn: Nennweite): number {
+  const v = geschwindigkeit_m_s(volumenstrom, dn);
+  if (v <= 0) return 0;
+  const d = innendurchmesser_mm(dn) / 1000;
+  const re = (v * d) / NU_m2_s;
+  const lambda = re < 2300 ? 64 / re : 0.25 / Math.log10(RAUHEIT_mm / 1000 / (3.7 * d) + 5.74 / re ** 0.9) ** 2;
+  return (lambda / d) * (RHO_kg_m3 * v * v) / 2;
+}

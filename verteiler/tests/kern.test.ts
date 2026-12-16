@@ -241,3 +241,41 @@ describe('2D-Ansichten', () => {
     expect(Number(tiefe.text)).toBeGreaterThanOrEqual(v.sammler.achsabstand_mm);
   });
 });
+
+describe('Befestigung', () => {
+  const basis = VORLAGEN.find((x) => x.id === 'heizhaus-400')!.erzeuge();
+  const mit = (b: 'stuetzen' | 'rahmen' | 'wandkonsole') => ({ ...basis, sammler: { ...basis.sammler, befestigung: b } });
+  it('Wandkonsolen: keine Stützen und Fußplatten, Konsolen in der Stückliste, Gestell reicht bis zur Wand', () => {
+    const v = mit('wandkonsole');
+    const a = berechneAufbau(v);
+    const st = berechneStueckliste(v, a);
+    expect(st.positionen.some((p) => p.schluessel === 'stuetze' || p.schluessel === 'fussplatte')).toBe(false);
+    expect(st.positionen.find((p) => p.schluessel === 'konsole')?.menge).toBe(a.fuesse_x_mm.length);
+    const gestell = a.koerper.filter((k) => k.rolle === 'gestell');
+    expect(Math.min(...gestell.map((k) => k.mitte[1]))).toBeGreaterThan(100); // nichts steht auf dem Boden
+  });
+  it('Grundrahmen: Rahmen in Metern, Stützen kürzer als ohne Rahmen', () => {
+    const st = berechneStueckliste(mit('rahmen'));
+    const st0 = berechneStueckliste(mit('stuetzen'));
+    const h = (x: typeof st) => Number(/H = (\d+)/.exec(x.positionen.find((p) => p.schluessel === 'stuetze')!.merkmal)![1]);
+    expect(h(st0) - h(st)).toBe(80);
+    expect(st.positionen.find((p) => p.schluessel === 'rahmen')?.einheit).toBe('m');
+  });
+  it('alte Dateien ohne Befestigung werden mit Stützen eingelesen', () => {
+    const roh = JSON.parse(JSON.stringify(basis));
+    delete roh.sammler.befestigung;
+    expect(liesVerteiler(roh).sammler.befestigung).toBe('stuetzen');
+  });
+});
+
+describe('Druckgefälle', () => {
+  it('liegt im üblichen Bereich und steigt mit dem Volumenstrom', async () => {
+    const { druckgefaelle_Pa_m } = await import('../src/kern/hydraulik');
+    // DN 80 (Innen 82,5 mm), 15 m³/h → v ≈ 0,78 m/s; Tabellenwerte Stahlrohr liegen bei etwa 70–90 Pa/m
+    const r = druckgefaelle_Pa_m(15, 80);
+    expect(r).toBeGreaterThan(60);
+    expect(r).toBeLessThan(100);
+    expect(druckgefaelle_Pa_m(20, 80)).toBeGreaterThan(r);
+    expect(druckgefaelle_Pa_m(0, 80)).toBe(0);
+  });
+});

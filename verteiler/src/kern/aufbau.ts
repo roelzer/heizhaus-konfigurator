@@ -6,7 +6,7 @@
 import type { Abgang, Nennweite, Verteiler } from './modell';
 import {
   BAULAENGE_mm, FUSSPLATTE_mm, KASTEN_KANTE_mm, MAX_FUSSABSTAND_mm, MISCHER_HOEHE_ANTEIL,
-  MONTAGEFREIHEIT_mm, PUMPE_BREITE_mm, ROHR, STUETZE_KANTE_mm,
+  KONSOLE_PROFIL_mm, KONSOLE_WANDABSTAND_mm, MONTAGEFREIHEIT_mm, PUMPE_BREITE_mm, RAHMEN_PROFIL_mm, ROHR, STUETZE_KANTE_mm,
 } from './masse';
 import { abgangDn, sammlerDn } from './hydraulik';
 
@@ -131,11 +131,28 @@ export function berechneAufbau(v: Verteiler): Aufbau {
   const fuesse: number[] = [];
   for (let i = 0; i < nFuesse; i++) fuesse.push(rand + ((laenge - 2 * rand) * i) / (nFuesse - 1));
   const stuetzeH = Math.max(0, y0 - quer / 2);
-  for (const xf of fuesse) {
-    for (const z of [zVL, zRL]) {
-      k.push({ art: 'quader', bauteil: 'gestell', rolle: 'gestell', mitte: [xf, stuetzeH / 2, z], groesse: [STUETZE_KANTE_mm, stuetzeH, STUETZE_KANTE_mm] });
-      k.push({ art: 'quader', bauteil: 'gestell', rolle: 'gestell', mitte: [xf, 6, z], groesse: [FUSSPLATTE_mm, 12, FUSSPLATTE_mm] });
+  const g = (mitte: Vec3, groesse: Vec3) => k.push({ art: 'quader', bauteil: 'gestell', rolle: 'gestell', mitte, groesse });
+  if (s.befestigung === 'wandkonsole') {
+    // Konsolen unter den Sammlern, Wand hinter dem Rücklauf
+    const zWand = zRL + quer / 2 + KONSOLE_WANDABSTAND_mm;
+    const zVorn = zVL - quer / 2;
+    const yK = y0 - quer / 2 - KONSOLE_PROFIL_mm / 2;
+    for (const xf of fuesse) {
+      g([xf, yK, (zVorn + zWand) / 2], [KONSOLE_PROFIL_mm, KONSOLE_PROFIL_mm, zWand - zVorn]);
+      g([xf, yK - 60, zWand - 6], [160, 250, 12]);
     }
+  } else {
+    const rahmen = s.befestigung === 'rahmen';
+    const fussH = rahmen ? RAHMEN_PROFIL_mm : 0;
+    const hS = Math.max(0, stuetzeH - fussH);
+    for (const xf of fuesse) {
+      for (const z of [zVL, zRL]) {
+        g([xf, fussH + hS / 2, z], [STUETZE_KANTE_mm, hS, STUETZE_KANTE_mm]);
+        if (!rahmen) g([xf, 6, z], [FUSSPLATTE_mm, 12, FUSSPLATTE_mm]);
+      }
+      if (rahmen) g([xf, RAHMEN_PROFIL_mm / 2, 0], [RAHMEN_PROFIL_mm, RAHMEN_PROFIL_mm, zRL - zVL + RAHMEN_PROFIL_mm]);
+    }
+    if (rahmen) for (const z of [zVL, zRL]) g([laenge / 2, RAHMEN_PROFIL_mm / 2, z], [laenge, RAHMEN_PROFIL_mm, RAHMEN_PROFIL_mm]);
   }
 
   // 4. Abgänge

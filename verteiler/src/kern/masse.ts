@@ -47,6 +47,11 @@ export const MAX_FUSSABSTAND_mm = 1500;
 /** Fußplatte (quadratisch) und Stützen-Kante, A */
 export const FUSSPLATTE_mm = 160;
 export const STUETZE_KANTE_mm = 80;
+/** Annahme: Grundrahmen aus U-Profil 80 mm (Höhe = Breite) */
+export const RAHMEN_PROFIL_mm = 80;
+/** Annahme: Abstand Rücklauf-Außenkante bis Wand bei Wandkonsolen */
+export const KONSOLE_WANDABSTAND_mm = 150;
+export const KONSOLE_PROFIL_mm = 60;
 
 /** Bauhöhen von Armaturen (Länge entlang des Stutzens), A – Richtwerte bis zur Bauteilbibliothek (Phase 3) */
 export const BAULAENGE_mm = {

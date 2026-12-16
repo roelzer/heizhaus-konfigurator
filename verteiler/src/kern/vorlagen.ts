@@ -13,7 +13,7 @@ function abgang(id: string, name: string, art: Abgang['art'], leistung_kW: numbe
 function basis(name: string): Verteiler {
   return {
     version: 1, name, medium: 'heizung', vorlauf_C: 80,
-    sammler: { profil: 'kasten', dn: null, material: 'stahl', achsabstand_mm: 400, achshoehe_mm: 700, ueberstand_mm: 300 },
+    sammler: { profil: 'kasten', dn: null, material: 'stahl', achsabstand_mm: 400, achshoehe_mm: 700, ueberstand_mm: 300, befestigung: 'stuetzen' },
     abgaenge: [],
     zubehoer: { entluefter: true, entleerung: true, hydraulischeWeiche: false, manometerSammler: true, thermometerSammler: true },
     daemmung: { aktiv: false, dicke_mm: 40 },

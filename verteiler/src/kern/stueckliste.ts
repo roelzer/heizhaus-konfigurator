@@ -3,6 +3,7 @@ import type { Verteiler } from './modell';
 import { berechneAufbau, hatMischer, type Aufbau } from './aufbau';
 import { abgangDn } from './hydraulik';
 import { artikel } from './katalog';
+import { KONSOLE_WANDABSTAND_mm, RAHMEN_PROFIL_mm } from './masse';
 
 export type Gruppe = 'Sammler' | 'Abgänge' | 'Pumpen' | 'Armaturen' | 'Messtechnik' | 'Gestell' | 'Zubehör' | 'Dämmung';
 
@@ -72,8 +73,17 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
 
   const hoehe = Math.max(0, s.achshoehe_mm - aufbau.sammlerQuer_mm / 2);
   const n = aufbau.fuesse_x_mm.length * 2;
-  add('Gestell', 'stuetze', 'Stütze Vierkantrohr 80×80', `H = ${Math.round(hoehe)} mm`, n);
-  add('Gestell', 'fussplatte', 'Fußplatte mit Dübel', '160×160×12', n);
+  if (s.befestigung === 'wandkonsole') {
+    const tiefe = s.achsabstand_mm + aufbau.sammlerQuer_mm + KONSOLE_WANDABSTAND_mm;
+    add('Gestell', 'konsole', 'Wandkonsole Vierkantrohr 60×60 mit Ankerplatte', `L = ${Math.round(tiefe)} mm`, aufbau.fuesse_x_mm.length);
+    add('Gestell', 'duebel', 'Schwerlastanker (Satz je Konsole)', 'M12', aufbau.fuesse_x_mm.length);
+  } else if (s.befestigung === 'rahmen') {
+    add('Gestell', 'stuetze', 'Stütze Vierkantrohr 80×80', `H = ${Math.round(Math.max(0, hoehe - RAHMEN_PROFIL_mm))} mm`, n);
+    add('Gestell', 'rahmen', 'Grundrahmen U-Profil 80', '', round3((2 * aufbau.sammlerLaenge_mm + aufbau.fuesse_x_mm.length * (s.achsabstand_mm + RAHMEN_PROFIL_mm)) / 1000), 'm');
+  } else {
+    add('Gestell', 'stuetze', 'Stütze Vierkantrohr 80×80', `H = ${Math.round(hoehe)} mm`, n);
+    add('Gestell', 'fussplatte', 'Fußplatte mit Dübel', '160×160×12', n);
+  }
 
   const z = v.zubehoer;
   if (z.entluefter) add('Zubehör', 'entluefter', 'Schnellentlüfter mit Absperrung', 'DN 15', 1);

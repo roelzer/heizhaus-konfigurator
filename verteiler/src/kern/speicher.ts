@@ -45,6 +45,7 @@ export function liesVerteiler(roh: unknown): Verteiler {
       achsabstand_mm: zahl(s.achsabstand_mm, std.sammler.achsabstand_mm, GRENZEN.achsabstand_mm.min, GRENZEN.achsabstand_mm.max),
       achshoehe_mm: zahl(s.achshoehe_mm, std.sammler.achshoehe_mm, GRENZEN.achshoehe_mm.min, GRENZEN.achshoehe_mm.max),
       ueberstand_mm: zahl(s.ueberstand_mm, std.sammler.ueberstand_mm, GRENZEN.ueberstand_mm.min, GRENZEN.ueberstand_mm.max),
+      befestigung: wahl(s.befestigung, ['stuetzen', 'rahmen', 'wandkonsole'] as const, 'stuetzen'),
     },
     abgaenge,
     zubehoer: {

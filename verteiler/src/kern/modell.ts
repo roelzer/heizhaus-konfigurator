@@ -67,7 +67,10 @@ export interface Sammler {
   achshoehe_mm: number;
   /** Überstand vor dem ersten und nach dem letzten Abgang */
   ueberstand_mm: number;
+  /** Aufstellung: Stützen mit Fußplatten, Grundrahmen auf dem Boden oder Wandkonsolen (Wand hinter dem Rücklauf) */
+  befestigung: Befestigung;
 }
+export type Befestigung = 'stuetzen' | 'rahmen' | 'wandkonsole';
 
 export interface Zubehoer {
   entluefter: boolean;

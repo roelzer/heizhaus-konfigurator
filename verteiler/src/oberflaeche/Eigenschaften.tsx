@@ -4,7 +4,7 @@ import { IconArrowDown, IconArrowUp, IconCopy, IconTrash } from '@tabler/icons-r
 import type { ReactNode } from 'react';
 import * as ae from '../kern/aenderungen';
 import type { Aufbau } from '../kern/aufbau';
-import { abgangDn, abgangVolumenstrom, geschwindigkeit_m_s, sammlerDn, sammlerVolumenstrom } from '../kern/hydraulik';
+import { abgangDn, abgangVolumenstrom, druckgefaelle_Pa_m, geschwindigkeit_m_s, sammlerDn, sammlerVolumenstrom } from '../kern/hydraulik';
 import { DN_REIHE, type Nennweite, type Verteiler } from '../kern/modell';
 import { Schalter, Text, Wahl, Zahl, mm, zahl } from './felder';
 
@@ -58,7 +58,8 @@ function SammlerFelder({ v, aufbau, setze }: { v: Verteiler; aufbau: Aufbau; set
           <Zahl label="Achshöhe über Boden" wert={s.achshoehe_mm} einheit="mm" schritt={50} aendern={(x) => setze((w) => ae.aendereSammler(w, { achshoehe_mm: x }))} />
           <Zahl label="Achsabstand VL–RL" wert={s.achsabstand_mm} einheit="mm" schritt={50} aendern={(x) => setze((w) => ae.aendereSammler(w, { achsabstand_mm: x }))} />
           <Zahl label="Überstand je Ende" wert={s.ueberstand_mm} einheit="mm" schritt={50} aendern={(x) => setze((w) => ae.aendereSammler(w, { ueberstand_mm: x }))} />
-          <Zahl label="Gestellfüße" wert={aufbau.fuesse_x_mm.length} einheit="Paar" aendern={() => {}} deaktiviert />
+          <Wahl label="Befestigung" wert={s.befestigung} optionen={[{ value: 'stuetzen', label: 'Stützen mit Fußplatten' }, { value: 'rahmen', label: 'Grundrahmen' }, { value: 'wandkonsole', label: 'Wandkonsolen' }]} aendern={(x) => setze((w) => ae.aendereSammler(w, { befestigung: x }))} />
+          <Zahl label={s.befestigung === 'wandkonsole' ? 'Konsolen' : 'Stützenpaare'} wert={aufbau.fuesse_x_mm.length} aendern={() => {}} deaktiviert />
         </SimpleGrid>
       </Abschnitt>
     </Stack>
@@ -117,7 +118,7 @@ function AbgangFelder({ v, id, aufbau, setze, waehle }: { v: Verteiler; id: stri
           <Tooltip label="Entfernen"><ActionIcon variant="subtle" color="red" aria-label="Entfernen" onClick={() => { setze((w) => ae.entferneAbgang(w, id)); waehle(null); }}><IconTrash size={18} /></ActionIcon></Tooltip>
         </Group>
       </Group>
-      <T size="sm" c="dimmed">{zahl(q, 2)} m³/h · DN {lage.dn} · {zahl(geschwindigkeit_m_s(q, lage.dn), 2)} m/s · Position {mm(lage.x_mm)}</T>
+      <T size="sm" c="dimmed">{zahl(q, 2)} m³/h · DN {lage.dn} · {zahl(geschwindigkeit_m_s(q, lage.dn), 2)} m/s · R ≈ {Math.round(druckgefaelle_Pa_m(q, lage.dn))} Pa/m · Position {mm(lage.x_mm)}</T>
       <Text label="Bezeichnung" wert={a.name} aendern={(x) => sa({ name: x })} />
       <SimpleGrid cols={2}>
         <Wahl label="Art" wert={a.art} optionen={[{ value: 'erzeuger', label: 'Erzeuger' }, { value: 'verbraucher', label: 'Heizkreis / Verbraucher' }, { value: 'puffer', label: 'Puffer' }, { value: 'reserve', label: 'Reserve' }]} aendern={(x) => sa({ art: x })} />
