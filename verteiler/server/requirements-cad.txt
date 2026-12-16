@@ -1,0 +1,3 @@
+# Optional: nur für die CAD-Exporte. Fehlen sie, meldet GET /api/v1/cad/faehigkeiten false und die Exporte antworten 501.
+cadquery-ocp>=7.7
+ifcopenshell>=0.8
