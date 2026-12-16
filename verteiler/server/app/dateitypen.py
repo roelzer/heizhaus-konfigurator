@@ -27,7 +27,7 @@ def endung(dateiname: str) -> str:
     return dateiname.rsplit(".", 1)[-1].lower() if "." in dateiname else ""
 
 
-def _ist_text(kopf: bytes) -> bool:
+def ist_text(kopf: bytes) -> bool:
     """Klartext: keine NUL-Bytes und kaum Steuerzeichen am Dateianfang."""
     if b"\x00" in kopf:
         return False
@@ -49,15 +49,15 @@ def kopf_passt(art: str, kopf: bytes) -> bool:
         if kopf.startswith(b"AutoCAD Binary DXF"):
             return True
         # Textformat: Gruppencode 0 + SECTION, davor höchstens Kommentarzeilen (Gruppencode 999)
-        return _ist_text(text) and re.match(rb"(\s*999\r?\n[^\n]*\n)*\s*0\s*\r?\n\s*SECTION", text) is not None
+        return ist_text(text) and re.match(rb"(\s*999\r?\n[^\n]*\n)*\s*0\s*\r?\n\s*SECTION", text) is not None
     if art == "iso10303":  # STEP und IFC (Klartext-Austauschformat ISO 10303-21)
-        return _ist_text(text) and text.lstrip().startswith(b"ISO-10303-21;")
+        return ist_text(text) and text.lstrip().startswith(b"ISO-10303-21;")
     if art == "glb":
         return kopf.startswith(b"glTF")
     if art == "json":
-        return _ist_text(text) and text.lstrip().startswith(b"{")
+        return ist_text(text) and text.lstrip().startswith(b"{")
     if art == "text":
-        return _ist_text(text)
+        return ist_text(text)
     raise ValueError(f"unbekannte Prüfart {art}")
 
 

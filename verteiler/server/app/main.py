@@ -11,9 +11,10 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
 from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
-from app.modelle import Basis, Benutzer
+from app.modelle import Basis, Bauteil, Benutzer
 from app.groessen import GroessenGrenze
-from app.routen import auth, benutzer, plaene, projekte
+from app.csv_import import ImportFehler, importieren
+from app.routen import auth, bauteile, benutzer, plaene, projekte
 from app.sicherheit import Anmeldebremse, passwort_fehler, passwort_hashen, passwort_pruefen
 
 API = "/api/v1"
@@ -61,6 +62,22 @@ def _benutzer_einrichten(einst: Einstellungen, fabrik) -> None:
                               "oder den Benutzer löschen.")
 
 
+def _beispiel_bauteile_laden(einst: Einstellungen, fabrik) -> None:
+    """Nur beim allerersten Start (leere Bibliothek). Ein Fehler in der Beispieldatei verhindert den Start sichtbar."""
+    with fabrik() as db:
+        if db.scalar(select(Bauteil.id).limit(1)) is not None:
+            return
+        try:
+            ergebnis = importieren(db, einst.beispiel_bauteile.read_bytes())
+        except (OSError, ImportFehler) as e:
+            raise Startfehler(f"Beispiel-Bauteile {einst.beispiel_bauteile} nicht lesbar: {e}") from e
+        if ergebnis.fehler:
+            db.rollback()
+            erster = ergebnis.fehler[0]
+            raise Startfehler(f"Beispiel-Bauteile fehlerhaft, Zeile {erster['zeile']}: {erster['text']}")
+        db.commit()
+
+
 def _ungueltig(_: Request, fehler: RequestValidationError) -> JSONResponse:
     teile = []
     for f in fehler.errors()[:5]:
@@ -75,6 +92,7 @@ def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> 
     Basis.metadata.create_all(engine)
     fabrik = sessionmaker(engine, expire_on_commit=False)
     _benutzer_einrichten(einst, fabrik)
+    _beispiel_bauteile_laden(einst, fabrik)
 
     app = FastAPI(title="Verteiler-Konfigurator", version="1.0", openapi_url=None if einst.produktion else "/openapi.json",
                   docs_url=None if einst.produktion else "/docs", redoc_url=None)
@@ -87,6 +105,7 @@ def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> 
     app.include_router(benutzer.router, prefix=API)
     app.include_router(projekte.router, prefix=API)
     app.include_router(plaene.router, prefix=API)
+    app.include_router(bauteile.router, prefix=API)
     app.add_middleware(GroessenGrenze, einstellungen=einst)
     return app
 
