@@ -251,7 +251,7 @@ def test_produktion_ohne_erst_admin_startet_nicht(tmp_path):
 def test_produktion_verweigert_datenbank_mit_beispiel_passwort(tmp_path):
     erstelle_app(Einstellungen(daten_ordner=tmp_path)).state.engine.dispose()  # Demo-Nutzer mit Erst-Passwort
     e = Einstellungen(umgebung="produktion", daten_ordner=tmp_path, geheimnis="x" * 32)
-    with pytest.raises(Startfehler, match="Erst-Passwort"):
+    with pytest.raises(Startfehler, match="Demo-Konten"):
         erstelle_app(e)
 
 
@@ -284,3 +284,30 @@ def test_bremse_vergisst_alte_eintraege(uhr):
     uhr.vor(minutes=15)
     bremse.fehlversuch("letzter@example.org")
     assert len(bremse._fehler) == 1
+
+
+def test_produktion_verweigert_demo_konten_auch_nach_passwortwechsel(tmp_path):
+    a = erstelle_app(Einstellungen(daten_ordner=tmp_path, erstes_passwort=ERST_PASSWORT))
+    c = neuer_client(a)
+    anmelden(c, ADMIN)
+    assert c.post(f"{API}/auth/passwort", json={"alt": ERST_PASSWORT, "neu": NEUES_PASSWORT}, headers=csrf(c)).status_code == 200
+    a.state.engine.dispose()
+    (tmp_path / ERSTPASSWORT_DATEI).unlink(missing_ok=True)
+    with pytest.raises(Startfehler, match="Demo-Konten"):
+        erstelle_app(Einstellungen(umgebung="produktion", daten_ordner=tmp_path, geheimnis="x" * 32))
+
+
+def test_zu_tief_verschachteltes_json_wird_abgelehnt_und_nichts_gespeichert(konstruktion):
+    tief: dict = {}
+    zeiger = tief
+    for _ in range(300):
+        zeiger["a"] = {}
+        zeiger = zeiger["a"]
+    daten = {"schluessel": "tief", "kategorie": "armatur", "bezeichnung": "T", "masse": tief}
+    r = konstruktion.post(f"{API}/bauteile", json=daten,
+                          headers=csrf(konstruktion))
+    assert r.status_code == 422
+    assert konstruktion.get(f"{API}/bauteile").status_code == 200
+    r = konstruktion.post(f"{API}/projekte", json={"name": "P", "verteiler": tief}, headers=csrf(konstruktion))
+    assert r.status_code == 422
+    assert konstruktion.get(f"{API}/projekte").status_code == 200

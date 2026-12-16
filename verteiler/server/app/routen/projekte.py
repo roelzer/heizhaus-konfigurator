@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app import ablage
 from app.deps import ALLE, NUR_ADMIN, PFLEGE, Angemeldet, get_db
-from app.hilfen import LISTE_MAX, Kurztext, Langtext, Titel, like_muster, name_von, nicht_gefunden, zeit_text
+from app.hilfen import LISTE_MAX, JsonObjekt, Kurztext, Langtext, Titel, like_muster, name_von, nicht_gefunden, zeit_text
 from app.modelle import Projekt, Stand
 
 router = APIRouter(prefix="/projekte", tags=["Projekte"])
@@ -19,7 +19,7 @@ class ProjektNeu(BaseModel):
     kunde: Kurztext = ""
     ort: Kurztext = ""
     notiz: Langtext = ""
-    verteiler: dict
+    verteiler: JsonObjekt
 
 
 class ProjektAendern(BaseModel):
@@ -27,7 +27,7 @@ class ProjektAendern(BaseModel):
     kunde: Kurztext
     ort: Kurztext
     notiz: Langtext
-    verteiler: dict
+    verteiler: JsonObjekt
     version: int
 
 

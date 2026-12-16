@@ -114,3 +114,21 @@ Modelle 50 MB, CSV 5 MB. Jede Liste ≤ 500 Einträge (auch `/katalog`).
 no-referrer`, API-Antworten zusätzlich `Cache-Control: no-store`. Tabellen werden beim Start angelegt
 (`create_all`, keine Migrationen). Die Oberfläche wird ausgeliefert, sobald `verteiler/dist/index.html` existiert
 (auch in der Entwicklung).
+
+## Betrieb im Firmennetz (Produktion)
+
+Der Server lauscht absichtlich nur auf `127.0.0.1`. Ins Netz kommt er ausschließlich über einen HTTPS-Vorschaltserver
+auf demselben Rechner (z. B. Caddy, nginx oder IIS mit dem Firmenzertifikat), nie im Entwicklungsmodus.
+
+1. `npm run build` im Ordner `verteiler` (Oberfläche nach `verteiler/dist`).
+2. Neue, leere Datenbank verwenden (Entwicklungsdaten nicht übernehmen; der Server verweigert den Start, solange
+   Demo-Konten `@verteiler.local` existieren).
+3. Umgebungsvariablen setzen: `VERTEILER_UMGEBUNG=produktion`, `VERTEILER_GEHEIMNIS` (mindestens 32 zufällige Zeichen),
+   `VERTEILER_ADMIN_EMAIL` und `VERTEILER_ADMIN_PASSWORT` (nur für den Erststart), optional `VERTEILER_DATEN_ORDNER`.
+4. Vorschaltserver: HTTPS auf Port 443, Weiterleitung an `http://127.0.0.1:8090` (bei Caddy: `reverse_proxy 127.0.0.1:8090`
+   mit dem Firmenzertifikat). Ohne HTTPS ist in Produktion keine Anmeldung möglich (Cookies sind `Secure`).
+5. Datensicherung: den Datenordner (`daten/verteiler.db` und `daten/dateien/`) täglich sichern und das Wiederherstellen
+   einmal ausprobieren.
+
+Bekannte Grenze: Die Anmeldebremse sperrt eine E-Mail nach 5 Fehlversuchen für 15 Minuten, auch für den echten Nutzer.
+Im Firmennetz bewusst einfach gehalten; ein zweites Admin-Konto hilft, wenn das erste gesperrt ist.

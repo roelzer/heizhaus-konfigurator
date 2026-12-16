@@ -64,6 +64,11 @@ def _benutzer_einrichten(einst: Einstellungen, fabrik) -> None:
                     db.add(Benutzer(email=email, name=name, rolle=rolle, passwort_hash=hash_, muss_passwort_aendern=True))
             db.commit()
         elif einst.produktion:
+            # Demo-Konten aus der Entwicklung (auch mit früherem, öffentlich bekanntem Passwort) nie in Produktion
+            demo = [b.email for b in vorhanden if b.email.endswith("@verteiler.local")]
+            if demo:
+                raise Startfehler("In Produktion gibt es noch Demo-Konten aus der Entwicklung (" + ", ".join(sorted(demo))
+                                  + "). Bitte eine neue Datenbank verwenden oder diese Konten vorher löschen.")
             datei = einst.daten_ordner / ERSTPASSWORT_DATEI
             erst = datei.read_text(encoding="utf-8").strip().splitlines()[-1] if datei.exists() else None
             if erst and any(passwort_pruefen(erst, b.passwort_hash) for b in vorhanden):

@@ -125,7 +125,7 @@ function stuecklisteSeite(d: jsPDF, st: Stueckliste, k: PdfKopf, titel: string, 
   }
   if (mitPreisen) {
     y += 3;
-    d.setFont('helvetica', 'bold'); d.text(`Summe netto: ${euro(st.summe_eur)}`, 205, y, { align: 'right' });
+    d.setFont('helvetica', 'bold'); d.text(st.ohnePreis > 0 ? `Summe netto (unvollständig, ${st.ohnePreis} Positionen ohne Preis): ${euro(st.summe_eur)}` : `Summe netto: ${euro(st.summe_eur)}`, 205, y, { align: 'right' });
     d.setFont('helvetica', 'normal');
     if (st.ohnePreis > 0) { y += 5; d.setTextColor(154, 83, 0); d.text(`${st.ohnePreis} Positionen ohne Preis (in der Bauteilbibliothek ergänzen).`, 205, y, { align: 'right' }); d.setTextColor(20, 33, 43); }
   }

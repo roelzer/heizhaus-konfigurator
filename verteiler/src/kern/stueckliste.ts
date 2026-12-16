@@ -122,7 +122,7 @@ export function stuecklisteCsv(st: Stueckliste, kopf: { projekt: string; verteil
     if (x === null) return '';
     let t = typeof x === 'number' ? String(x).replace('.', ',') : x;
     if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
-    return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   const zeilen = [
     ['Projekt', kopf.projekt], ['Verteiler', kopf.verteiler], [],

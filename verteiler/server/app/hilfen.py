@@ -26,6 +26,27 @@ Titel = Annotated[str, StringConstraints(max_length=200), AfterValidator(_nicht_
 Kurztext = Annotated[str, StringConstraints(max_length=200)]
 Langtext = Annotated[str, StringConstraints(max_length=20_000)]
 
+#: höchste erlaubte Verschachtelung gespeicherter JSON-Daten (das Verteiler-Modell braucht weniger als 10)
+JSON_TIEFE_MAX = 32
+
+
+def _tiefe_begrenzen(wert: dict) -> dict:
+    """Zu tief verschachteltes JSON lässt sich später nicht mehr ausliefern (Rekursionsgrenze) – vorher ablehnen."""
+    stapel: list[tuple[Any, int]] = [(wert, 1)]
+    while stapel:
+        obj, tiefe = stapel.pop()
+        if tiefe > JSON_TIEFE_MAX:
+            raise ValueError(f"zu tief verschachtelt (höchstens {JSON_TIEFE_MAX} Ebenen)")
+        if isinstance(obj, dict):
+            stapel.extend((v, tiefe + 1) for v in obj.values())
+        elif isinstance(obj, list):
+            stapel.extend((v, tiefe + 1) for v in obj)
+    return wert
+
+
+#: JSON-Objekt mit begrenzter Tiefe (Verteiler, Maße, Kalibrierung, Platzierung)
+JsonObjekt = Annotated[dict, AfterValidator(_tiefe_begrenzen)]
+
 
 def zeit_text(zeit: datetime) -> str:
     return zeit.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

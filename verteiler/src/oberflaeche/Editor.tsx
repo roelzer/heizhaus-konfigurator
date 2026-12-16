@@ -153,7 +153,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const warnZahl = hinweise.filter((h) => h.stufe === 'warnung').length;
 
   return (
-    <AppShell header={{ height: tokens.kopfzeile }} navbar={{ width: 270, breakpoint: 'sm' }} aside={{ width: 400, breakpoint: 'md' }} padding="md">
+    <AppShell header={{ height: tokens.kopfzeile }} navbar={{ width: 270, breakpoint: 'sm' }} aside={{ width: 400, breakpoint: 'md', collapsed: { desktop: tab === 'stueckliste' || tab === '2d', mobile: true } }} padding="md">
       <AppShell.Header>
         <Kopfzeile sitzung={sitzung}>
           <Tooltip label="Zur Projektliste"><ActionIcon variant="subtle" aria-label="Zur Projektliste" onClick={zurueck}><IconChevronLeft size={20} /></ActionIcon></Tooltip>

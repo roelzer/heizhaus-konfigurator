@@ -65,7 +65,10 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { ansicht.current?.zeige(aufbau, null); }, [aufbau]);
+  useEffect(() => { const t = setTimeout(() => ansicht.current?.alles(), 100); return () => clearTimeout(t); }, []);
 
+  const frisch = useRef<string | null>(null);
+  const [panelOffen, setPanelOffen] = useState(true);
   const letzte = useRef<Record<string, { kal: Kalibrierung; plz: Platzierung }>>({});
   const ausstehend = useRef<{ id: string; kal: Kalibrierung; plz: Platzierung } | null>(null);
 
@@ -104,9 +107,17 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
         setKal(zuletzt?.kal ?? eintrag.kalibrierung ?? STANDARD_KALIBRIERUNG);
         setPlz(zuletzt?.plz ?? eintrag.platzierung ?? STANDARD_PLATZIERUNG);
         bereit.current = true;
+        if (frisch.current === eintrag.id) frisch.current = null;
         setTimeout(() => a.alles(), 50);
       } catch (e) {
         notifications.show({ color: 'red', title: `„${eintrag.dateiname}“ nicht lesbar`, message: (e as Error).message });
+        // gerade hochgeladene, nicht lesbare Datei nicht im Projekt behalten
+        if (frisch.current === eintrag.id && !ab) {
+          frisch.current = null;
+          ablage.loesche(projektId, eintrag.id).catch(() => undefined);
+          setAktivId(null);
+          setPlaene((l) => l.filter((x) => x.id !== eintrag.id));
+        }
       } finally {
         if (!ab) setLaedt(false);
       }
@@ -206,6 +217,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     if (f.size > MAX_PLAN_BYTES) { notifications.show({ color: 'red', message: 'Datei ist größer als 100 MB.' }); return; }
     try {
       const e = await ablage.hochladen(projektId, f);
+      frisch.current = e.id;
       setPlaene((l) => [...l, e]);
       setAktivId(e.id);
     } catch (err) { notifications.show({ color: 'red', message: (err as Error).message }); }
@@ -238,9 +250,13 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   return (
     <div style={{ position: 'relative', height: '100%' }}>
       <div ref={ref} className="ansicht3d" />
-      {laedt && <Group style={{ position: 'absolute', top: 16, right: 16, zIndex: 3 }}><Loader size="sm" /><Text size="sm">Plan wird geladen …</Text></Group>}
+      {laedt && <Group style={{ position: 'absolute', top: 52, right: 16, zIndex: 3 }}><Loader size="sm" /><Text size="sm">Plan wird geladen …</Text></Group>}
       {modus && <Badge size="lg" style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3 }}>{MODUS_TEXT[modus]} (Esc bricht ab)</Badge>}
-      <Card style={{ position: 'absolute', top: 12, left: 12, bottom: 12, width: 330, zIndex: 2 }} p="sm" onKeyDown={(e) => { if (e.key === 'Escape') setModus(null); }}>
+      <Group gap={6} style={{ position: 'absolute', top: 12, right: 12, zIndex: 3 }}>
+        <Button size="xs" variant="default" onClick={() => ansicht.current?.alles()}>Alles anzeigen</Button>
+        <Button size="xs" variant="default" onClick={() => setPanelOffen((x) => !x)}>{panelOffen ? 'Bedienfeld ausblenden' : 'Bedienfeld zeigen'}</Button>
+      </Group>
+      <Card style={{ position: 'absolute', top: 12, left: 12, bottom: 12, width: 330, zIndex: 2, display: panelOffen ? undefined : 'none' }} p="sm" onKeyDown={(e) => { if (e.key === 'Escape') setModus(null); }}>
         <ScrollArea h="100%" type="auto" offsetScrollbars>
           <Stack gap="sm">
             <Text size="xs" fw={600} c="dimmed" tt="uppercase">Kundenplan</Text>
@@ -295,7 +311,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
                 </Group>
                 {plz.raumhoehe_m !== null && !nurLesen && (
                   <Button size="xs" variant="light" onClick={() => setze((w) => ae.aendereRaum(w, { hoehe_mm: Math.round((plz.raumhoehe_m ?? 0) * 1000) }))}>
-                    In die Prüfung übernehmen (jetzt {m2(v.raum.hoehe_mm / 1000)} m)
+                    Für die Prüfung übernehmen (bisher {m2(v.raum.hoehe_mm / 1000)})
                   </Button>
                 )}
 

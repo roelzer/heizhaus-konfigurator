@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app import ablage
 from app.dateitypen import MIME, PLAN_ENDUNGEN, endung, sicherer_dateiname
 from app.deps import ALLE, PFLEGE, Angemeldet, get_db
-from app.hilfen import LISTE_MAX, json_groesse_pruefen, nicht_gefunden, zeit_text
+from app.hilfen import LISTE_MAX, JsonObjekt, json_groesse_pruefen, nicht_gefunden, zeit_text
 from app.modelle import Plan
 from app.routen.projekte import projekt_laden
 
@@ -23,8 +23,8 @@ PLAN_JSON_MAX_BYTES = 64 * 1024
 
 
 class PlanAendern(BaseModel):
-    kalibrierung: dict | None = None
-    platzierung: dict | None = None
+    kalibrierung: JsonObjekt | None = None
+    platzierung: JsonObjekt | None = None
 
 
 def aus(p: Plan) -> dict:

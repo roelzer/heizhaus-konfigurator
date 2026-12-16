@@ -16,7 +16,12 @@ export function App() {
   const [zustand, setZustand] = useState<'pruefe' | 'anmelden' | 'bereit'>('pruefe');
   const [benutzer, setBenutzer] = useState<Benutzer | null>(null);
   const [ablage, setAblage] = useState<Ablage>(lokaleAblage);
-  const [projektId, setProjektId] = useState<string | null>(null);
+  // geöffnetes Projekt in der Adresse merken, damit Neuladen im Projekt bleibt
+  const [projektId, setProjektIdRoh] = useState<string | null>(() => /^#projekt=([\w-]{1,64})$/.exec(window.location.hash)?.[1] ?? null);
+  const setProjektId = useCallback((id: string | null) => {
+    setProjektIdRoh(id);
+    window.history.replaceState(null, '', id ? `#projekt=${id}` : window.location.pathname + window.location.search);
+  }, []);
   const [seite, setSeite] = useState<'projekte' | 'bibliothek' | 'benutzer'>('projekte');
 
   const starte = useCallback(async () => {

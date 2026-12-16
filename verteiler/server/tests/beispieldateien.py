@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 GUELTIG: dict[str, bytes] = {
+    "las": b"LASF" + b"\x00" * 300,
     "dxf": b"  0\nSECTION\n  2\nHEADER\n  0\nENDSEC\n  0\nEOF\n",
     "dwg": b"AC1032" + b"\x00" * 50,
     "pdf": b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
@@ -18,6 +19,7 @@ GUELTIG: dict[str, bytes] = {
 
 #: falscher Inhalt unter richtiger Endung
 FALSCH: dict[str, bytes] = {
+    "las": b"LAZ komprimiert, kein LASF-Kopf",
     "dxf": b"MZ\x90\x00\x03\x00\x00\x00",
     "dwg": b"PK\x03\x04 kein dwg",
     "pdf": b"\x89PNG\r\n\x1a\n",

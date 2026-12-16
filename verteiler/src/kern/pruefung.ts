@@ -29,7 +29,7 @@ export function pruefe(v: Verteiler, auf: Aufbau): Hinweis[] {
 
   const vS = sammlerVolumenstrom(v);
   const geschwS = geschwindigkeit_m_s(vS, auf.sammlerDn);
-  if (v.sammler.dn !== null && geschwS > V_MAX_SAMMLER_m_s) h.push({ stufe: 'warnung', bauteil: 'sammler-vl', text: `Sammler DN ${auf.sammlerDn}: ${ms(geschwS)} – Vorschlag höchstens ${ms(V_MAX_SAMMLER_m_s)}.` });
+  if (geschwS > V_MAX_SAMMLER_m_s) h.push({ stufe: 'warnung', bauteil: 'sammler-vl', text: v.sammler.dn !== null ? `Sammler DN ${auf.sammlerDn}: ${ms(geschwS)} – Vorschlag höchstens ${ms(V_MAX_SAMMLER_m_s)}.` : `Sammler: auch mit der größten Nennweite DN ${auf.sammlerDn} sind es ${ms(geschwS)} (Vorschlag höchstens ${ms(V_MAX_SAMMLER_m_s)}). Zwei Sammler oder größeres Profil prüfen.` });
 
   v.abgaenge.forEach((a, i) => {
     const lage = auf.abgaenge[i];
@@ -39,7 +39,7 @@ export function pruefe(v: Verteiler, auf: Aufbau): Hinweis[] {
     if (lage.dn > auf.sammlerDn) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: DN ${lage.dn} ist größer als der Sammler (DN ${auf.sammlerDn}).` });
     const q = abgangVolumenstrom(a);
     const geschw = geschwindigkeit_m_s(q, lage.dn);
-    if (a.dn !== null && geschw > V_MAX_ABGANG_m_s) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: DN ${lage.dn} ergibt ${ms(geschw)} – Vorschlag höchstens ${ms(V_MAX_ABGANG_m_s)}.` });
+    if (geschw > V_MAX_ABGANG_m_s) h.push({ stufe: 'warnung', bauteil: a.id, text: a.dn !== null ? `„${a.name}“: DN ${lage.dn} ergibt ${ms(geschw)} – Vorschlag höchstens ${ms(V_MAX_ABGANG_m_s)}.` : `„${a.name}“: auch mit der größten Nennweite DN ${lage.dn} sind es ${ms(geschw)} (Vorschlag höchstens ${ms(V_MAX_ABGANG_m_s)}).` });
     if (a.art !== 'reserve' && !(a.leistung_kW > 0)) h.push({ stufe: 'hinweis', bauteil: a.id, text: `„${a.name}“: keine Leistung eingetragen, Nennweite und Volumenstrom fehlen.` });
     if (a.pumpe && a.pumpe.anschluss_dn !== lage.dn) h.push({ stufe: 'hinweis', bauteil: a.id, text: `„${a.name}“: Pumpe hat DN ${a.pumpe.anschluss_dn}, Abgang DN ${lage.dn} – Reduzierung nötig.` });
   });

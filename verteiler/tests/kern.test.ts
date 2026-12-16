@@ -289,3 +289,21 @@ describe('Prüfung mit Dämmung', () => {
     expect(pruefe(w, berechneAufbau(w)).filter((x) => /Decke|höher als der Raum/.test(x.text))).toEqual([]);
   });
 });
+
+describe('Geschwindigkeit bei automatischer Nennweite', () => {
+  it('warnt, wenn selbst die größte Nennweite die Grenze nicht hält', () => {
+    const b = VORLAGEN[0].erzeuge();
+    const v = { ...b, abgaenge: b.abgaenge.map((a, i) => (i === 0 ? { ...a, dn: null, leistung_kW: 20000, spreizung_K: 10 } : a)) };
+    const h = pruefe(v, berechneAufbau(v));
+    expect(h.some((x) => x.bauteil === v.abgaenge[0].id && /größten Nennweite/.test(x.text))).toBe(true);
+    expect(h.some((x) => x.bauteil === 'sammler-vl' && /größten Nennweite/.test(x.text))).toBe(true);
+  });
+});
+
+describe('CSV-Schutz Wagenrücklauf', () => {
+  it('setzt Felder mit CR in Anführungszeichen', () => {
+    const v = { ...VORLAGEN[0].erzeuge(), name: 'A\r=1+1' };
+    const csv = stuecklisteCsv(berechneStueckliste(v), { projekt: 'P', verteiler: v.name });
+    expect(csv).toContain('"A\r=1+1"');
+  });
+});

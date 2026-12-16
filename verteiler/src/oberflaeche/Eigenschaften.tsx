@@ -50,7 +50,7 @@ function SammlerFelder({ v, aufbau, setze }: { v: Verteiler; aufbau: Aufbau; set
           <Wahl label="Form" wert={s.profil} optionen={[{ value: 'kasten', label: 'Kastenprofil' }, { value: 'rund', label: 'Rohr' }]} aendern={(x) => setze((w) => ae.aendereSammler(w, { profil: x }))} />
           <Wahl label="Nennweite" wert={s.dn === null ? 'auto' : String(s.dn)} optionen={DN_OPTIONEN(auto)} aendern={(x) => setze((w) => ae.aendereSammler(w, { dn: x === 'auto' ? null : (Number(x) as Nennweite) }))} />
           <Wahl label="Werkstoff" wert={s.material} optionen={[{ value: 'stahl', label: 'Stahl' }, { value: 'edelstahl', label: 'Edelstahl' }]} aendern={(x) => setze((w) => ae.aendereSammler(w, { material: x }))} />
-          <Zahl label="Außenmaß" wert={aufbau.sammlerQuer_mm} einheit="mm" aendern={() => {}} deaktiviert nachkomma={1} />
+          <Zahl label="Außenmaß" beschreibung="aus der Nennweite" wert={aufbau.sammlerQuer_mm} einheit="mm" aendern={() => {}} deaktiviert nachkomma={1} />
         </SimpleGrid>
       </Abschnitt>
       <Abschnitt titel="Lage">
@@ -59,7 +59,7 @@ function SammlerFelder({ v, aufbau, setze }: { v: Verteiler; aufbau: Aufbau; set
           <Zahl label="Achsabstand VL–RL" wert={s.achsabstand_mm} einheit="mm" schritt={50} aendern={(x) => setze((w) => ae.aendereSammler(w, { achsabstand_mm: x }))} />
           <Zahl label="Überstand je Ende" wert={s.ueberstand_mm} einheit="mm" schritt={50} aendern={(x) => setze((w) => ae.aendereSammler(w, { ueberstand_mm: x }))} />
           <Wahl label="Befestigung" wert={s.befestigung} optionen={[{ value: 'stuetzen', label: 'Stützen mit Fußplatten' }, { value: 'rahmen', label: 'Grundrahmen' }, { value: 'wandkonsole', label: 'Wandkonsolen' }]} aendern={(x) => setze((w) => ae.aendereSammler(w, { befestigung: x }))} />
-          <Zahl label={s.befestigung === 'wandkonsole' ? 'Konsolen' : 'Stützenpaare'} wert={aufbau.fuesse_x_mm.length} aendern={() => {}} deaktiviert />
+          <Zahl label={s.befestigung === 'wandkonsole' ? 'Konsolen' : 'Stützenpaare'} beschreibung="berechnet aus der Länge" wert={aufbau.fuesse_x_mm.length} aendern={() => {}} deaktiviert />
         </SimpleGrid>
       </Abschnitt>
     </Stack>

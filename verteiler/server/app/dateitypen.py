@@ -11,6 +11,7 @@ import unicodedata
 PLAN_ENDUNGEN = {
     "dxf": "dxf", "dwg": "dwg", "pdf": "pdf", "png": "png", "jpg": "jpeg", "jpeg": "jpeg",
     "ifc": "iso10303", "step": "iso10303", "stp": "iso10303", "obj": "text", "gltf": "json", "glb": "glb",
+    "las": "las",
 }
 MODELL_ENDUNGEN = {"glb": "glb", "gltf": "json", "step": "iso10303", "stp": "iso10303"}
 
@@ -54,6 +55,8 @@ def kopf_passt(art: str, kopf: bytes) -> bool:
         return ist_text(text) and text.lstrip().startswith(b"ISO-10303-21;")
     if art == "glb":
         return kopf.startswith(b"glTF")
+    if art == "las":  # Punktwolke (ASPRS LAS), LAZ ist nicht erlaubt
+        return kopf.startswith(b"LASF")
     if art == "json":
         return ist_text(text) and text.lstrip().startswith(b"{")
     if art == "text":

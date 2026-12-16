@@ -38,7 +38,7 @@ Stand 2026-12-16. Server: Python 3.12+, FastAPI, SQLAlchemy 2, Datenbank SQLite 
 | POST | /projekte/{id}/staende | admin, konstruktion | `{titel}` → speichert aktuellen `verteiler` als Stand |
 | GET | /projekte/{id}/staende/{sid} | alle | mit `verteiler` |
 | GET | /projekte/{id}/plaene | alle | `[{id, dateiname, art, groesse_bytes, hochgeladen_am, kalibrierung (JSON|null), platzierung (JSON|null)}]` |
-| POST | /projekte/{id}/plaene | admin, konstruktion | multipart `datei`; erlaubt: dxf, dwg, pdf, png, jpg, jpeg, ifc, step, stp, obj, gltf, glb; höchstens 100 MB; Dateiinhalt wird nach Endung grob geprüft (Magic Bytes bzw. Textkopf) |
+| POST | /projekte/{id}/plaene | admin, konstruktion | multipart `datei`; erlaubt: dxf, dwg, pdf, png, jpg, jpeg, ifc, step, stp, obj, gltf, glb, las; höchstens 100 MB; Dateiinhalt wird nach Endung grob geprüft (Magic Bytes bzw. Textkopf) |
 | GET | /projekte/{id}/plaene/{pid}/datei | alle | Datei als Download (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`) |
 | PATCH | /projekte/{id}/plaene/{pid} | admin, konstruktion | `{kalibrierung?, platzierung?}` (JSON, höchstens 64 KB) |
 | DELETE | /projekte/{id}/plaene/{pid} | admin, konstruktion | |

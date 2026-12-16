@@ -13,7 +13,7 @@ from app import ablage
 from app.csv_import import DN_MAX, ImportFehler, KeinText, importieren
 from app.dateitypen import MODELL_ENDUNGEN, endung, sicherer_dateiname
 from app.deps import ALLE, NUR_ADMIN, PFLEGE, Angemeldet, get_db
-from app.hilfen import LISTE_MAX, Langtext, Titel, like_muster, nicht_gefunden
+from app.hilfen import LISTE_MAX, JsonObjekt, Langtext, Titel, like_muster, nicht_gefunden
 from app.modelle import KATEGORIEN, Bauteil, Vorlage
 from app.routen.plaene import datei_antwort
 
@@ -33,7 +33,7 @@ class BauteilNeu(BaseModel):
     bezeichnung: Annotated[str, StringConstraints(max_length=300, strip_whitespace=True, min_length=1)]
     artikelnr: Annotated[str, StringConstraints(max_length=100)] = ""
     dn: Nennweite | None = None
-    masse: dict = Field(default_factory=dict)
+    masse: JsonObjekt = Field(default_factory=dict)
     gewicht_kg: Zahl | None = None
     preis_eur: Zahl | None = None
     aktiv: bool = True
@@ -46,7 +46,7 @@ class BauteilAendern(BaseModel):
     bezeichnung: Annotated[str, StringConstraints(max_length=300, strip_whitespace=True, min_length=1)] | None = None
     artikelnr: Annotated[str, StringConstraints(max_length=100)] | None = None
     dn: Nennweite | None = None
-    masse: dict | None = None
+    masse: JsonObjekt | None = None
     gewicht_kg: Zahl | None = None
     preis_eur: Zahl | None = None
     aktiv: bool | None = None
@@ -59,7 +59,7 @@ _LEERBAR = {"dn", "gewicht_kg", "preis_eur"}
 class VorlageNeu(BaseModel):
     titel: Titel
     beschreibung: Langtext = ""
-    verteiler: dict
+    verteiler: JsonObjekt
 
 
 def aus(b: Bauteil) -> dict:
