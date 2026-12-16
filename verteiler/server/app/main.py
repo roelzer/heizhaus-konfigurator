@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
@@ -86,6 +87,18 @@ def _ungueltig(_: Request, fehler: RequestValidationError) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": "Ungültige Eingabe – " + "; ".join(teile)})
 
 
+_KOPFZEILEN = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"}
+
+
+async def _sicherheits_kopfzeilen(request: Request, weiter):
+    antwort = await weiter(request)
+    for name, wert in _KOPFZEILEN.items():
+        antwort.headers.setdefault(name, wert)
+    if request.url.path.startswith(API):
+        antwort.headers["Cache-Control"] = "no-store"  # Projekt- und Benutzerdaten nicht in Zwischenspeichern
+    return antwort
+
+
 def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> FastAPI:
     einst.pruefen()
     engine = _engine(einst)
@@ -108,6 +121,10 @@ def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> 
     app.include_router(bauteile.router, prefix=API)
     app.include_router(cad.router, prefix=API)
     app.add_middleware(GroessenGrenze, einstellungen=einst)
+    app.middleware("http")(_sicherheits_kopfzeilen)
+    if (einst.oberflaeche_ordner / "index.html").is_file():
+        # nach den API-Routen eingehängt: /api/... gewinnt immer
+        app.mount("/", StaticFiles(directory=einst.oberflaeche_ordner, html=True), name="oberflaeche")
     return app
 
 
