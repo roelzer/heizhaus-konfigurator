@@ -1,14 +1,15 @@
-import { Badge, Group, ScrollArea, Stack, Table, Text } from '@mantine/core';
+import { Badge, Button, Group, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import type { Stueckliste } from '../kern/stueckliste';
 import { euro, zahl } from './felder';
 
-export function StuecklisteTabelle({ st }: { st: Stueckliste }) {
+export function StuecklisteTabelle({ st, fehlendeAnlegen }: { st: Stueckliste; fehlendeAnlegen?: () => void }) {
   return (
     <Stack h="100%" gap={0}>
       <Group justify="space-between" px="md" py="sm">
         <Text fw={600}>{st.positionen.length} Positionen</Text>
         <Group gap="xs">
           {st.ohnePreis > 0 && <Badge color="orange">{st.ohnePreis} ohne Preis</Badge>}
+          {st.ohnePreis > 0 && fehlendeAnlegen && <Button size="xs" variant="light" onClick={fehlendeAnlegen}>Fehlende Positionen in der Bibliothek anlegen</Button>}
           <Text fw={600} className="zahl">Summe {euro(st.summe_eur)}</Text>
         </Group>
       </Group>

@@ -1,14 +1,15 @@
 import { ActionIcon, AppShell, Badge, Button, Card, FileButton, Group, Menu, Modal, Radio, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconDots, IconFileImport, IconLogout, IconPlus, IconSearch } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { IconBooks, IconDots, IconFileImport, IconLogout, IconPlus, IconSearch, IconUsers } from '@tabler/icons-react';
+import { useEffect, useMemo, useState } from 'react';
+import type { EigeneVorlage } from '../daten/bibliothek';
 import type { ProjektKopf } from '../daten/ablage';
 import { liesVerteiler } from '../kern/speicher';
 import { VORLAGEN } from '../kern/vorlagen';
 import { darfBearbeiten, type Sitzung } from './App';
 import { tokens } from '../theme';
 
-const ROLLE: Record<string, string> = { admin: 'Admin', konstruktion: 'Konstruktion', vertrieb: 'Vertrieb' };
+export const ROLLE: Record<string, string> = { admin: 'Admin', konstruktion: 'Konstruktion', vertrieb: 'Vertrieb' };
 
 export function Kopfzeile({ sitzung, children }: { sitzung: Sitzung; children?: React.ReactNode }) {
   return (
@@ -29,7 +30,7 @@ export function Kopfzeile({ sitzung, children }: { sitzung: Sitzung; children?: 
   );
 }
 
-export function Projektliste({ sitzung, oeffne }: { sitzung: Sitzung; oeffne: (id: string) => void }) {
+export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oeffne: (id: string) => void; seite: (s: 'bibliothek' | 'benutzer') => void }) {
   const [liste, setListe] = useState<ProjektKopf[] | null>(null);
   const [suche, setSuche] = useState('');
   const [neuOffen, setNeuOffen] = useState(false);
@@ -59,7 +60,13 @@ export function Projektliste({ sitzung, oeffne }: { sitzung: Sitzung; oeffne: (i
 
   return (
     <AppShell header={{ height: tokens.kopfzeile }} padding="xl">
-      <AppShell.Header><Kopfzeile sitzung={sitzung}><Title order={2}>Verteiler-Konfigurator</Title></Kopfzeile></AppShell.Header>
+      <AppShell.Header>
+        <Kopfzeile sitzung={sitzung}>
+          <Title order={2}>Verteiler-Konfigurator</Title>
+          <Button variant="subtle" leftSection={<IconBooks size={16} />} onClick={() => seite('bibliothek')}>Bauteilbibliothek</Button>
+          {sitzung.benutzer?.rolle === 'admin' && <Button variant="subtle" leftSection={<IconUsers size={16} />} onClick={() => seite('benutzer')}>Benutzer</Button>}
+        </Kopfzeile>
+      </AppShell.Header>
       <AppShell.Main>
         <Stack maw={1200} mx="auto">
           <Group justify="space-between">
@@ -111,10 +118,16 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
   const [ort, setOrt] = useState('');
   const [vorlage, setVorlage] = useState('heizhaus-400');
   const [laeuft, setLaeuft] = useState(false);
+  const [eigene, setEigene] = useState<EigeneVorlage[]>([]);
+  useEffect(() => { if (offen) sitzung.bibliothek.vorlagen().then(setEigene).catch(() => setEigene([])); }, [offen, sitzung.bibliothek]);
+  const alle = useMemo(() => [
+    ...VORLAGEN.map((v) => ({ id: v.id, titel: v.titel, beschreibung: v.beschreibung, erzeuge: v.erzeuge })),
+    ...eigene.map((v) => ({ id: `eigen:${v.id}`, titel: v.titel, beschreibung: v.beschreibung || 'Eigene Vorlage', erzeuge: () => structuredClone(v.verteiler) })),
+  ], [eigene]);
   const anlegen = async () => {
     setLaeuft(true);
     try {
-      const v = VORLAGEN.find((x) => x.id === vorlage)!.erzeuge();
+      const v = (alle.find((x) => x.id === vorlage) ?? alle[0]).erzeuge();
       const p = await sitzung.ablage.neu({ name: name.trim() || v.name, kunde: kunde.trim(), ort: ort.trim(), notiz: '', verteiler: v });
       schliessen();
       fertig(p.id);
@@ -134,7 +147,7 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
         </Group>
         <Radio.Group label="Startvorlage" value={vorlage} onChange={setVorlage}>
           <Stack gap="xs" mt="xs">
-            {VORLAGEN.map((v) => (
+            {alle.map((v) => (
               <Radio.Card key={v.id} value={v.id} p="md" radius="md">
                 <Group wrap="nowrap" align="start"><Radio.Indicator /><div><Text fw={600}>{v.titel}</Text><Text size="sm" c="dimmed">{v.beschreibung}</Text></div></Group>
               </Radio.Card>

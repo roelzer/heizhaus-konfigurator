@@ -10,6 +10,8 @@ import { berechneAufbau } from '../kern/aufbau';
 import type { Verteiler } from '../kern/modell';
 import { pruefe } from '../kern/pruefung';
 import { berechneStueckliste, stuecklisteCsv } from '../kern/stueckliste';
+import { fehlendeBauteile } from '../kern/bauteile';
+import { ladeKatalog } from '../daten/bibliothek';
 import { rueckgaengig, schritt, starteVerlauf, wiederholen, type Verlauf } from '../kern/verlauf';
 import { tokens } from '../theme';
 import { darfBearbeiten, type Sitzung } from './App';
@@ -34,6 +36,8 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const [speicher, setSpeicher] = useState<Speicherzustand>('gespeichert');
   const [staendeOffen, setStaendeOffen] = useState(false);
   const [schriftfeldOffen, setSchriftfeldOffen] = useState(false);
+  const [vorlageOffen, setVorlageOffen] = useState(false);
+  const [katalogStand, setKatalogStand] = useState(0);
   const ansicht = useRef<VerteilerAnsicht | null>(null);
   const nurLesen = !darfBearbeiten(sitzung.benutzer);
 
@@ -47,7 +51,19 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const v = verlauf?.jetzt ?? null;
   const aufbau = useMemo(() => (v ? berechneAufbau(v) : null), [v]);
   const hinweise = useMemo(() => (v && aufbau ? pruefe(v, aufbau) : []), [v, aufbau]);
-  const st = useMemo(() => (v && aufbau ? berechneStueckliste(v, aufbau) : null), [v, aufbau]);
+  // katalogStand: nach Änderungen an der Bibliothek neu rechnen
+  const st = useMemo(() => (v && aufbau ? berechneStueckliste(v, aufbau) : null), [v, aufbau, katalogStand]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fehlendeAnlegen = async () => {
+    if (!st) return;
+    try {
+      const neu = fehlendeBauteile(st, await sitzung.bibliothek.liste());
+      for (const b of neu) await sitzung.bibliothek.neu(b);
+      await ladeKatalog(sitzung.bibliothek);
+      setKatalogStand((x) => x + 1);
+      notifications.show({ color: 'green', message: `${neu.length} Bauteile in der Bibliothek angelegt. Artikelnummer und Preis dort ergänzen.` });
+    } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
+  };
 
   const setze = useCallback((f: (w: Verteiler) => Verteiler) => {
     if (nurLesen) return;
@@ -130,6 +146,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
               <Menu.Item onClick={() => speichereDatei(stuecklisteCsv(st, { projekt: projekt.name, verteiler: v.name }), dateiname(`${projekt.name} Stückliste`, 'csv'), 'text/csv;charset=utf-8')}>Stückliste als CSV (Excel)</Menu.Item>
               <Exporte projekt={projekt} v={v} aufbau={aufbau} st={st} ansicht={ansicht} benutzer={sitzung.benutzer} schriftfeld={() => setSchriftfeldOffen(true)} />
               <Menu.Divider />
+              {!nurLesen && <Menu.Item onClick={() => setVorlageOffen(true)}>Als Vorlage speichern …</Menu.Item>}
               <Menu.Item onClick={() => speichereDatei(JSON.stringify(v, null, 2), dateiname(projekt.name, 'verteiler.json'), 'application/json')}>Verteiler als Datei (JSON)</Menu.Item>
             </Menu.Dropdown>
           </Menu>
@@ -159,7 +176,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
             {tab === 'plan' && <Kundenplan sitzung={sitzung} projektId={projekt.id} v={v} aufbau={aufbau} nurLesen={nurLesen} setze={setze} waehle={setAuswahl} />}
           </Tabs.Panel>
           <Tabs.Panel value="stueckliste" style={{ flex: 1, minHeight: 0, background: 'var(--ep-flaeche)', borderRadius: 16 }}>
-            <StuecklisteTabelle st={st} />
+            <StuecklisteTabelle st={st} fehlendeAnlegen={nurLesen ? undefined : () => void fehlendeAnlegen()} />
           </Tabs.Panel>
           <Tabs.Panel value="pruefung" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             <Pruefliste hinweise={hinweise} waehle={(id) => { setAuswahl(id); setTab('3d'); }} />
@@ -172,6 +189,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
       </AppShell.Aside>
 
       {schriftfeldOffen && <SchriftfeldDialog offen schliessen={() => setSchriftfeldOffen(false)} />}
+      {vorlageOffen && <VorlageSichern v={v} sitzung={sitzung} schliessen={() => setVorlageOffen(false)} />}
       <Versionen offen={staendeOffen} schliessen={() => setStaendeOffen(false)} sitzung={sitzung} projekt={projekt} nurLesen={nurLesen} laden={(neu) => setze(() => neu)} />
     </AppShell>
   );
@@ -208,6 +226,27 @@ function Versionen({ offen, schliessen, sitzung, projekt, nurLesen, laden }: { o
             {!liste.length && <Table.Tr><Table.Td colSpan={5}><Text c="dimmed" size="sm">Noch keine Stände gesichert.</Text></Table.Td></Table.Tr>}
           </Table.Tbody>
         </Table>
+      </Stack>
+    </Modal>
+  );
+}
+
+function VorlageSichern({ v, sitzung, schliessen }: { v: Verteiler; sitzung: Sitzung; schliessen: () => void }) {
+  const [titel, setTitel] = useState(v.name);
+  const [beschreibung, setBeschreibung] = useState('');
+  const sichern = async () => {
+    try {
+      await sitzung.bibliothek.sichereVorlage(titel.trim() || v.name, beschreibung.trim(), v);
+      notifications.show({ color: 'green', message: 'Vorlage gespeichert. Sie steht beim nächsten neuen Projekt zur Auswahl.' });
+      schliessen();
+    } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
+  };
+  return (
+    <Modal opened onClose={schliessen} title="Als Vorlage speichern" centered>
+      <Stack>
+        <TextInput label="Titel" value={titel} maxLength={120} onChange={(e) => setTitel(e.currentTarget.value)} data-autofocus />
+        <TextInput label="Beschreibung" value={beschreibung} maxLength={500} onChange={(e) => setBeschreibung(e.currentTarget.value)} />
+        <Group justify="flex-end"><Button variant="default" onClick={schliessen}>Abbrechen</Button><Button onClick={() => void sichern()}>Speichern</Button></Group>
       </Stack>
     </Modal>
   );
