@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+daten/verteiler.db
+daten/verteiler.db-*
+daten/dateien/

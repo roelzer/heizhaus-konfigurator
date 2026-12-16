@@ -1,0 +1,91 @@
+"""App-Fabrik: `uvicorn --factory app.main:app_aus_umgebung`."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.orm import sessionmaker
+
+from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler
+from app.modelle import Basis, Benutzer
+from app.routen import auth, projekte
+from app.sicherheit import Anmeldebremse, passwort_fehler, passwort_hashen, passwort_pruefen
+
+API = "/api/v1"
+
+DEMO_NUTZER = (
+    ("admin@verteiler.local", "Administrator", "admin"),
+    ("konstruktion@verteiler.local", "Konstruktion (Demo)", "konstruktion"),
+    ("vertrieb@verteiler.local", "Vertrieb (Demo)", "vertrieb"),
+)
+
+
+def _jetzt() -> datetime:
+    return datetime.now(UTC)
+
+
+def _engine(einst: Einstellungen):
+    if einst.datenbank_url is None:
+        einst.daten_ordner.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(einst.db_url)
+    if engine.dialect.name == "sqlite":
+        @event.listens_for(engine, "connect")
+        def _fremdschluessel(verbindung, _):
+            # SQLite prüft Fremdschlüssel (ON DELETE CASCADE) nur mit diesem Schalter
+            verbindung.execute("PRAGMA foreign_keys=ON")
+    return engine
+
+
+def _benutzer_einrichten(einst: Einstellungen, fabrik) -> None:
+    with fabrik() as db:
+        vorhanden = db.scalars(select(Benutzer)).all()
+        if not vorhanden:
+            if einst.produktion:
+                if not einst.admin_email or not einst.admin_passwort or passwort_fehler(einst.admin_passwort):
+                    raise Startfehler("Erststart in Produktion: VERTEILER_ADMIN_EMAIL und VERTEILER_ADMIN_PASSWORT "
+                                      "(mindestens 12 Zeichen, nicht das Beispiel-Passwort) setzen.")
+                db.add(Benutzer(email=einst.admin_email.strip().lower(), name="Administrator", rolle="admin",
+                                passwort_hash=passwort_hashen(einst.admin_passwort), muss_passwort_aendern=True))
+            else:
+                hash_ = passwort_hashen(BEISPIEL_PASSWORT)
+                for email, name, rolle in DEMO_NUTZER:
+                    db.add(Benutzer(email=email, name=name, rolle=rolle, passwort_hash=hash_, muss_passwort_aendern=True))
+            db.commit()
+        elif einst.produktion and any(passwort_pruefen(BEISPIEL_PASSWORT, b.passwort_hash) for b in vorhanden):
+            raise Startfehler("In Produktion hat noch ein Benutzer das Beispiel-Passwort. Erst in der Entwicklung ändern "
+                              "oder den Benutzer löschen.")
+
+
+def _ungueltig(_: Request, fehler: RequestValidationError) -> JSONResponse:
+    teile = []
+    for f in fehler.errors()[:5]:
+        ort = ".".join(str(x) for x in f.get("loc", ()) if x not in ("body", "query", "path"))
+        teile.append(f"{ort}: {f.get('msg', '')}" if ort else str(f.get("msg", "")))
+    return JSONResponse(status_code=422, content={"detail": "Ungültige Eingabe – " + "; ".join(teile)})
+
+
+def erstelle_app(einst: Einstellungen, uhr: Callable[[], datetime] = _jetzt) -> FastAPI:
+    einst.pruefen()
+    engine = _engine(einst)
+    Basis.metadata.create_all(engine)
+    fabrik = sessionmaker(engine, expire_on_commit=False)
+    _benutzer_einrichten(einst, fabrik)
+
+    app = FastAPI(title="Verteiler-Konfigurator", version="1.0", openapi_url=None if einst.produktion else "/openapi.json",
+                  docs_url=None if einst.produktion else "/docs", redoc_url=None)
+    app.state.einstellungen = einst
+    app.state.sitzungsfabrik = fabrik
+    app.state.uhr = uhr
+    app.state.bremse = Anmeldebremse(uhr)
+    app.add_exception_handler(RequestValidationError, _ungueltig)
+    app.include_router(auth.router, prefix=API)
+    app.include_router(projekte.router, prefix=API)
+    return app
+
+
+def app_aus_umgebung() -> FastAPI:
+    return erstelle_app(Einstellungen.aus_umgebung())
