@@ -4,3 +4,7 @@ line-length = 130
 select = ["E", "F", "W", "I", "B", "UP"]
 # FastAPI-Stil: Depends()/File() als Standardwert ist dort so vorgesehen
 ignore = ["B008"]
+
+[lint.per-file-ignores]
+# Fixtures werden aus tests/hilfen.py importiert und als Parameter genutzt (pytest-Muster ohne conftest.py)
+"tests/*" = ["F401", "F811"]

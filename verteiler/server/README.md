@@ -15,11 +15,15 @@ Antworten JSON, Fehler immer `{"detail": "<deutscher Text>"}`.
 ## Tests
 
 ```
-.venv/bin/pip install -r requirements-dev.txt -r requirements-cad.txt
+.venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest
+.venv/bin/ruff check app tests
 ```
 
-Die STEP-/IFC-Tests werden nur übersprungen, wenn `cadquery-ocp` bzw. `ifcopenshell` fehlt.
+`requirements-dev.txt` bindet die CAD-Pakete ein: Die STEP-/IFC-Tests laufen immer und lesen die erzeugten Dateien
+mit der jeweiligen Bibliothek wieder ein (kein Überspringen). Fixtures liegen in `tests/hilfen.py` und werden von
+jedem Testmodul importiert (keine `conftest.py`). Der DWG-Konverter wird im Test durch ein kleines Python-Ersatzprogramm
+mit derselben Aufrufform vertreten (Linux und Windows).
 
 ## Einstellungen (Umgebungsvariablen)
 
@@ -27,7 +31,7 @@ Die STEP-/IFC-Tests werden nur übersprungen, wenn `cadquery-ocp` bzw. `ifcopens
 |---|---|
 | `VERTEILER_UMGEBUNG` | `entwicklung` (Standard) oder `produktion` |
 | `VERTEILER_GEHEIMNIS` | in Produktion Pflicht, ≥ 32 Zeichen (Schlüssel für die Sitzungs-Hashes) |
-| `VERTEILER_DATENBANK_URL` | Standard SQLite `daten/verteiler.db`; PostgreSQL z. B. `postgresql+psycopg://…` |
+| `VERTEILER_DATENBANK_URL` | Standard SQLite `daten/verteiler.db`; PostgreSQL z. B. `postgresql+psycopg://…` (Treiber `psycopg[binary]` zusätzlich installieren; noch nicht freigegeben und nicht getestet) |
 | `VERTEILER_DATEN_ORDNER` | Ordner für Datenbank und Dateien (Standard `server/daten`) |
 | `VERTEILER_ADMIN_EMAIL`, `VERTEILER_ADMIN_PASSWORT` | nur Erststart in Produktion: legt den ersten Admin an |
 | `VERTEILER_ODA_KONVERTER` | Pfad zum ODA File Converter; leer = DWG-Umwandlung aus (501) |

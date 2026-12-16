@@ -8,6 +8,7 @@ from pathlib import Path
 SERVER_ORDNER = Path(__file__).resolve().parents[1]
 
 #: Beispiel-Passwort laut Vertrag (nur Entwicklung, muss beim ersten Anmelden geändert werden)
+# dev-team: sicher – vom API-Vertrag vorgegebenes, öffentlich dokumentiertes Erstpasswort; Produktion startet damit nicht
 BEISPIEL_PASSWORT = "Entwicklung-Nur-Lokal-2026!"
 #: Ersatz-Geheimnis für die Entwicklung; in Produktion verboten
 ENTWICKLUNGS_GEHEIMNIS = "entwicklung-nur-lokal-kein-echtes-geheimnis"

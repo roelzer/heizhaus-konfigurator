@@ -1,17 +1,15 @@
-"""Gemeinsame Test-Hilfen: jede Test-App bekommt einen eigenen Datenordner und eine steuerbare Uhr."""
+"""Gemeinsame Test-Hilfen und Fixtures (von jedem Testmodul importiert): jede Test-App bekommt einen eigenen
+Datenordner und eine steuerbare Uhr."""
 from __future__ import annotations
 
-import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from app.konfig import BEISPIEL_PASSWORT, Einstellungen  # noqa: E402
-from app.main import erstelle_app  # noqa: E402
+from app.konfig import BEISPIEL_PASSWORT, Einstellungen
+from app.main import erstelle_app
 
 NEUES_PASSWORT = "Neues-Passwort-2026!"
 ADMIN = "admin@verteiler.local"

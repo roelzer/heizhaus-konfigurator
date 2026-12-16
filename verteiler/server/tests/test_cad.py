@@ -1,23 +1,21 @@
 """CAD-Dienste: STEP-/IFC-Export (mit der jeweiligen Bibliothek wieder eingelesen), DWG-Konverter-Haken, Fähigkeiten."""
 from __future__ import annotations
 
-import importlib.util
 import math
 import os
 import stat
+import sys
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from beispieldateien import GUELTIG
-from conftest import angemeldet, csrf
+from hilfen import admin, angemeldet, app, csrf, einstellungen, konstruktion, uhr, vertrieb
 
 from app import cad
 from app.main import erstelle_app
 
 API = "/api/v1"
-OCP_DA = importlib.util.find_spec("OCP") is not None
-IFC_DA = importlib.util.find_spec("ifcopenshell") is not None
 
 # Körper im Format von src/kern/aufbau.ts (mm, y nach oben)
 QUADER = {"art": "quader", "bauteil": "stuetze-1", "rolle": "gestell", "mitte": [100, 200, 300], "groesse": [10, 20, 30]}
@@ -32,7 +30,8 @@ ZYLINDER_Z = {"art": "zylinder", "bauteil": "abgang-1", "rolle": "ruecklauf", "m
 def test_faehigkeiten(vertrieb):
     r = vertrieb.get(f"{API}/cad/faehigkeiten")
     assert r.status_code == 200
-    assert r.json() == {"step_export": OCP_DA, "ifc_export": IFC_DA, "dwg_import": False}
+    # die Tests setzen die CAD-Pakete voraus (requirements-dev.txt bindet requirements-cad.txt ein)
+    assert r.json() == {"step_export": True, "ifc_export": True, "dwg_import": False}
 
 
 def test_faehigkeiten_ohne_bibliotheken(vertrieb, monkeypatch):
@@ -111,7 +110,6 @@ def _step_lesen(pfad: Path):
     return koerper
 
 
-@pytest.mark.skipif(not OCP_DA, reason="cadquery-ocp nicht installiert")
 def test_step_export_ist_mit_ocp_wieder_einlesbar(vertrieb, tmp_path):
     r = vertrieb.post(f"{API}/cad/export/step", json={"koerper": [QUADER, ZYLINDER]}, headers=csrf(vertrieb))
     assert r.status_code == 200, r.text
@@ -134,7 +132,6 @@ def test_step_export_ist_mit_ocp_wieder_einlesbar(vertrieb, tmp_path):
     assert zbox == pytest.approx((-500, -25, -25, 500, 25, 25), abs=1e-3)
 
 
-@pytest.mark.skipif(not OCP_DA, reason="cadquery-ocp nicht installiert")
 def test_step_zylinder_achsen_y_und_z(vertrieb, tmp_path):
     r = vertrieb.post(f"{API}/cad/export/step", json={"koerper": [ZYLINDER_Y, ZYLINDER_Z]}, headers=csrf(vertrieb))
     pfad = tmp_path / "achsen.step"
@@ -150,7 +147,6 @@ def test_step_zylinder_achsen_y_und_z(vertrieb, tmp_path):
 
 # --- IFC ---
 
-@pytest.mark.skipif(not IFC_DA, reason="ifcopenshell nicht installiert")
 def test_ifc_export_ist_mit_ifcopenshell_wieder_einlesbar(vertrieb, tmp_path):
     import ifcopenshell
     import ifcopenshell.geom
@@ -183,7 +179,6 @@ def test_ifc_export_ist_mit_ifcopenshell_wieder_einlesbar(vertrieb, tmp_path):
             assert box == pytest.approx((-0.5, -0.025, -0.025, 0.5, 0.025, 0.7), abs=1e-3)
 
 
-@pytest.mark.skipif(not IFC_DA, reason="ifcopenshell nicht installiert")
 @pytest.mark.parametrize("daten", [
     {"koerper": [QUADER], "projekt": "", "verteiler_name": "V"},
     {"koerper": [QUADER], "projekt": "P"},
@@ -193,7 +188,6 @@ def test_ifc_kopfdaten_ungueltig(vertrieb, daten):
     assert vertrieb.post(f"{API}/cad/export/ifc", json=daten, headers=csrf(vertrieb)).status_code == 422
 
 
-@pytest.mark.skipif(not IFC_DA, reason="ifcopenshell nicht installiert")
 def test_ifc_sonderzeichen_im_namen(vertrieb, tmp_path):
     import ifcopenshell
     name = "Heizhaus 'Süd'; \\ Ölkeller"
@@ -216,16 +210,29 @@ def test_dwg_ohne_konverter_501(konstruktion):
     assert "VERTEILER_ODA_KONVERTER" in r.json()["detail"]
 
 
-def _fremdprogramm(ordner: Path, skript: str) -> str:
-    """Ersatz für den ODA File Converter (fremdes Programm = Außengrenze): gleiche Aufrufform
-    `<Eingangsordner> <Ausgangsordner> <Version> <Typ> <Rekursiv> <Prüfen> <Filter>`."""
-    pfad = ordner / "oda-ersatz.sh"
-    pfad.write_text("#!/bin/sh\n" + skript)
-    pfad.chmod(pfad.stat().st_mode | stat.S_IXUSR)
+def _fremdprogramm(ordner: Path, python_code: str) -> str:
+    """Ersatz für den ODA File Converter (fremdes Programm = Außengrenze) mit gleicher Aufrufform
+    `<Eingangsordner> <Ausgangsordner> <Version> <Typ> <Rekursiv> <Prüfen> <Filter>`; läuft unter Linux und Windows."""
+    skript = ordner / "oda_ersatz.py"
+    skript.write_text(python_code, encoding="utf-8")
+    if os.name == "nt":
+        pfad = ordner / "oda-ersatz.cmd"
+        pfad.write_text(f'@"{sys.executable}" "{skript}" %*\r\n')
+    else:
+        pfad = ordner / "oda-ersatz"
+        pfad.write_text(f"#!/bin/sh\nexec '{sys.executable}' '{skript}' \"$@\"\n")
+        pfad.chmod(pfad.stat().st_mode | stat.S_IXUSR)
     return str(pfad)
 
 
 DXF_ERGEBNIS = "  0\nSECTION\n  2\nENTITIES\n  0\nENDSEC\n  0\nEOF\n"
+#: schreibt für jede .dwg im Eingangsordner eine .dxf in den Ausgangsordner
+KONVERTER_OK = (
+    "import pathlib, sys\n"
+    "ein, aus = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])\n"
+    "for f in ein.glob('*.dwg'):\n"
+    f"    (aus / (f.stem + '.dxf')).write_bytes({DXF_ERGEBNIS.encode()!r})\n"
+)
 
 
 @pytest.fixture
@@ -236,11 +243,8 @@ def mit_konverter(einstellungen, uhr, tmp_path):
     return bauen
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Ersatzprogramm ist ein Shell-Skript")
 def test_dwg_mit_konverter(mit_konverter):
-    # schreibt für jede .dwg im Eingangsordner eine .dxf in den Ausgangsordner
-    k, v = mit_konverter('for f in "$1"/*.dwg; do n=$(basename "$f" .dwg); '
-                         f'printf \'{DXF_ERGEBNIS.replace(chr(10), "\\n")}\' > "$2/$n.dxf"; done\n')
+    k, v = mit_konverter(KONVERTER_OK)
     assert v.get(f"{API}/cad/faehigkeiten").json()["dwg_import"] is True
     r = k.post(f"{API}/cad/dwg-zu-dxf", files={"datei": ("../Grundriss.dwg", GUELTIG["dwg"])}, headers=csrf(k))
     assert r.status_code == 200, r.text
@@ -249,24 +253,21 @@ def test_dwg_mit_konverter(mit_konverter):
     assert "Grundriss.dxf" in r.headers["content-disposition"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Ersatzprogramm ist ein Shell-Skript")
 def test_dwg_konverter_fehlschlag_502(mit_konverter):
-    k, _ = mit_konverter("echo kaputt >&2\nexit 1\n")
+    k, _ = mit_konverter("import sys\nsys.stderr.write('kaputt')\nsys.exit(1)\n")
     r = k.post(f"{API}/cad/dwg-zu-dxf", files={"datei": ("a.dwg", GUELTIG["dwg"])}, headers=csrf(k))
     assert r.status_code == 502
     assert "Umwandlung" in r.json()["detail"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Ersatzprogramm ist ein Shell-Skript")
 def test_dwg_konverter_ohne_ergebnis_502(mit_konverter):
-    k, _ = mit_konverter("exit 0\n")
+    k, _ = mit_konverter("pass\n")
     r = k.post(f"{API}/cad/dwg-zu-dxf", files={"datei": ("a.dwg", GUELTIG["dwg"])}, headers=csrf(k))
     assert r.status_code == 502
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Ersatzprogramm ist ein Shell-Skript")
 def test_dwg_falscher_inhalt_oder_endung(mit_konverter):
-    k, v = mit_konverter("exit 0\n")
+    k, v = mit_konverter("pass\n")
     assert k.post(f"{API}/cad/dwg-zu-dxf", files={"datei": ("a.dwg", b"PK\x03\x04")}, headers=csrf(k)).status_code == 415
     assert k.post(f"{API}/cad/dwg-zu-dxf", files={"datei": ("a.dxf", GUELTIG["dxf"])}, headers=csrf(k)).status_code == 415
     assert v.post(f"{API}/cad/dwg-zu-dxf", files={"datei": ("a.dwg", GUELTIG["dwg"])}, headers=csrf(v)).status_code == 403

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 from beispieldateien import GUELTIG
-from conftest import csrf
+from hilfen import admin, angemeldet, app, csrf, einstellungen, konstruktion, uhr, vertrieb
 
 from app.konfig import Startfehler
 from app.main import erstelle_app
@@ -49,7 +49,6 @@ def test_beispieldaten_nur_einmal(app, einstellungen, uhr, admin):
     b = admin.get(f"{API}/bauteile", params={"suche": "klappe|DN 80"}).json()[0]
     admin.delete(f"{API}/bauteile/{b['id']}", headers=csrf(admin))
     zweite = erstelle_app(einstellungen, uhr=uhr)  # gleicher Datenordner = Neustart
-    from conftest import angemeldet
     c = angemeldet(zweite, "admin@verteiler.local")
     assert all(x["schluessel"] != "klappe|DN 80" for x in c.get(f"{API}/bauteile", params={"suche": "klappe"}).json())
 
@@ -61,7 +60,6 @@ def test_kaputte_beispieldatei_verhindert_start(einstellungen, tmp_path):
     with pytest.raises(Startfehler, match="Zeile 2"):
         erstelle_app(replace(einstellungen, beispiel_bauteile=datei))
     # nichts halb übernommen: der nächste Start mit der richtigen Datei lädt die vollständigen Beispiele
-    from conftest import angemeldet
     c = angemeldet(erstelle_app(einstellungen), "vertrieb@verteiler.local")
     schluessel = {k["schluessel"] for k in c.get(f"{API}/katalog").json()}
     assert "gut" not in schluessel and "klappe|DN 80" in schluessel
@@ -163,7 +161,6 @@ def test_modell_falscher_typ_oder_inhalt(konstruktion):
 
 
 def test_modell_groesse(einstellungen, uhr):
-    from conftest import angemeldet
     app = erstelle_app(replace(einstellungen, modell_max_bytes=100), uhr=uhr)
     c = angemeldet(app, "konstruktion@verteiler.local")
     b = anlegen(c).json()

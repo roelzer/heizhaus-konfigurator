@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import neuer_client
+from hilfen import admin, app, einstellungen, konstruktion, neuer_client, uhr, vertrieb
 
 from app.konfig import Einstellungen, Startfehler
 from app.main import erstelle_app

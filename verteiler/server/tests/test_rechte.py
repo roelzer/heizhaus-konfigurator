@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 from beispieldateien import GUELTIG
-from conftest import angemeldet, csrf, neuer_client
+from hilfen import admin, angemeldet, app, csrf, einstellungen, konstruktion, neuer_client, uhr, vertrieb
 
 API = "/api/v1"
 JA, NEIN = True, False

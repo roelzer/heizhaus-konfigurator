@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from conftest import csrf
+from hilfen import admin, app, csrf, einstellungen, konstruktion, uhr, vertrieb
 
 from app.csv_import import zahl_de
 

@@ -1,6 +1,5 @@
 -r requirements.txt
+-r requirements-cad.txt
 pytest>=8.2
 httpx>=0.27
-# neuere Starlette-Testclients warnen ohne httpx2
-httpx2>=2.0
 ruff>=0.5

@@ -2,7 +2,21 @@
 from __future__ import annotations
 
 import pytest
-from conftest import ADMIN, KONSTRUKTION, NEUES_PASSWORT, VERTRIEB, anmelden, csrf, neuer_client
+from hilfen import (
+    ADMIN,
+    KONSTRUKTION,
+    NEUES_PASSWORT,
+    VERTRIEB,
+    admin,
+    anmelden,
+    app,
+    csrf,
+    einstellungen,
+    konstruktion,
+    neuer_client,
+    uhr,
+    vertrieb,
+)
 from sqlalchemy import select
 
 from app.konfig import BEISPIEL_PASSWORT, Einstellungen, Startfehler

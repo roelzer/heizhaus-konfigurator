@@ -2,7 +2,19 @@
 from __future__ import annotations
 
 import pytest
-from conftest import KONSTRUKTION, NEUES_PASSWORT, anmelden, csrf, neuer_client
+from hilfen import (
+    KONSTRUKTION,
+    NEUES_PASSWORT,
+    admin,
+    anmelden,
+    app,
+    csrf,
+    einstellungen,
+    konstruktion,
+    neuer_client,
+    uhr,
+    vertrieb,
+)
 
 API = "/api/v1"
 NEU = {"email": "Neu@Firma.example", "name": "Neue Kollegin", "rolle": "vertrieb", "passwort": "Start-Passwort-01"}

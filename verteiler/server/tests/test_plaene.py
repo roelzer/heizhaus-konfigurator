@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import pytest
 from beispieldateien import FALSCH, GUELTIG
-from conftest import angemeldet, csrf
 from fastapi.testclient import TestClient
+from hilfen import admin, angemeldet, app, csrf, einstellungen, konstruktion, uhr, vertrieb
 
 from app.dateitypen import sicherer_dateiname
 from app.main import erstelle_app
