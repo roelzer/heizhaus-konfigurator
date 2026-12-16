@@ -1,0 +1,289 @@
+/**
+ * Aufbau: rechnet aus dem Verteiler-Modell die Lage aller Teile (reine Zahlen, kein three.js).
+ * Koordinaten in mm: x entlang des Sammlers (links → rechts), y nach oben (0 = Fußboden),
+ * z quer zur Wand (Vorlauf hinten = negativ, Rücklauf vorne = positiv).
+ */
+import type { Abgang, Nennweite, Verteiler } from './modell';
+import {
+  BAULAENGE_mm, FUSSPLATTE_mm, KASTEN_KANTE_mm, MAX_FUSSABSTAND_mm, MISCHER_HOEHE_ANTEIL,
+  MONTAGEFREIHEIT_mm, PUMPE_BREITE_mm, ROHR, STUETZE_KANTE_mm,
+} from './masse';
+import { abgangDn, sammlerDn } from './hydraulik';
+
+export type Rolle =
+  | 'vorlauf' | 'ruecklauf' | 'flansch' | 'armatur' | 'pumpe' | 'motor' | 'messgeraet'
+  | 'gestell' | 'daemmung' | 'weiche';
+
+export type Vec3 = [number, number, number];
+
+export type Koerper =
+  | { art: 'zylinder'; bauteil: string; rolle: Rolle; mitte: Vec3; achse: 'x' | 'y' | 'z'; durchmesser_mm: number; laenge_mm: number }
+  | { art: 'quader'; bauteil: string; rolle: Rolle; mitte: Vec3; groesse: Vec3 };
+
+export interface Beschriftung { bauteil: string; text: string; pos: Vec3 }
+
+export interface AbgangLage {
+  id: string;
+  x_mm: number;
+  dn: Nennweite;
+  /** Abstand zum vorigen Abgang (0 beim ersten) */
+  abstand_mm: number;
+  /** nötiger Mindestabstand zum vorigen (Flansche, Pumpen, Montagefreiheit) */
+  mindestabstand_mm: number;
+  /** Länge, die die Einbauten entlang des Stutzens brauchen */
+  einbaulaenge_mm: number;
+  /** y der Anschlussflansch-Oberkante (oben) bzw. -Unterkante (unten) */
+  ende_y_mm: number;
+}
+
+export interface Aufbau {
+  koerper: Koerper[];
+  beschriftungen: Beschriftung[];
+  abgaenge: AbgangLage[];
+  sammlerDn: Nennweite;
+  /** Außenmaß des Sammlers quer (Rohr-Ø oder Kastenkante) */
+  sammlerQuer_mm: number;
+  sammlerLaenge_mm: number;
+  fuesse_x_mm: number[];
+  /** Hüllquader über alle Teile */
+  min: Vec3;
+  max: Vec3;
+}
+
+/** halbe Breite eines Abgangs entlang x (Flansch oder Pumpe) */
+export function halbeBreite_mm(a: Abgang): number {
+  const flansch = ROHR[abgangDn(a)].flansch_mm / 2;
+  if (!a.pumpe) return flansch;
+  const pumpe = (PUMPE_BREITE_mm[a.pumpe.bauart] * (a.pumpe.doppelpumpe ? 2 : 1)) / 2;
+  return Math.max(flansch, pumpe);
+}
+
+export function mindestabstand_mm(vorher: Abgang, a: Abgang): number {
+  return Math.ceil(halbeBreite_mm(vorher) + halbeBreite_mm(a) + MONTAGEFREIHEIT_mm);
+}
+
+export function sammlerQuer_mm(v: Verteiler): number {
+  const aussen = ROHR[sammlerDn(v)].aussen_mm;
+  if (v.sammler.profil === 'rund') return aussen;
+  return KASTEN_KANTE_mm.find((k) => k >= aussen) ?? KASTEN_KANTE_mm[KASTEN_KANTE_mm.length - 1];
+}
+
+/** Länge, die die Einbauten eines Abgangs auf dem Stutzen belegen (ohne Rohrstücke dazwischen). */
+export function einbaulaenge_mm(a: Abgang): number {
+  const sp = 40; // Rohrstück zwischen zwei Einbauten
+  const absperr = a.armaturen.absperrung === 'keine' ? 0 : BAULAENGE_mm[a.armaturen.absperrung];
+  const vl = [absperr, a.pumpe ? a.pumpe.baulaenge_mm : 0, hatMischer(a) ? BAULAENGE_mm.mischer : 0, absperr];
+  const rl = [absperr, a.armaturen.schmutzfaenger ? BAULAENGE_mm.schmutzfaenger : 0,
+    a.armaturen.waermemengenzaehler ? BAULAENGE_mm.waermemengenzaehler : 0, absperr];
+  const summe = (l: number[]) => l.filter((x) => x > 0).reduce((s, x) => s + x + sp, 0);
+  return Math.max(summe(vl), summe(rl)) + BAULAENGE_mm.flanschpaar + 60;
+}
+
+export function hatMischer(a: Abgang): boolean {
+  return !!a.pumpe && (a.pumpe.mischer !== 'keiner' || a.pumpe.ruecklaufanhebung);
+}
+
+export function berechneAufbau(v: Verteiler): Aufbau {
+  const k: Koerper[] = [];
+  const b: Beschriftung[] = [];
+  const s = v.sammler;
+  const dnS = sammlerDn(v);
+  const quer = sammlerQuer_mm(v);
+  const y0 = s.achshoehe_mm;
+  const zVL = -s.achsabstand_mm / 2;
+  const zRL = s.achsabstand_mm / 2;
+
+  // 1. Lage der Abgänge entlang x
+  const lagen: AbgangLage[] = [];
+  let x = s.ueberstand_mm;
+  v.abgaenge.forEach((a, i) => {
+    const min = i === 0 ? 0 : mindestabstand_mm(v.abgaenge[i - 1], a);
+    const abstand = i === 0 ? 0 : (a.abstand_mm ?? min);
+    x += abstand;
+    const richtung = a.seite === 'oben' ? 1 : -1;
+    lagen.push({
+      id: a.id, x_mm: x, dn: abgangDn(a), abstand_mm: abstand, mindestabstand_mm: min,
+      einbaulaenge_mm: einbaulaenge_mm(a), ende_y_mm: y0 + richtung * a.stutzenhoehe_mm,
+    });
+  });
+  const laenge = x + s.ueberstand_mm;
+
+  // 2. Sammler
+  for (const [z, rolle, id] of [[zVL, 'vorlauf', 'sammler-vl'], [zRL, 'ruecklauf', 'sammler-rl']] as const) {
+    if (s.profil === 'rund') {
+      k.push({ art: 'zylinder', bauteil: id, rolle, mitte: [laenge / 2, y0, z], achse: 'x', durchmesser_mm: quer, laenge_mm: laenge });
+    } else {
+      k.push({ art: 'quader', bauteil: id, rolle, mitte: [laenge / 2, y0, z], groesse: [laenge, quer, quer] });
+    }
+    // Endböden
+    for (const xe of [-5, laenge + 5]) {
+      k.push({ art: 'quader', bauteil: id, rolle: 'flansch', mitte: [xe, y0, z], groesse: [10, quer + 10, quer + 10] });
+    }
+    if (v.daemmung.aktiv && v.daemmung.dicke_mm > 0) {
+      const d = quer + 2 * v.daemmung.dicke_mm;
+      k.push({ art: 'quader', bauteil: id, rolle: 'daemmung', mitte: [laenge / 2, y0, z], groesse: [laenge, d, d] });
+    }
+  }
+
+  // 3. Gestell
+  const nFuesse = Math.max(2, Math.ceil(laenge / MAX_FUSSABSTAND_mm) + 1);
+  const rand = Math.min(s.ueberstand_mm / 2, laenge / 4);
+  const fuesse: number[] = [];
+  for (let i = 0; i < nFuesse; i++) fuesse.push(rand + ((laenge - 2 * rand) * i) / (nFuesse - 1));
+  const stuetzeH = Math.max(0, y0 - quer / 2);
+  for (const xf of fuesse) {
+    for (const z of [zVL, zRL]) {
+      k.push({ art: 'quader', bauteil: 'gestell', rolle: 'gestell', mitte: [xf, stuetzeH / 2, z], groesse: [STUETZE_KANTE_mm, stuetzeH, STUETZE_KANTE_mm] });
+      k.push({ art: 'quader', bauteil: 'gestell', rolle: 'gestell', mitte: [xf, 6, z], groesse: [FUSSPLATTE_mm, 12, FUSSPLATTE_mm] });
+    }
+  }
+
+  // 4. Abgänge
+  v.abgaenge.forEach((a, i) => abgangKoerper(a, lagen[i], v, quer, k, b));
+
+  // 5. Zubehör am Sammler
+  const z = v.zubehoer;
+  if (z.entluefter) {
+    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'armatur', mitte: [laenge - 60, y0 + quer / 2 + 60, zVL], achse: 'y', durchmesser_mm: 60, laenge_mm: 120 });
+  }
+  if (z.entleerung) {
+    for (const zz of [zVL, zRL]) {
+      k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'armatur', mitte: [60, y0 - quer / 2 - 50, zz], achse: 'y', durchmesser_mm: 40, laenge_mm: 100 });
+    }
+  }
+  if (z.thermometerSammler) {
+    for (const zz of [zVL, zRL]) {
+      k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'messgeraet', mitte: [laenge - 150, y0, zz + Math.sign(zz) * (quer / 2 + 40)], achse: 'z', durchmesser_mm: 70, laenge_mm: 30 });
+    }
+  }
+  if (z.manometerSammler) {
+    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'messgeraet', mitte: [laenge - 260, y0 + quer / 2 + 80, zVL], achse: 'z', durchmesser_mm: 80, laenge_mm: 30 });
+  }
+  if (z.hydraulischeWeiche) {
+    const dW = ROHR[dnS].aussen_mm * 1.6;
+    const xW = -250 - dW / 2;
+    const hW = s.achsabstand_mm + 600;
+    k.push({ art: 'zylinder', bauteil: 'weiche', rolle: 'weiche', mitte: [xW, y0 + 150, 0], achse: 'y', durchmesser_mm: dW, laenge_mm: hW });
+    for (const [zz, rolle] of [[zVL, 'vorlauf'], [zRL, 'ruecklauf']] as const) {
+      k.push({ art: 'zylinder', bauteil: 'weiche', rolle, mitte: [(xW + 0) / 2, y0, zz], achse: 'x', durchmesser_mm: ROHR[dnS].aussen_mm, laenge_mm: -xW });
+    }
+    k.push({ art: 'quader', bauteil: 'weiche', rolle: 'gestell', mitte: [xW, (y0 + 150 - hW / 2) / 2, 0], groesse: [STUETZE_KANTE_mm, Math.max(10, y0 + 150 - hW / 2), STUETZE_KANTE_mm] });
+    b.push({ bauteil: 'weiche', text: 'Hydraulische Weiche', pos: [xW, y0 + 150 + hW / 2 + 120, 0] });
+  }
+
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const kk of k) {
+    const g = huelle(kk);
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i], kk.mitte[i] - g[i] / 2);
+      max[i] = Math.max(max[i], kk.mitte[i] + g[i] / 2);
+    }
+  }
+  return { koerper: k, beschriftungen: b, abgaenge: lagen, sammlerDn: dnS, sammlerQuer_mm: quer, sammlerLaenge_mm: laenge, fuesse_x_mm: fuesse, min, max };
+}
+
+/** Ausdehnung eines Körpers in x, y, z */
+export function huelle(kk: Koerper): Vec3 {
+  if (kk.art === 'quader') return kk.groesse;
+  const d = kk.durchmesser_mm;
+  const l = kk.laenge_mm;
+  return kk.achse === 'x' ? [l, d, d] : kk.achse === 'y' ? [d, l, d] : [d, d, l];
+}
+
+function abgangKoerper(a: Abgang, lage: AbgangLage, v: Verteiler, quer: number, k: Koerper[], b: Beschriftung[]) {
+  const y0 = v.sammler.achshoehe_mm;
+  const r = a.seite === 'oben' ? 1 : -1;
+  const x = lage.x_mm;
+  const rohr = ROHR[lage.dn];
+  const zVL = -v.sammler.achsabstand_mm / 2;
+  const zRL = v.sammler.achsabstand_mm / 2;
+  const start = y0 + (r * quer) / 2;
+  const ende = lage.ende_y_mm;
+  const stutzenL = Math.abs(ende - start);
+  const id = a.id;
+
+  for (const [z, rolle] of [[zVL, 'vorlauf'], [zRL, 'ruecklauf']] as const) {
+    k.push({ art: 'zylinder', bauteil: id, rolle, mitte: [x, (start + ende) / 2, z], achse: 'y', durchmesser_mm: rohr.aussen_mm, laenge_mm: stutzenL });
+    k.push({ art: 'zylinder', bauteil: id, rolle: 'flansch', mitte: [x, ende - (r * 10), z], achse: 'y', durchmesser_mm: rohr.flansch_mm, laenge_mm: 20 });
+  }
+
+  // Einbauten der Reihe nach entlang des Stutzens (cursor = Abstand vom Sammler)
+  const setze = (_z: number, cursor: number, laenge: number) => start + r * (cursor + laenge / 2);
+  const absperr = a.armaturen.absperrung;
+  for (const z of [zVL, zRL]) {
+    let c = 40;
+    const istVL = z === zVL;
+    if (absperr !== 'keine') {
+      const l = BAULAENGE_mm[absperr];
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'armatur', mitte: [x, setze(z, c, l), z], achse: 'y', durchmesser_mm: absperr === 'klappe' ? rohr.flansch_mm : rohr.aussen_mm * 1.25, laenge_mm: l });
+      // Hebel
+      k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [x - rohr.flansch_mm / 2 - 60, setze(z, c, l), z], groesse: [160, 20, 30] });
+      c += l + 40;
+    }
+    if (istVL && a.pumpe) {
+      const p = a.pumpe;
+      const l = p.baulaenge_mm;
+      const yP = setze(z, c, l);
+      const breite = PUMPE_BREITE_mm[p.bauart];
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'pumpe', mitte: [x, yP, z], achse: 'y', durchmesser_mm: Math.max(rohr.flansch_mm, breite * 0.6), laenge_mm: l });
+      const koepfe = p.doppelpumpe ? [-breite / 2, breite / 2] : [0];
+      for (const dx of koepfe) {
+        if (p.bauart === 'nasslaeufer') {
+          k.push({ art: 'quader', bauteil: id, rolle: 'motor', mitte: [x + dx, yP, z - breite * 0.45], groesse: [breite * 0.7, breite * 0.7, breite * 0.5] });
+        } else {
+          k.push({ art: 'zylinder', bauteil: id, rolle: 'motor', mitte: [x + dx, yP, z - breite * 0.55], achse: 'z', durchmesser_mm: breite * 0.75, laenge_mm: breite * 0.8 });
+        }
+      }
+      c += l + 40;
+    }
+    if (!istVL && a.armaturen.schmutzfaenger) {
+      const l = BAULAENGE_mm.schmutzfaenger;
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'armatur', mitte: [x, setze(z, c, l), z], achse: 'y', durchmesser_mm: rohr.aussen_mm * 1.6, laenge_mm: l });
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'armatur', mitte: [x, setze(z, c, l), z + rohr.aussen_mm], achse: 'z', durchmesser_mm: rohr.aussen_mm, laenge_mm: rohr.aussen_mm * 1.2 });
+      c += l + 40;
+    }
+    if (!istVL && a.armaturen.waermemengenzaehler) {
+      const l = BAULAENGE_mm.waermemengenzaehler;
+      const yW = setze(z, c, l);
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'messgeraet', mitte: [x, yW, z], achse: 'y', durchmesser_mm: rohr.aussen_mm * 1.3, laenge_mm: l });
+      k.push({ art: 'quader', bauteil: id, rolle: 'messgeraet', mitte: [x, yW, z + rohr.aussen_mm], groesse: [110, 120, 50] });
+      c += l + 40;
+    }
+  }
+
+  // Mischer / Rücklaufanhebung: Ventil im Vorlauf + Querverbindung zum Rücklauf
+  if (hatMischer(a)) {
+    const yM = start + r * Math.max(120, stutzenL * MISCHER_HOEHE_ANTEIL);
+    k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [x, yM, zVL], groesse: [rohr.flansch_mm * 0.9, BAULAENGE_mm.mischer, rohr.flansch_mm * 0.9] });
+    k.push({ art: 'quader', bauteil: id, rolle: 'motor', mitte: [x, yM, zVL - rohr.flansch_mm * 0.7], groesse: [90, 110, 80] });
+    k.push({ art: 'zylinder', bauteil: id, rolle: 'ruecklauf', mitte: [x, yM, 0], achse: 'z', durchmesser_mm: rohr.aussen_mm, laenge_mm: zRL - zVL });
+    if (a.pumpe?.mischer === '4-wege') {
+      k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [x, yM, zRL], groesse: [rohr.flansch_mm * 0.9, BAULAENGE_mm.mischer, rohr.flansch_mm * 0.9] });
+    }
+  }
+
+  // Messgeräte oben am Stutzen (vor dem Anschlussflansch)
+  const yMess = ende - r * 120;
+  if (a.armaturen.thermometer) {
+    for (const z of [zVL, zRL]) {
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'messgeraet', mitte: [x + rohr.aussen_mm / 2 + 40, yMess, z], achse: 'x', durchmesser_mm: 70, laenge_mm: 30 });
+    }
+  }
+  if (a.armaturen.manometer) {
+    k.push({ art: 'zylinder', bauteil: id, rolle: 'messgeraet', mitte: [x - rohr.aussen_mm / 2 - 40, yMess - r * 90, zVL], achse: 'x', durchmesser_mm: 80, laenge_mm: 30 });
+  }
+  if (a.armaturen.entleerung) {
+    for (const z of [zVL, zRL]) {
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'armatur', mitte: [x, start + r * 20, z + Math.sign(z) * (rohr.aussen_mm / 2 + 40)], achse: 'z', durchmesser_mm: 30, laenge_mm: 80 });
+    }
+  }
+
+  if (v.daemmung.aktiv && v.daemmung.dicke_mm > 0) {
+    for (const z of [zVL, zRL]) {
+      k.push({ art: 'zylinder', bauteil: id, rolle: 'daemmung', mitte: [x, (start + ende) / 2, z], achse: 'y', durchmesser_mm: rohr.aussen_mm + 2 * v.daemmung.dicke_mm, laenge_mm: stutzenL });
+    }
+  }
+
+  b.push({ bauteil: id, text: a.name, pos: [x, ende + r * 140, 0] });
+}
