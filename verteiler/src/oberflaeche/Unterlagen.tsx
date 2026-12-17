@@ -118,7 +118,7 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
                 {erkennung.abgaenge.map((a, i) => (
                   <Table.Tr key={i} style={{ opacity: abgewaehlt.has(schluessel[i]) ? 0.45 : 1 }}>
                     <Table.Td><Checkbox aria-label={`${a.name} übernehmen`} checked={!abgewaehlt.has(schluessel[i])} onChange={() => umschalten(schluessel[i])} /></Table.Td>
-                    <Table.Td>{a.name}{a.dn ? ` · DN ${a.dn}` : ''}</Table.Td>
+                    <Table.Td>{a.name}{a.dn && !/\bDN\s*\d/i.test(a.name) ? ` · DN ${a.dn}` : ''}</Table.Td>
                     <Table.Td><Badge size="sm" variant="light" color={ART_FARBE[a.art]}>{TYP_NAME[a.typ]}</Badge></Table.Td>
                     <Table.Td ta="right">{a.anzahl}</Table.Td>
                     <Table.Td ta="right">{a.leistung_kW !== null ? `${a.leistung_kW.toLocaleString('de-DE')} kW` : '–'}</Table.Td>
@@ -133,6 +133,13 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
       {vorschlag && vorschlag.annahmen.length > 0 && (
         <Alert color="blue" icon={<IconInfoCircle size={16} />} title="Ergänzt (bitte im Editor prüfen)" p="xs">
           <List size="sm">{vorschlag.annahmen.map((a, i) => <List.Item key={i}>{a}</List.Item>)}</List>
+        </Alert>
+      )}
+      {erkennung && erkennung.ausstattung.some((a) => a.wirkung === 'heizhaus') && (
+        <Alert color="gray" icon={<IconInfoCircle size={16} />} title="Weitere Teile der Heizanlage erkannt (nicht Teil des Verteilers)" p="xs">
+          <List size="sm">
+            {erkennung.ausstattung.filter((a) => a.wirkung === 'heizhaus').slice(0, 12).map((a, i) => <List.Item key={i}>{a.datei}: „{a.text.slice(0, 60)}“ – {a.was}</List.Item>)}
+          </List>
         </Alert>
       )}
       {erkennung && erkennung.unklar.length > 0 && (

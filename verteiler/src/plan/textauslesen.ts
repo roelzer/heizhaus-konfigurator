@@ -168,6 +168,41 @@ export async function zipEintrag(daten: ArrayBuffer, name: string): Promise<stri
 
 // ---------- PDF ----------
 
+export interface PdfStueck { str: string; hasEOL: boolean; x: number; y: number; h: number }
+/** Beschriftungen bis zu dieser Länge gelten als Plan-Beschriftung und werden mit der Zeile darunter zusammengefasst */
+const MAX_BESCHRIFTUNG_ZEICHEN = 40;
+
+/**
+ * Setzt die Textstücke einer PDF-Seite zu Zeilen zusammen. In Zeichnungen steht eine Beschriftung oft zweizeilig
+ * („Puffer“ / „DN100“, „2x Kessel DN80“ / „HDG 400kW“) – jede Zeile ist dann ein eigenes Textstück. Kurze Zeilen,
+ * die bündig (gleiches x, gleiche Schrifthöhe) direkt untereinander stehen, werden deshalb zu einer Zeile verbunden.
+ * Lange Zeilen (Fließtext, Hinweise) bleiben getrennt.
+ */
+export function pdfZeilen(teile: PdfStueck[]): string[] {
+  const roh: { text: string; x: number; y: number; h: number }[] = [];
+  let akt: { text: string; x: number; y: number; h: number } | null = null;
+  for (const t of teile) {
+    if (!akt) akt = { text: '', x: t.x, y: t.y, h: t.h };
+    akt.text += t.str;
+    if (t.hasEOL) { roh.push(akt); akt = null; } else akt.text += ' ';
+  }
+  if (akt && akt.text.trim()) roh.push(akt);
+  const zeilen: string[] = [];
+  let vorige: { text: string; x: number; y: number; h: number } | null = null;
+  for (const z of roh) {
+    const text = z.text.replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const h = Math.max(z.h, 1);
+    const darunter = vorige !== null && Math.abs(vorige.x - z.x) <= 2 && Math.abs(vorige.h - z.h) <= 1
+      && vorige.y - z.y >= 0.5 * h && vorige.y - z.y <= 1.6 * h;
+    if (darunter && vorige!.text.length <= MAX_BESCHRIFTUNG_ZEICHEN && text.length <= MAX_BESCHRIFTUNG_ZEICHEN) {
+      zeilen[zeilen.length - 1] += ' ' + text;
+    } else zeilen.push(text);
+    vorige = { ...z, text };
+  }
+  return zeilen;
+}
+
 async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ text: string; ocr: boolean }> {
   const pdfjs = await import('pdfjs-dist');
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
@@ -180,13 +215,12 @@ async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ t
     for (let s = 1; s <= Math.min(dok.numPages, 30); s++) {
       const seite = await dok.getPage(s);
       const inhalt = await seite.getTextContent();
-      let zeile = '';
+      const teile: PdfStueck[] = [];
       for (const it of inhalt.items) {
         if (!('str' in it)) continue;
-        zeile += it.str;
-        if (it.hasEOL) { zeilen.push(zeile); zeile = ''; } else zeile += ' ';
+        teile.push({ str: it.str, hasEOL: it.hasEOL, x: it.transform[4], y: it.transform[5], h: it.height });
       }
-      if (zeile.trim()) zeilen.push(zeile);
+      zeilen.push(...pdfZeilen(teile));
       summe += inhalt.items.length;
       if (summe > 200_000) break; // genug Text; schützt vor riesigen Textebenen
     }
