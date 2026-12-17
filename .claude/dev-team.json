@@ -1,7 +1,7 @@
 {
   "profil": "web",
   "setup": "npm ci --ignore-scripts",
-  "testbefehl": "npm test",
+  "testbefehl": "NO_COLOR=1 npm test",
   "testzahl_muster": "Tests\\s+(\\d+) passed",
   "zusatzbefehle": [
     "npm run build"
