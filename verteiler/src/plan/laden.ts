@@ -56,7 +56,7 @@ export function artVon(dateiname: string): PlanArt | null {
 }
 
 /** Text aus DXF: UTF-8, bei Fehlern Windows-1252 (ältere AutoCAD-Dateien) */
-function dekodiere(daten: ArrayBuffer): string {
+export function dekodiere(daten: ArrayBuffer): string {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(daten); } catch { return new TextDecoder('windows-1252').decode(daten); }
 }
 
