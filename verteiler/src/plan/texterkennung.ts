@@ -70,3 +70,25 @@ export async function textAusBild(bild: Bildquelle, fortschritt?: Fortschritt): 
     melden = null;
   }
 }
+
+/** Erkanntes Wort mit Lage im Bild (Pixel, y nach unten) */
+export interface OcrWort { text: string; x0: number; y0: number; x1: number; y1: number; sicherheit: number }
+
+/** Erkennt einzelne Wörter mit Lage (für Maßzahlen in Zeichnungen: verstreuter Text, Seitenaufteilung „spärlich“).
+ *  Das Bild wird nicht verkleinert – der Aufrufer liefert eine passende Größe. */
+export async function woerterAusBild(bild: HTMLCanvasElement, fortschritt?: Fortschritt): Promise<OcrWort[]> {
+  const w = await holeWorker();
+  melden = fortschritt ?? null;
+  try {
+    await w.setParameters({ tessedit_pageseg_mode: '11' as never });
+    const r = await w.recognize(bild, {}, { blocks: true });
+    const out: OcrWort[] = [];
+    for (const b of r.data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const wd of l.words) {
+      out.push({ text: wd.text, x0: wd.bbox.x0, y0: wd.bbox.y0, x1: wd.bbox.x1, y1: wd.bbox.y1, sicherheit: wd.confidence });
+    }
+    return out;
+  } finally {
+    melden = null;
+    await w.setParameters({ tessedit_pageseg_mode: '3' as never }).catch(() => undefined);
+  }
+}

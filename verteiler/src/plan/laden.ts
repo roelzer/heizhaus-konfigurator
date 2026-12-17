@@ -60,13 +60,13 @@ export function dekodiere(daten: ArrayBuffer): string {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(daten); } catch { return new TextDecoder('windows-1252').decode(daten); }
 }
 
-export async function ladePlan(dateiname: string, daten: ArrayBuffer, dwgZuDxf?: (d: ArrayBuffer) => Promise<string>): Promise<GeladenerPlan> {
+export async function ladePlan(dateiname: string, daten: ArrayBuffer, dwgZuDxf?: (d: ArrayBuffer) => Promise<string>, pdfSeite = 1): Promise<GeladenerPlan> {
   if (daten.byteLength > MAX_PLAN_BYTES) throw new Error('Datei ist größer als 100 MB.');
   const art = artVon(dateiname);
   if (!art) throw new Error('Dateiformat wird nicht unterstützt. Möglich: DXF, DWG, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS.');
   switch (art) {
     case 'bild': return ladeBild(daten);
-    case 'pdf': return ladePdf(daten);
+    case 'pdf': return ladePdf(daten, pdfSeite);
     case 'dxf': return dxfObjekt(dekodiere(daten), 'dxf');
     case 'dwg': {
       if (!dwgZuDxf) throw new Error('DWG braucht den Server mit eingerichtetem Konverter. Bitte die Zeichnung als DXF speichern und hochladen.');
@@ -102,12 +102,13 @@ async function ladeBild(daten: ArrayBuffer): Promise<GeladenerPlan> {
   return { objekt: g, art: 'bild', dimension: '2d', ebenen: [{ name: 'Bild', gruppe: g.children[0] }], hinweis: 'Maßstab unbekannt (angenommen 1 Pixel = 1 cm). Bitte mit „Maßstab kalibrieren“ einstellen.' };
 }
 
-async function ladePdf(daten: ArrayBuffer): Promise<GeladenerPlan> {
+async function ladePdf(daten: ArrayBuffer, nr = 1): Promise<GeladenerPlan> {
   const pdfjs = await import('pdfjs-dist');
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const dok = await pdfjs.getDocument({ data: new Uint8Array(daten.slice(0)), enableXfa: false }).promise;
-  const seite = await dok.getPage(1);
+  const seitenNr = Number.isInteger(nr) && nr >= 1 && nr <= dok.numPages ? nr : 1;
+  const seite = await dok.getPage(seitenNr);
   const v1 = seite.getViewport({ scale: 1 });
   const faktor = Math.min(4, 4096 / Math.max(v1.width, v1.height));
   const vp = seite.getViewport({ scale: faktor });
@@ -123,7 +124,7 @@ async function ladePdf(daten: ArrayBuffer): Promise<GeladenerPlan> {
   const g = gruppe('Plan');
   g.add(await bildZuEbene(c, breite_m));
   void dok.cleanup();
-  return { objekt: g, art: 'pdf', dimension: '2d', ebenen: [{ name: 'PDF Seite 1', gruppe: g.children[0] }], hinweis: `PDF Seite 1 von ${dok.numPages}, Maßstab 1:100 angenommen. Bitte mit „Maßstab kalibrieren“ prüfen.` };
+  return { objekt: g, art: 'pdf', dimension: '2d', ebenen: [{ name: `PDF Seite ${seitenNr}`, gruppe: g.children[0] }], hinweis: `PDF Seite ${seitenNr} von ${dok.numPages}, Maßstab 1:100 angenommen. Bitte mit „Maßstab kalibrieren“ prüfen.` };
 }
 
 export function dxfObjekt(text: string, art: 'dxf' | 'dwg'): GeladenerPlan {
