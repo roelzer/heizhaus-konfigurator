@@ -3,7 +3,7 @@ import type { Verteiler } from './modell';
 import { berechneAufbau, hatMischer, type Aufbau } from './aufbau';
 import { abgangDn } from './hydraulik';
 import { artikel } from './katalog';
-import { KONSOLE_WANDABSTAND_mm, RAHMEN_PROFIL_mm } from './masse';
+import { DRUCKHALTUNG_DN, KONSOLE_WANDABSTAND_mm, RAHMEN_PROFIL_mm } from './masse';
 
 export type Gruppe = 'Sammler' | 'Abgänge' | 'Pumpen' | 'Armaturen' | 'Messtechnik' | 'Gestell' | 'Zubehör' | 'Dämmung';
 
@@ -91,6 +91,10 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
   if (z.thermometerSammler) add('Messtechnik', 'thermometer', 'Thermometer mit Tauchhülse', '0–120 °C', 2);
   if (z.manometerSammler) add('Messtechnik', 'manometer', 'Manometer mit Absperrhahn', '0–10 bar', 1);
   if (z.hydraulischeWeiche) add('Zubehör', 'weiche', 'Hydraulische Weiche', `Anschluss DN ${dnS}`, 1);
+  if (z.druckhaltung) {
+    add('Zubehör', 'druckhaltung-anschluss', 'Anschluss Druckhaltung mit Kappenventil', `DN ${DRUCKHALTUNG_DN}`, 1);
+    add('Zubehör', 'mag', 'Membran-Ausdehnungsgefäß', 'Größe nach Berechnung', 1);
+  }
 
   if (v.daemmung.aktiv && v.daemmung.dicke_mm > 0) {
     add('Dämmung', 'daemmung', 'Dämmung Sammler', `${v.daemmung.dicke_mm} mm`, round3((2 * L) / 1000), 'm');

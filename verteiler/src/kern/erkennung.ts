@@ -9,8 +9,17 @@
  */
 import { DN_REIHE, type AbgangArt, type Nennweite, type Verteiler } from './modell';
 import { standardPumpe } from './aenderungen';
-import { abgangDn } from './hydraulik';
+import { abgangDn, innendurchmesser_mm } from './hydraulik';
+import { V_MAX_ABGANG_m_s, WASSER_RHO_C_kWh_m3K } from './masse';
+
 import { abgang as neuerAbgangAus, basis } from './vorlagen';
+
+/** Leistung, die eine Nennweite bei v_max und gegebener Spreizung höchstens überträgt */
+function geschwindigkeitsGrenze_kW(dn: Nennweite, spreizung_K: number): number {
+  const d_m = innendurchmesser_mm(dn) / 1000;
+  const volumenstrom_m3h = (Math.PI * d_m * d_m / 4) * V_MAX_ABGANG_m_s * 3600;
+  return volumenstrom_m3h * WASSER_RHO_C_kWh_m3K * spreizung_K;
+}
 
 /** ocr: Text stammt aus der Texterkennung (Foto, Scan) – dann gelten strengere Regeln, weil Bildschirmfotos und
  *  Pläne viel Beiwerk liefern und Zeichen falsch gelesen sein können. */
@@ -53,12 +62,13 @@ export interface Erkennung {
 /** Was mit einer erkannten Ausstattung im Modell passiert */
 /** keine = gehört zum Verteiler, ist im Modell aber nicht abgebildet; heizhaus = Teil der Heizanlage, nicht des Verteilers */
 export type AusstattungWirkung = 'hydraulischeWeiche' | 'entluefter' | 'entleerung' | 'manometerSammler' | 'thermometerSammler' | 'keine' | 'heizhaus';
-export interface ErkannteAusstattung { text: string; datei: string; was: string; wirkung: AusstattungWirkung }
+/** druckhaltung: Anschluss wird gesetzt, die Gefäßgröße bleibt aber offen (wirkung bleibt „keine“ = nicht vollständig abgebildet) */
+export interface ErkannteAusstattung { text: string; datei: string; was: string; wirkung: AusstattungWirkung; druckhaltung?: boolean }
 
 type Typ = ErkannterAbgang['typ'];
 /** Stichwörter → Art und Typ. Reihenfolge zählt: das erste passende Stichwort gewinnt. */
 const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
-  { muster: /\breserve\b/i, art: 'reserve', typ: 'reserve' },
+  { muster: /\breserve\b|\bres\.|^res\b/i, art: 'reserve', typ: 'reserve' },
   { muster: /puffer|schichtenspeicher|pufferspeicher/i, art: 'puffer', typ: 'puffer' },
   { muster: /w(ä|ae)rmepumpe|\bwp\b|luft[-\s]?wasser|sole[-\s]?wasser/i, art: 'erzeuger', typ: 'waermepumpe' },
   { muster: /heizomat|hackgut|hackschnitzel|pellet|st(ü|ue)ckholz|holzkessel|biomasse|holzvergaser|scheitholz/i, art: 'erzeuger', typ: 'festbrennstoff' },
@@ -68,20 +78,23 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
   { muster: /\bETA\b(?=.*\d\s*kW)/, art: 'erzeuger', typ: 'festbrennstoff' },
   { muster: /\bbhkw\b|blockheizkraftwerk/i, art: 'erzeuger', typ: 'bhkw' },
   { muster: /solar|solarthermie/i, art: 'erzeuger', typ: 'solar' },
-  { muster: /kessel|brenner|spitzenlast|erzeuger|w(ä|ae)rmeerzeuger|gasheizung|(ö|oe)lheizung/i, art: 'erzeuger', typ: 'kessel' },
-  { muster: /netz|nahw(ä|ae)rme|fernw(ä|ae)rme|netzabgang|netzpumpe/i, art: 'verbraucher', typ: 'netz' },
+  { muster: /kessel|brenner|spitzenlast|erzeuger|w(ä|ae)rmeerzeuger|gasheizung|(ö|oe)lheizung|heizmobil|mobile\s+heiz/i, art: 'erzeuger', typ: 'kessel' },
+  // „Gas 115kW“, „Öl 200 kW“ als Erzeuger – nicht Gasleitung, Gasanschluss, Gaszähler oder Netz („\b“ kennt keine Umlaute)
+  { muster: /(?<!netz.*)(?<!\p{L})(gas|(ö|oe)l)(?!\p{L})(?!.*(leitung|anschluss|z(ä|ae)hler|netz))/iu, art: 'erzeuger', typ: 'kessel' },
+  { muster: /netz|\bWNZ?\b|nahw(ä|ae)rme|fernw(ä|ae)rme|netzabgang|netzpumpe/i, art: 'verbraucher', typ: 'netz' },
   { muster: /warmwasser|trinkwasser|\btww\b|\bww\b|brauchwasser/i, art: 'verbraucher', typ: 'warmwasser' },
   { muster: /heizkreis|\bhk\b|fu(ß|ss)boden|radiator|heizk(ö|oe)rper|l(ü|ue)ftung|lufterhitzer|halle|werkstatt|wohnhaus|b(ü|ue)ro|stall|trocknung|verbraucher/i, art: 'verbraucher', typ: 'heizkreis' },
 ];
 
 /** Ausstattung des Verteilers, die kein eigener Abgang ist. Reihenfolge zählt: das erste passende Muster gewinnt. */
-const AUSSTATTUNG: { muster: RegExp; was: string; wirkung: AusstattungWirkung }[] = [
+const AUSSTATTUNG: { muster: RegExp; was: string; wirkung: AusstattungWirkung; druckhaltung?: boolean }[] = [
   { muster: /notweiche|hydraulische\s*weiche|^weiche$/i, was: 'Hydraulische Weiche (Notweiche)', wirkung: 'hydraulischeWeiche' },
   { muster: /luft\s*topf|entl(ü|ue)ft|entgas|luftabscheider|mikroblasen/i, was: 'Entlüftung / Entgasung', wirkung: 'entluefter' },
   { muster: /\bk(fe|ef)\b|k(fe|ef)[-\s]?hahn|entleer/i, was: 'Füll- und Entleerhahn', wirkung: 'entleerung' },
   { muster: /manometer/i, was: 'Manometer', wirkung: 'manometerSammler' },
   { muster: /thermometer/i, was: 'Thermometer', wirkung: 'thermometerSammler' },
-  { muster: /druckhaltung|ausdehnungsgef|\bmag\b|sicherheitsventil/i, was: 'Druckhaltung / Absicherung', wirkung: 'keine' },
+  { muster: /druckhaltung|ausdehnungsgef|\bmag\b/i, was: 'Druckhaltung (Ausdehnungsgefäß)', wirkung: 'keine', druckhaltung: true },
+  { muster: /sicherheitsventil/i, was: 'Sicherheitsventil', wirkung: 'keine' },
   { muster: /schmutzf(ä|ae)nger|schlammabscheider|magnetit/i, was: 'Schmutzfänger / Abscheider', wirkung: 'keine' },
   { muster: /\b(IG|AG)\s*\d+(\s+\d)?\s*\/\s*\d+|\b(IG|AG)\s*\d+\s*(["“”″]|zoll)|muffe/i, was: 'Gewindeanschluss (Muffe)', wirkung: 'keine' },
   // Herstellerpläne der Kesselanlage: Typbezeichnung ohne Leistung – kein eigener Abgang, die Leistung steht im Auftrag
@@ -165,7 +178,7 @@ function werteAus(s: string, datei: string, ocr = false, ganzeZeile = true): { a
       : s.split(/\s+/).length <= 8;
     // Texterkennung: nur eigene Beschriftungen, keine Bruchstücke aus Sätzen oder Zeichenresten
     const ocrSicher = !ocr || (ganzeZeile && !/[^\p{L}\p{N}\s.,/°\-–:+%"()]/u.test(s) && !s.split(/\s+/).some((w) => /^\p{L}{1,2}$/u.test(w) && !/^(x|IG|AG|DN)$/i.test(w)));
-    if (aus && !leistung && kurz && ocrSicher) return { ausstattung: { text: s, datei, was: aus.was, wirkung: aus.wirkung } };
+    if (aus && !leistung && kurz && ocrSicher) return { ausstattung: { text: s, datei, was: aus.was, wirkung: aus.wirkung, ...(aus.druckhaltung ? { druckhaltung: true } : {}) } };
   }
   if (!stich) return leistung || anzahlM ? { unklar: 'kein bekanntes Stichwort (Kessel, Wärmepumpe, Puffer, Netz, Heizkreis …)' } : null;
   // nur echte Wörter zählen, nicht Zahlen und Einheiten („120 kW DN 65 ΔT 15 K“)
@@ -193,7 +206,9 @@ function werteAus(s: string, datei: string, ocr = false, ganzeZeile = true): { a
     if (!(kW > 0 && kW <= 20_000)) kW = null;
   }
   const sprM = /(?:Δ\s*T|delta\s*T|spreizung)\s*[:=]?\s*(\d{1,2})\s*K\b/i.exec(s);
-  const name = s.replace(/^(\d{1,2})\s*(?:x|stk\.?|st(ü|ue)ck)\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const name = s.replace(/^(\d{1,2})\s*(?:x|stk\.?|st(ü|ue)ck)\s*/i, '').replace(/\s+/g, ' ').trim()
+    // dieselbe Nennweite zweimal („Heizmobil WP DN100 DN100“ aus Beschriftung und Maßangabe) nur einmal
+    .replace(/\b(DN\s*\d{2,3})\b(.*?)\s+\1\b/i, '$1$2').slice(0, 60);
   return {
     abgang: {
       name, art: stich.art, typ: stich.typ, anzahl, leistung_kW: kW,
@@ -225,7 +240,7 @@ export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
       if (pn) e.druckstufe_PN = Number(pn[1]);
     }
     if (e.maxTemperatur_C === null) {
-      const t = /(?:betriebstemperatur|vorlauftemperatur|max(?:imal)?\.?\s*temperatur)\s*[:=]?\s*(\d{2,3})\s*°?\s*C\b/i.exec(text);
+      const t = /(?:betriebstemperatur|vorlauftemperatur|max(?:imal)?\.?\s*temperatur)\s*[:=]?\s*(\d{2,3})\s*(?:°\s*C?|C\b)/i.exec(text);
       if (t && Number(t[1]) <= 150) e.maxTemperatur_C = Number(t[1]);
     }
     if (e.daemmung === null) {
@@ -298,7 +313,11 @@ export function verteilerAusErkennung(e: Erkennung, name = 'Verteiler (Vorschlag
           : `${a.name}: Leistung nicht angegeben – Summe der Erzeuger (${fmt(kW)} kW) angenommen.`);
       } else if (a.art !== 'reserve') {
         kW = 0;
-        annahmen.push(`${a.name}: Leistung nicht angegeben und nicht ableitbar – bitte eintragen (0 kW gesetzt).`);
+        // Mit bekannter Nennweite wenigstens die Obergrenze nennen, die der Anschluss trägt
+        const sp = a.spreizung_K ?? (a.typ === 'waermepumpe' ? 7 : spreizungText ?? 20);
+        const grenze = a.dn ? Math.floor(geschwindigkeitsGrenze_kW(a.dn, sp) / 10) * 10 : null;
+        annahmen.push(`${a.name}: Leistung nicht angegeben und nicht ableitbar – bitte eintragen (0 kW gesetzt).`
+          + (grenze ? ` DN ${a.dn} trägt bei ${sp} K und ${fmt(V_MAX_ABGANG_m_s)} m/s höchstens etwa ${fmt(grenze)} kW.` : ''));
       } else kW = 0;
     }
     let spreizung = a.spreizung_K ?? null;
@@ -330,7 +349,11 @@ export function verteilerAusErkennung(e: Erkennung, name = 'Verteiler (Vorschlag
   }
   for (const a of e.ausstattung) {
     if (a.wirkung === 'heizhaus') continue;
-    if (a.wirkung !== 'keine') {
+    if (a.druckhaltung) {
+      if (v.zubehoer.druckhaltung) continue; // mehrere Beschriftungen derselben Druckhaltung nur einmal nennen
+      v.zubehoer = { ...v.zubehoer, druckhaltung: true };
+      annahmen.push(`Druckhaltung laut Unterlage („${a.text}“) als Anschluss mit Ausdehnungsgefäß übernommen – Gefäßgröße im Modell nicht abgebildet, nach Berechnung festlegen.`);
+    } else if (a.wirkung !== 'keine') {
       v.zubehoer = { ...v.zubehoer, [a.wirkung]: true };
       annahmen.push(`${a.was} laut Unterlage („${a.text}“) übernommen.`);
     } else annahmen.push(`${a.was} laut Unterlage („${a.text}“) – im Modell nicht abgebildet, bitte bei der Fertigung beachten.`);

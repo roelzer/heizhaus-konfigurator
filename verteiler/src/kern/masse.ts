@@ -36,6 +36,15 @@ export const WASSER_RHO_C_kWh_m3K = 1.163;
 export const V_MAX_ABGANG_m_s = 1.0;
 export const V_MAX_SAMMLER_m_s = 0.5;
 
+/** Druckhaltung: Anschlussleitung am Rücklaufsammler und Ausdehnungsgefäß als Platzhalter
+ *  (Größe nach Berechnung), A – Darstellung, keine Auslegung */
+export const DRUCKHALTUNG_DN = 25;
+export const DRUCKHALTUNG_ROHR_mm = 33.7;
+export const MAG_DURCHMESSER_mm = 480;
+export const MAG_HOEHE_mm = 750;
+/** Abstand der Gefäßachse vor der Vorderkante des Rücklaufsammlers bzw. hinter dem Sammlerende (Wandkonsole) */
+export const MAG_ABSTAND_mm = 450;
+
 /** Montagefreiheit zwischen zwei Flanschen nebeneinander, A */
 export const MONTAGEFREIHEIT_mm = 100;
 /** Mindestabstand Sammler-Unterkante zum Boden (Entleerung, Reinigung), A */

@@ -87,6 +87,7 @@ function AllgemeinFelder({ v, setze }: { v: Verteiler; setze: Setze }) {
         <Schalter label="Thermometer" wert={v.zubehoer.thermometerSammler} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { thermometerSammler: x }))} />
         <Schalter label="Manometer" wert={v.zubehoer.manometerSammler} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { manometerSammler: x }))} />
         <Schalter label="Hydraulische Weiche" wert={v.zubehoer.hydraulischeWeiche} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { hydraulischeWeiche: x }))} />
+        <Schalter label="Druckhaltung (Ausdehnungsgefäß)" wert={v.zubehoer.druckhaltung} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { druckhaltung: x }))} />
       </Abschnitt>
       <Abschnitt titel="Dämmung">
         <Schalter label="Gedämmt" wert={v.daemmung.aktiv} aendern={(x) => setze((w) => ae.aendereDaemmung(w, { aktiv: x }))} />

@@ -76,6 +76,8 @@ export interface Zubehoer {
   entluefter: boolean;
   entleerung: boolean;
   hydraulischeWeiche: boolean;
+  /** Anschluss der Druckhaltung (Membran-Ausdehnungsgefäß) am Rücklaufsammler */
+  druckhaltung: boolean;
   manometerSammler: boolean;
   thermometerSammler: boolean;
 }

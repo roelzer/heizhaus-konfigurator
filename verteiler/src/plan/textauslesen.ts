@@ -168,43 +168,96 @@ export async function zipEintrag(daten: ArrayBuffer, name: string): Promise<stri
 
 // ---------- PDF ----------
 
-export interface PdfStueck { str: string; hasEOL: boolean; x: number; y: number; h: number }
+/** Ein Textstück von pdf.js. w = Breite, dx/dy = Schreibrichtung (fehlt: waagerecht von links nach rechts). */
+export interface PdfStueck { str: string; hasEOL: boolean; x: number; y: number; h: number; w?: number; dx?: number; dy?: number }
 /** Beschriftungen bis zu dieser Länge gelten als Plan-Beschriftung und werden mit der Zeile darunter zusammengefasst */
 const MAX_BESCHRIFTUNG_ZEICHEN = 40;
 
+interface Feld { text: string; u: number; ende: number; v: number; h: number; dx: number; dy: number }
+
 /**
- * Setzt die Textstücke einer PDF-Seite zu Zeilen zusammen. In Zeichnungen steht eine Beschriftung oft zweizeilig
- * („Puffer“ / „DN100“, „2x Kessel DN80“ / „HDG 400kW“) – jede Zeile ist dann ein eigenes Textstück. Kurze Zeilen,
- * die bündig (gleiches x, gleiche Schrifthöhe) direkt untereinander stehen, werden deshalb zu einer Zeile verbunden.
- * Lange Zeilen (Fließtext, Hinweise) bleiben getrennt.
+ * Setzt die Textstücke einer PDF-Seite zu Zeilen zusammen.
+ * 1. Stücke derselben Zeile werden verbunden, außer zwischen ihnen ist eine deutliche Lücke – dann sind es zwei
+ *    Beschriftungen nebeneinander („Heizmobil“ … „WP“, „KFE-Hahn“ … „Druckhaltung“).
+ * 2. In Zeichnungen steht eine Beschriftung oft mehrzeilig („Puffer“ / „DN100“, „Kessel“ / „500kW“ / „DN80“).
+ *    Kurze Zusätze mit Zahl, die bündig direkt darunter stehen, werden an die Bezeichnung gehängt – auch bei
+ *    gedrehten Plänen (es zählt die Schreibrichtung). Zwei Bezeichnungen ohne Zahl untereinander bleiben getrennt,
+ *    ebenso Listen, deren oberste Zeile schon eine vollständige Angabe mit Leistung oder Volumen ist.
  */
 export function pdfZeilen(teile: PdfStueck[]): string[] {
-  const roh: { text: string; x: number; y: number; h: number }[] = [];
-  let akt: { text: string; x: number; y: number; h: number } | null = null;
-  for (const t of teile) {
-    if (!akt) akt = { text: '', x: t.x, y: t.y, h: t.h };
-    akt.text += t.str;
-    if (t.hasEOL) { roh.push(akt); akt = null; } else akt.text += ' ';
-  }
-  if (akt && akt.text.trim()) roh.push(akt);
-  const zeilen = roh.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').trim() })).filter((z) => z.text);
-  const kurz = (t: string) => t.length <= MAX_BESCHRIFTUNG_ZEICHEN;
-  const buendigDarunter = (o: { x: number; y: number; h: number }, u: { x: number; y: number; h: number }) => {
-    const h = Math.max(u.h, 1);
-    return Math.abs(o.x - u.x) <= 2 && Math.abs(o.h - u.h) <= 1 && o.y - u.y >= 0.5 * h && o.y - u.y <= 1.6 * h;
+  const felder: Feld[] = [];
+  let akt: Feld | null = null;
+  const schliessen = () => {
+    if (akt) {
+      akt.text = akt.text.replace(/\s+/g, ' ').trim();
+      if (akt.text) felder.push(akt);
+    }
+    akt = null;
   };
+  for (const t of teile) {
+    const n = Math.hypot(t.dx ?? 1, t.dy ?? 0) || 1;
+    const dx = (t.dx ?? 1) / n;
+    const dy = (t.dy ?? 0) / n;
+    const u = t.x * dx + t.y * dy;
+    const v = -t.x * dy + t.y * dx;
+    const h = Math.max(t.h, 1);
+    if (t.str.trim()) {
+      const a = akt as Feld | null;
+      const gleicheZeile = a !== null && Math.abs(a.dx - dx) < 0.01 && Math.abs(a.dy - dy) < 0.01 && Math.abs(a.v - v) < 0.3 * h;
+      // Breite unbekannt (w fehlt): wie früher anhängen
+      // Lücke nach rechts oder Sprung zurück nach links: zwei getrennte Beschriftungen auf gleicher Höhe
+      const luecke = a !== null && t.w !== undefined && (u - a.ende > Math.max(0.6 * h, 4) || u < a.u - 1);
+      if (a && gleicheZeile && !luecke) {
+        a.text += ' ' + t.str;
+        a.ende = Math.max(a.ende, u + (t.w ?? 0));
+      } else {
+        schliessen();
+        akt = { text: t.str, u, ende: u + (t.w ?? 0), v, h: t.h, dx, dy };
+      }
+    }
+    if (t.hasEOL) schliessen();
+  }
+  schliessen();
+  // Nachbarn über Raster der Spaltenlage suchen (sonst wächst der Aufwand quadratisch mit der Zahl der Textstücke)
+  const raster = new Map<string, number[]>();
+  const schluessel = (f: Feld, u: number) => `${f.dx.toFixed(2)}|${f.dy.toFixed(2)}|${Math.round(u / 4)}`;
+  felder.forEach((f, k) => {
+    const key = schluessel(f, f.u);
+    const l = raster.get(key);
+    if (l) l.push(k); else raster.set(key, [k]);
+  });
+
+  const kurz = (t: string) => t.length <= MAX_BESCHRIFTUNG_ZEICHEN;
+  const darunter = (o: Feld, f: Feld) => Math.abs(o.dx - f.dx) < 0.01 && Math.abs(o.dy - f.dy) < 0.01
+    && Math.abs(o.u - f.u) <= 2 && Math.abs(o.h - f.h) <= 1 && o.v - f.v >= 0.5 * Math.max(f.h, 1) && o.v - f.v <= 1.6 * Math.max(f.h, 1);
+  // Zusatz: kurz, mit Zahl (DN100, 500kW, 2x IG 1/2")
+  const zusatz = (f: Feld) => kurz(f.text) && /\d/.test(f.text) && f.text.split(' ').length <= 3;
+  const benutzt = new Set<number>();
   const ergebnis: string[] = [];
-  for (let i = 0; i < zeilen.length; i++) {
-    const o = zeilen[i];
-    const u = zeilen[i + 1];
-    // Nur genau zwei Zeilen: Ein Stapel aus drei oder mehr bündigen Zeilen ist eine Liste (Legende, Stückliste),
-    // davor oder danach eine weitere bündige Zeile ebenso.
-    const zweizeilig = u !== undefined && kurz(o.text) && kurz(u.text) && buendigDarunter(o, u)
-      && !(i > 0 && buendigDarunter(zeilen[i - 1], o) && kurz(zeilen[i - 1].text))
-      && !(zeilen[i + 2] !== undefined && buendigDarunter(u, zeilen[i + 2]) && kurz(zeilen[i + 2].text));
-    // Die obere Zeile darf noch keine vollständige Angabe sein („Kessel 400 kW“ über „Puffer 1000 l“), die untere ist ein Zusatz
-    const zusatz = zweizeilig && !/\d\s*(?:kW|MW|l)\b/i.test(o.text) && u.text.split(' ').length <= 3;
-    if (zusatz) { ergebnis.push(`${o.text} ${u.text}`); i++; } else ergebnis.push(o.text);
+  for (let i = 0; i < felder.length; i++) {
+    if (benutzt.has(i)) continue;
+    const kopf = felder[i];
+    let text = kopf.text;
+    // Steht oben schon eine vollständige Angabe („Kessel 400 kW“), darf darunter nur ein reiner Zusatz ohne eigene
+    // Bezeichnung folgen („DN100“) – „Puffer 1000 l“ darunter ist ein eigener Eintrag (Legende, Stückliste).
+    if (kurz(text)) {
+      let unten = kopf;
+      for (let n = 0; n < 2; n++) {
+        const kandidaten = [-1, 0, 1].flatMap((d) => raster.get(schluessel(unten, unten.u + 4 * d)) ?? []).sort((x, y) => x - y);
+        const j = kandidaten.find((k) => k !== i && !benutzt.has(k) && darunter(unten, felder[k])) ?? -1;
+        if (j < 0 || !zusatz(felder[j])) break;
+        // Hat die Zeile darunter eine eigene Bezeichnung („Puffer DN100“ unter „Kessel DN80“), ist sie ein eigener
+        // Eintrag. Einzige Ausnahme: sie liefert die fehlende Leistung („HDG 400kW“ unter „2x Kessel DN80“).
+        const bezeichnung = felder[j].text.split(' ').some((w) => /\p{L}{3,}/u.test(w) && !/^(?:DN|PN|kW|MW)/i.test(w));
+        const leistungFehlt = !/\d\s*(?:kW|MW|l)\b/i.test(text) && /\d\s*(?:kW|MW)\b/i.test(felder[j].text) && !/\bDN\s*\d/i.test(felder[j].text);
+        if (bezeichnung && !leistungFehlt) break;
+        benutzt.add(j);
+        // steht die Angabe oben schon („… DN100“ / „DN100“), nicht doppelt anhängen
+        if (!text.toLowerCase().includes(felder[j].text.toLowerCase())) text += ' ' + felder[j].text;
+        unten = felder[j];
+      }
+    }
+    ergebnis.push(text);
   }
   return ergebnis;
 }
@@ -224,7 +277,7 @@ async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ t
       const teile: PdfStueck[] = [];
       for (const it of inhalt.items) {
         if (!('str' in it)) continue;
-        teile.push({ str: it.str, hasEOL: it.hasEOL, x: it.transform[4], y: it.transform[5], h: it.height });
+        teile.push({ str: it.str, hasEOL: it.hasEOL, x: it.transform[4], y: it.transform[5], h: it.height, w: it.width, dx: it.transform[0], dy: it.transform[1] });
       }
       zeilen.push(...pdfZeilen(teile));
       summe += inhalt.items.length;
