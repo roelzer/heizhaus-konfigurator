@@ -12,6 +12,7 @@
  */
 import { dekodiere } from './laden';
 import type { Quelltext } from '../kern/erkennung';
+import type { Bildquelle, Fortschritt } from './texterkennung';
 
 export const MAX_UNTERLAGE_BYTES = 100 * 1024 * 1024;
 /** Obergrenze für entpackte Word-Dokumente (Schutz vor ZIP-Bomben) */
@@ -19,7 +20,13 @@ const MAX_ENTPACKT_BYTES = 50 * 1024 * 1024;
 
 export interface Auslesung { quelle: Quelltext | null; hinweis?: string }
 
-export async function textAusDatei(dateiname: string, daten: ArrayBuffer): Promise<Auslesung> {
+/** Texterkennung für Bilder und gescannte PDFs (im Browser: textAusBild aus texterkennung.ts; in Tests ersetzbar) */
+export interface Lesehilfen { ocr?: (bild: Bildquelle, fortschritt?: Fortschritt) => Promise<string>; fortschritt?: Fortschritt }
+/** So viele Seiten eines gescannten PDFs werden höchstens erkannt (Anfragen und Schemata sind kurz) */
+export const MAX_OCR_SEITEN = 3;
+const OCR_HINWEIS = 'per Texterkennung gelesen – erkannte Werte bitte prüfen.';
+
+export async function textAusDatei(dateiname: string, daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<Auslesung> {
   if (daten.byteLength > MAX_UNTERLAGE_BYTES) return { quelle: null, hinweis: `${dateiname}: größer als 100 MB, übersprungen.` };
   const endung = dateiname.toLowerCase().split('.').pop() ?? '';
   const q = (text: string): Auslesung => {
@@ -27,101 +34,109 @@ export async function textAusDatei(dateiname: string, daten: ArrayBuffer): Promi
     return t ? { quelle: { datei: dateiname, text: t } } : { quelle: null, hinweis: `${dateiname}: kein lesbarer Text gefunden.` };
   };
   try {
-      switch (endung) {
-        case 'txt': case 'csv': case 'md': return q(dekodiere(daten));
-        case 'docx': return q(await docxText(daten));
-        case 'pdf': {
-          const r = await pdfText(daten);
-          if (!r.trim()) return { quelle: null, hinweis: `${dateiname}: PDF ohne Textebene (gescannt?) – bitte Angaben ins Textfeld schreiben.` };
-          return q(r);
+    switch (endung) {
+      case 'txt': case 'csv': case 'md': return q(dekodiere(daten));
+      case 'docx': return q(await docxText(daten));
+      case 'pdf': {
+        const r = await pdfText(daten, hilfen);
+        if (!r.text.trim()) {
+          return { quelle: null, hinweis: hilfen.ocr
+            ? `${dateiname}: auch per Texterkennung kein Text gefunden – bitte Angaben ins Textfeld schreiben.`
+            : `${dateiname}: PDF ohne Textebene (gescannt?) – bitte Angaben ins Textfeld schreiben.` };
         }
-        case 'dxf': return q(dxfTexte(dekodiere(daten)));
-        case 'ifc': return q(ifcTexte(dekodiere(daten)));
-        case 'stp': case 'step': return q(stepTexte(dekodiere(daten)));
-        case 'png': case 'jpg': case 'jpeg': case 'webp': case 'gif':
-          return { quelle: null, hinweis: `${dateiname}: Bild – Texte in Bildern werden nicht gelesen. Bitte Angaben ins Textfeld schreiben.` };
-        case 'dwg':
-          return { quelle: null, hinweis: `${dateiname}: DWG bitte als DXF speichern oder im Kundenplan laden; Texte werden aus DXF gelesen.` };
-        default:
-          return { quelle: null, hinweis: `${dateiname}: Dateityp wird für den Vorschlag nicht gelesen.` };
+        const a = q(r.text);
+        return r.ocr && a.quelle ? { quelle: { ...a.quelle, ocr: true }, hinweis: `${dateiname}: ${OCR_HINWEIS}` } : a;
       }
-    } catch (f) {
-      return { quelle: null, hinweis: `${dateiname}: konnte nicht gelesen werden (${f instanceof Error ? f.message : 'unbekannter Fehler'}).` };
-    }
-  }
-
-  // ---------- DOCX ----------
-
-  /** Liest word/document.xml aus einer DOCX-Datei und macht daraus Text mit Absätzen */
-  export async function docxText(daten: ArrayBuffer): Promise<string> {
-    const xml = await zipEintrag(daten, 'word/document.xml');
-    if (xml == null) throw new Error('keine Word-Datei');
-    return xml
-      .replace(/<w:tab\/>/g, ' ')
-      .replace(/<w:br\/>|<\/w:p>/g, '\n')
-      .replace(/<[^<>]*>/g, '')
-      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
-      .replace(/&amp;/g, '&');
-  }
-
-  /** Minimaler ZIP-Leser: sucht einen Eintrag über das zentrale Verzeichnis und entpackt ihn (gespeichert oder Deflate) */
-  export async function zipEintrag(daten: ArrayBuffer, name: string): Promise<string | null> {
-    const dv = new DataView(daten);
-    const n = daten.byteLength;
-    // Ende des zentralen Verzeichnisses suchen (Signatur 0x06054b50, max. 64 KB Kommentar)
-    let eocd = -1;
-    for (let i = n - 22; i >= Math.max(0, n - 22 - 65535); i--) {
-      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    }
-    if (eocd < 0) return null;
-    const anzahl = dv.getUint16(eocd + 10, true);
-    let p = dv.getUint32(eocd + 16, true);
-    const dec = new TextDecoder('utf-8');
-    for (let k = 0; k < anzahl && p + 46 <= n; k++) {
-      if (dv.getUint32(p, true) !== 0x02014b50) return null;
-      const methode = dv.getUint16(p + 10, true);
-      const groesseGepackt = dv.getUint32(p + 20, true);
-      const groesse = dv.getUint32(p + 24, true);
-      const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), kl = dv.getUint16(p + 32, true);
-      const lokal = dv.getUint32(p + 42, true);
-      const eintrag = dec.decode(new Uint8Array(daten, p + 46, Math.min(nl, n - p - 46)));
-      p += 46 + nl + el + kl;
-      if (eintrag !== name) continue;
-      if (groesse > MAX_ENTPACKT_BYTES) throw new Error('Eintrag zu groß');
-      if (lokal + 30 > n || dv.getUint32(lokal, true) !== 0x04034b50) return null;
-      const start = lokal + 30 + dv.getUint16(lokal + 26, true) + dv.getUint16(lokal + 28, true);
-      if (start + groesseGepackt > n) return null;
-      const roh = new Uint8Array(daten, start, groesseGepackt);
-      if (methode === 0) return dec.decode(roh);
-      if (methode !== 8) throw new Error('unbekannte ZIP-Packart');
-      const strom = new Blob([roh]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      const leser = strom.getReader();
-      const teile: Uint8Array[] = [];
-      let summe = 0;
-      for (;;) {
-        const { done, value } = await leser.read();
-        if (done) break;
-        summe += value.byteLength;
-        if (summe > MAX_ENTPACKT_BYTES) { await leser.cancel(); throw new Error('Eintrag zu groß'); }
-        teile.push(value);
+      case 'dxf': return q(dxfTexte(dekodiere(daten)));
+      case 'ifc': return q(ifcTexte(dekodiere(daten)));
+      case 'stp': case 'step': return q(stepTexte(dekodiere(daten)));
+      case 'png': case 'jpg': case 'jpeg': case 'webp': case 'gif': {
+        if (!hilfen.ocr) return { quelle: null, hinweis: `${dateiname}: Bild – Texte in Bildern werden nicht gelesen. Bitte Angaben ins Textfeld schreiben.` };
+        const a = q(await hilfen.ocr(new Blob([daten]), hilfen.fortschritt));
+        return a.quelle ? { quelle: { ...a.quelle, ocr: true }, hinweis: `${dateiname}: ${OCR_HINWEIS}` } : a;
       }
-      const alles = new Uint8Array(summe);
-      let o = 0;
-      for (const t of teile) { alles.set(t, o); o += t.byteLength; }
-      return dec.decode(alles);
+      case 'dwg':
+        return { quelle: null, hinweis: `${dateiname}: DWG bitte als DXF speichern oder im Kundenplan laden; Texte werden aus DXF gelesen.` };
+      default:
+        return { quelle: null, hinweis: `${dateiname}: Dateityp wird für den Vorschlag nicht gelesen.` };
     }
-    return null;
+  } catch (f) {
+    return { quelle: null, hinweis: `${dateiname}: konnte nicht gelesen werden (${f instanceof Error ? f.message : 'unbekannter Fehler'}).` };
   }
+}
 
-  // ---------- PDF ----------
+// ---------- DOCX ----------
 
-  async function pdfText(daten: ArrayBuffer): Promise<string> {
-    const pdfjs = await import('pdfjs-dist');
-    const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-    pdfjs.GlobalWorkerOptions.workerSrc = worker;
-    const aufgabe = pdfjs.getDocument({ data: new Uint8Array(daten.slice(0)), enableXfa: false });
-    try {
+/** Liest word/document.xml aus einer DOCX-Datei und macht daraus Text mit Absätzen */
+export async function docxText(daten: ArrayBuffer): Promise<string> {
+  const xml = await zipEintrag(daten, 'word/document.xml');
+  if (xml == null) throw new Error('keine Word-Datei');
+  return xml
+    .replace(/<w:tab\/>/g, ' ')
+    .replace(/<w:br\/>|<\/w:p>/g, '\n')
+    .replace(/<[^<>]*>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
+    .replace(/&amp;/g, '&');
+}
+
+/** Minimaler ZIP-Leser: sucht einen Eintrag über das zentrale Verzeichnis und entpackt ihn (gespeichert oder Deflate) */
+export async function zipEintrag(daten: ArrayBuffer, name: string): Promise<string | null> {
+  const dv = new DataView(daten);
+  const n = daten.byteLength;
+  // Ende des zentralen Verzeichnisses suchen (Signatur 0x06054b50, max. 64 KB Kommentar)
+  let eocd = -1;
+  for (let i = n - 22; i >= Math.max(0, n - 22 - 65535); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return null;
+  const anzahl = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  for (let k = 0; k < anzahl && p + 46 <= n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) return null;
+    const methode = dv.getUint16(p + 10, true);
+    const groesseGepackt = dv.getUint32(p + 20, true);
+    const groesse = dv.getUint32(p + 24, true);
+    const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), kl = dv.getUint16(p + 32, true);
+    const lokal = dv.getUint32(p + 42, true);
+    const eintrag = dec.decode(new Uint8Array(daten, p + 46, Math.min(nl, n - p - 46)));
+    p += 46 + nl + el + kl;
+    if (eintrag !== name) continue;
+    if (groesse > MAX_ENTPACKT_BYTES) throw new Error('Eintrag zu groß');
+    if (lokal + 30 > n || dv.getUint32(lokal, true) !== 0x04034b50) return null;
+    const start = lokal + 30 + dv.getUint16(lokal + 26, true) + dv.getUint16(lokal + 28, true);
+    if (start + groesseGepackt > n) return null;
+    const roh = new Uint8Array(daten, start, groesseGepackt);
+    if (methode === 0) return dec.decode(roh);
+    if (methode !== 8) throw new Error('unbekannte ZIP-Packart');
+    const strom = new Blob([roh]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const leser = strom.getReader();
+    const teile: Uint8Array[] = [];
+    let summe = 0;
+    for (;;) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      summe += value.byteLength;
+      if (summe > MAX_ENTPACKT_BYTES) { await leser.cancel(); throw new Error('Eintrag zu groß'); }
+      teile.push(value);
+    }
+    const alles = new Uint8Array(summe);
+    let o = 0;
+    for (const t of teile) { alles.set(t, o); o += t.byteLength; }
+    return dec.decode(alles);
+  }
+  return null;
+}
+
+// ---------- PDF ----------
+
+async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ text: string; ocr: boolean }> {
+  const pdfjs = await import('pdfjs-dist');
+  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  pdfjs.GlobalWorkerOptions.workerSrc = worker;
+  const aufgabe = pdfjs.getDocument({ data: new Uint8Array(daten.slice(0)), enableXfa: false });
+  try {
     const dok = await aufgabe.promise;
     const zeilen: string[] = [];
     let summe = 0;
@@ -138,7 +153,25 @@ export async function textAusDatei(dateiname: string, daten: ArrayBuffer): Promi
       summe += inhalt.items.length;
       if (summe > 200_000) break; // genug Text; schützt vor riesigen Textebenen
     }
-    return zeilen.map((z) => z.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+    const text = zeilen.map((z) => z.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+    if (text.trim() || !hilfen.ocr) return { text, ocr: false };
+    // Gescanntes PDF: die ersten Seiten als Bild rendern (lange Seite ca. 3000 px) und Text erkennen
+    const teile: string[] = [];
+    const n = Math.min(dok.numPages, MAX_OCR_SEITEN);
+    for (let s = 1; s <= n; s++) {
+      const seite = await dok.getPage(s);
+      const v1 = seite.getViewport({ scale: 1 });
+      const vp = seite.getViewport({ scale: Math.min(6, 3000 / Math.max(v1.width, v1.height)) });
+      const c = document.createElement('canvas');
+      c.width = Math.floor(vp.width);
+      c.height = Math.floor(vp.height);
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      await seite.render({ canvasContext: ctx, viewport: vp, canvas: c }).promise;
+      teile.push(await hilfen.ocr(c, hilfen.fortschritt ? (p, t) => hilfen.fortschritt!((s - 1 + p) / n, `${t} Seite ${s} von ${n}`) : undefined));
+    }
+    return { text: teile.join('\n'), ocr: true };
   } finally {
     await aufgabe.destroy();
   }

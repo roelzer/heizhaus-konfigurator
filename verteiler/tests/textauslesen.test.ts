@@ -110,4 +110,17 @@ ENDSEC;`;
     }
     await expect(zipEintrag(bombe, 'word/document.xml')).rejects.toThrow('zu groß');
   });
+
+  it('Bilder gehen an die Texterkennung, das Ergebnis wird als „bitte prüfen“ markiert', async () => {
+    const bild = new Uint8Array([0x89, 0x50, 0x4e, 0x47]).buffer;
+    let bekommen: unknown = null;
+    const r = await textAusDatei('foto.jpg', bild, { ocr: async (b) => { bekommen = b; return '1x Kessel 200 kW\n1x Netz'; } });
+    expect(bekommen).toBeInstanceOf(Blob);
+    expect(r.quelle?.text).toContain('Kessel 200 kW');
+    expect(r.hinweis).toMatch(/Texterkennung/);
+    const leer = await textAusDatei('foto.png', bild, { ocr: async () => '   ' });
+    expect(leer.quelle).toBeNull();
+    const kaputt = await textAusDatei('foto.png', bild, { ocr: async () => { throw new Error('Worker fehlt'); } });
+    expect(kaputt.hinweis).toMatch(/Worker fehlt/);
+  });
 });

@@ -97,4 +97,13 @@ describe('Erkennung aus Text', () => {
     const e = erkenneAusTexten([{ datei: 'a.txt', text: 'Heizkreis Halle 50 kW\nHeizkreis Halle 50 kW' }, { datei: 'b.txt', text: 'Heizkreis Halle 50 kW' }]);
     expect(e.abgaenge).toHaveLength(2);
   });
+
+  it('Texterkennung (Foto, Scan): Beiwerk aus Bildschirmfotos und Plänen wird nicht übernommen', () => {
+    const text = '1x Hackgutkessel 300 kW\n2x Heizkreis Halle 60 kW\n® Heizomat 400 kW DN 80 ( heizraum.dxf © ) Bezeichnung\n'
+      + 'Waermepumpe 50 kWDNS0 -Heizkreis 2 DN 40\nPufferspeicher DN 80 Seitenansicht von rechts\nNetzabgang Leistung Spreizung\nWärmepumpe 50 kW v C\n1x Netzabgang';
+    const e = erkenneAusTexten([{ datei: 'foto.jpg', text, ocr: true }]);
+    expect(e.abgaenge.map((a) => a.typ)).toEqual(['festbrennstoff', 'heizkreis', 'netz']);
+    expect(e.unklar.map((u) => u.grund).join(' ')).toMatch(/Sonderzeichen/);
+    expect(e.unklar.map((u) => u.grund).join(' ')).toMatch(/nicht zuordenbar/);
+  });
 });
