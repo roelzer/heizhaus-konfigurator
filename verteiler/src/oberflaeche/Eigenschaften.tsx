@@ -87,6 +87,7 @@ function AllgemeinFelder({ v, setze }: { v: Verteiler; setze: Setze }) {
         <Schalter label="Thermometer" wert={v.zubehoer.thermometerSammler} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { thermometerSammler: x }))} />
         <Schalter label="Manometer" wert={v.zubehoer.manometerSammler} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { manometerSammler: x }))} />
         <Schalter label="Hydraulische Weiche" wert={v.zubehoer.hydraulischeWeiche} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { hydraulischeWeiche: x }))} />
+        {v.zubehoer.hydraulischeWeiche && <Wahl label="Bauart der Weiche" wert={v.zubehoer.weicheBauart ?? 'behaelter'} optionen={[{ value: 'behaelter', label: 'Hydraulische Weiche (Behälter)' }, { value: 'notweiche', label: 'Notweiche (Bypass mit Klappe)' }]} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { weicheBauart: x }))} />}
         <Schalter label="Druckhaltung (Ausdehnungsgefäß)" wert={v.zubehoer.druckhaltung} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { druckhaltung: x }))} />
       </Abschnitt>
       <Abschnitt titel="Dämmung">
@@ -162,6 +163,7 @@ function AbgangFelder({ v, id, aufbau, setze, waehle }: { v: Verteiler; id: stri
             <Zahl label="Leistung" wert={p.leistung_W} einheit="W" schritt={10} aendern={(x) => sp({ leistung_W: x })} />
             <Wahl label="Mischer" wert={p.mischer} optionen={[{ value: 'keiner', label: 'kein Mischer' }, { value: '3-wege', label: '3-Wege-Mischer' }, { value: '4-wege', label: '4-Wege-Mischer' }]} aendern={(x) => sp({ mischer: x })} />
             <Schalter label="Doppelpumpe" wert={p.doppelpumpe} aendern={(x) => sp({ doppelpumpe: x })} />
+            <Wahl label="Aufstellung" wert={p.aufstellung ?? 'stutzen'} optionen={[{ value: 'stutzen', label: 'im Stutzen' }, { value: 'boden', label: 'am Boden (Grundrahmen)' }]} aendern={(x) => sp({ aufstellung: x as 'stutzen' | 'boden' })} />
             <Schalter label="Rücklaufanhebung" wert={p.ruecklaufanhebung} aendern={(x) => sp({ ruecklaufanhebung: x })} />
           </SimpleGrid>
         )}
