@@ -49,7 +49,7 @@ export function liesVerteiler(roh: unknown): Verteiler {
     },
     abgaenge,
     zubehoer: {
-      entluefter: bool(z.entluefter, true), entleerung: bool(z.entleerung, true), hydraulischeWeiche: bool(z.hydraulischeWeiche, false),
+      entluefter: bool(z.entluefter, true), entleerung: bool(z.entleerung, true), hydraulischeWeiche: bool(z.hydraulischeWeiche, false), druckhaltung: bool(z.druckhaltung, false),
       manometerSammler: bool(z.manometerSammler, true), thermometerSammler: bool(z.thermometerSammler, true),
     },
     daemmung: { aktiv: bool(d.aktiv, false), dicke_mm: zahl(d.dicke_mm, 40, GRENZEN.daemmung_mm.min, GRENZEN.daemmung_mm.max) },

@@ -152,6 +152,20 @@ export function detailForm(k: Koerper, mat: MatWahl): THREE.Group | null {
         g.add(an(kasten(D * 1.6, D * 0.14, D * 0.5, mat('griff'), 0.003), 0, 0, D * 0.55));
         break;
       }
+      case 'mag': {
+        // Membran-Ausdehnungsgefäß: roter Behälter mit gewölbten Böden, Standring unten (lokal +y nach oben)
+        const rumpf = an(zyl(D, L * 0.7, mat('griff')), 0, 0, 0);
+        g.add(rumpf);
+        for (const s of [1, -1]) {
+          const boden = new THREE.Mesh(new THREE.SphereGeometry(D / 2, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('griff'));
+          boden.scale.set(1, (L * 0.15) / (D / 2), 1);
+          boden.position.y = s * L * 0.35;
+          if (s < 0) boden.rotation.x = Math.PI;
+          g.add(boden);
+        }
+        g.add(an(zyl(D * 0.7, L * 0.08, mat('schwarz')), 0, -L * 0.46, 0));
+        break;
+      }
       case 'entluefter': {
         g.add(an(zyl(D * 0.45, L * 0.3, mat('messing'), 6), 0, -L * 0.35, 0));
         g.add(an(zyl(D * 0.85, L * 0.5, mat('messing')), 0, 0.0, 0));

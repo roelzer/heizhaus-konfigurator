@@ -5,7 +5,7 @@
  */
 import type { Abgang, Nennweite, Verteiler } from './modell';
 import {
-  BAULAENGE_mm, FUSSPLATTE_mm, KASTEN_KANTE_mm, MAX_FUSSABSTAND_mm, MISCHER_HOEHE_ANTEIL,
+  BAULAENGE_mm, DRUCKHALTUNG_ROHR_mm, FUSSPLATTE_mm, MAG_ABSTAND_mm, MAG_DURCHMESSER_mm, MAG_HOEHE_mm, KASTEN_KANTE_mm, MAX_FUSSABSTAND_mm, MISCHER_HOEHE_ANTEIL,
   KONSOLE_PROFIL_mm, KONSOLE_WANDABSTAND_mm, MONTAGEFREIHEIT_mm, PUMPE_BREITE_mm, RAHMEN_PROFIL_mm, ROHR, STUETZE_KANTE_mm,
 } from './masse';
 import { abgangDn, sammlerDn } from './hydraulik';
@@ -23,7 +23,7 @@ export type Vec3 = [number, number, number];
 export type Form =
   | 'flansch' | 'endboden' | 'klappe' | 'kugelhahn' | 'hebel' | 'pumpengehaeuse' | 'motor-nass' | 'motor-trocken'
   | 'schmutzfaenger' | 'sieb' | 'wmz' | 'rechenwerk' | 'mischer' | 'stellantrieb' | 'zeiger' | 'kfe' | 'entluefter'
-  | 'fussplatte' | 'profil';
+  | 'fussplatte' | 'profil' | 'mag';
 
 /**
  * Bezug zur Bauteilbibliothek: Hat der Bibliotheksartikel (gleicher Schlüssel, passende DN) ein 3D-Modell, zeigt die
@@ -201,6 +201,19 @@ export function berechneAufbau(v: Verteiler): Aufbau {
     }
     k.push({ art: 'quader', bauteil: 'weiche', rolle: 'gestell', mitte: [xW, (y0 + 150 - hW / 2) / 2, 0], groesse: [STUETZE_KANTE_mm, Math.max(10, y0 + 150 - hW / 2), STUETZE_KANTE_mm] });
     b.push({ bauteil: 'weiche', text: 'Hydraulische Weiche', pos: [xW, y0 + 150 + hW / 2 + 120, 0] });
+  }
+
+  if (z.druckhaltung) {
+    // Anschluss seitlich am Rücklaufsammler nahe dem Anfang, waagerecht nach vorn, dann hinunter zum Ausdehnungsgefäß
+    const xD = 150;
+    const zMag = zRL + quer / 2 + MAG_ABSTAND_mm;
+    const hMag = Math.max(300, Math.min(MAG_HOEHE_mm, y0 - 150));
+    const r = DRUCKHALTUNG_ROHR_mm;
+    const zVon = zRL + quer / 2;
+    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [xD, y0, (zVon + zMag) / 2], achse: 'z', durchmesser_mm: r, laenge_mm: zMag - zVon });
+    if (y0 > hMag) k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [xD, (y0 + hMag) / 2, zMag], achse: 'y', durchmesser_mm: r, laenge_mm: y0 - hMag });
+    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'armatur', mitte: [xD, hMag / 2, zMag], achse: 'y', durchmesser_mm: MAG_DURCHMESSER_mm, laenge_mm: hMag, form: 'mag' });
+    b.push({ bauteil: 'zubehoer', text: 'Druckhaltung', pos: [xD, Math.max(hMag, y0) + 150, zMag] });
   }
 
   const min: Vec3 = [Infinity, Infinity, Infinity];

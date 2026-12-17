@@ -15,7 +15,7 @@ export function basis(name: string): Verteiler {
     version: 1, name, medium: 'heizung', vorlauf_C: 80,
     sammler: { profil: 'kasten', dn: null, material: 'stahl', achsabstand_mm: 400, achshoehe_mm: 700, ueberstand_mm: 300, befestigung: 'stuetzen' },
     abgaenge: [],
-    zubehoer: { entluefter: true, entleerung: true, hydraulischeWeiche: false, manometerSammler: true, thermometerSammler: true },
+    zubehoer: { entluefter: true, entleerung: true, hydraulischeWeiche: false, druckhaltung: false, manometerSammler: true, thermometerSammler: true },
     daemmung: { aktiv: false, dicke_mm: 40 },
     raum: { hoehe_mm: 3500, wandlaenge_mm: 9000 },
   };
