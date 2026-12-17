@@ -28,6 +28,11 @@ export interface Pumpengruppe {
   doppelpumpe: boolean;
   mischer: Mischer;
   ruecklaufanhebung: boolean;
+  /**
+   * Wo die Pumpe sitzt: im Stutzen (Standard) oder als Pumpengruppe am Boden neben dem Verteiler auf Grundrahmen
+   * (stehende Netzpumpen wie in den ENERPIPE-Plänen; nur beim ersten Abgang, sonst im Stutzen). Fehlt = Stutzen.
+   */
+  aufstellung?: 'stutzen' | 'boden';
 }
 
 export interface Armaturen {
@@ -76,6 +81,11 @@ export interface Zubehoer {
   entluefter: boolean;
   entleerung: boolean;
   hydraulischeWeiche: boolean;
+  /**
+   * Bauart der Weiche: Behälter (hydraulische Weiche als Standrohr) oder Notweiche (kurzer Bypass zwischen den Sammlern
+   * mit Absperrklappe, normal zu – wie in den ENERPIPE-Plänen). Fehlt = Behälter.
+   */
+  weicheBauart?: 'behaelter' | 'notweiche';
   /** Anschluss der Druckhaltung (Membran-Ausdehnungsgefäß) am Rücklaufsammler */
   druckhaltung: boolean;
   manometerSammler: boolean;

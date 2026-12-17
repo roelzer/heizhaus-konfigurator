@@ -339,6 +339,16 @@ export function verteilerAusErkennung(e: Erkennung, name = 'Verteiler (Vorschlag
     return ab;
   });
 
+  // Netzpumpen (Trockenläufer, ab DN 65) wie in den ENERPIPE-Plänen als Pumpengruppe am Boden neben dem Verteiler –
+  // geht nur am ersten oder letzten Abgang (Leitungen führen am Sammlerende hinaus). Pläne zeigen das nur im 3D-Bild.
+  const n = v.abgaenge.length;
+  const netzIdx = [0, n - 1].find((j) => j >= 0 && liste[j]?.typ === 'netz' && v.abgaenge[j].pumpe?.bauart === 'inline' && v.abgaenge[j].seite === 'oben');
+  if (netzIdx !== undefined) {
+    const netz = v.abgaenge[netzIdx];
+    netz.pumpe = { ...netz.pumpe!, aufstellung: 'boden' };
+    annahmen.push(`${netz.name}: Netzpumpen als Pumpengruppe am Boden (stehende Pumpen auf Grundrahmen ${netzIdx === 0 ? 'links' : 'rechts'} neben dem Verteiler) wie in den ENERPIPE-Plänen angenommen – änderbar unter Pumpengruppe → Aufstellung.`);
+  }
+
   // Reserve ohne DN: so groß wie der größte andere Abgang
   const groessteDn = Math.max(0, ...v.abgaenge.filter((a) => a.art !== 'reserve').map((a) => abgangDn(a)));
   for (const ab of v.abgaenge) {
@@ -355,6 +365,8 @@ export function verteilerAusErkennung(e: Erkennung, name = 'Verteiler (Vorschlag
       annahmen.push(`Druckhaltung laut Unterlage („${a.text}“) als Anschluss mit Ausdehnungsgefäß übernommen – Gefäßgröße im Modell nicht abgebildet, nach Berechnung festlegen.`);
     } else if (a.wirkung !== 'keine') {
       v.zubehoer = { ...v.zubehoer, [a.wirkung]: true };
+      // „Notweiche“ ist in den Plänen ein kurzer Bypass zwischen den Sammlern mit Klappe (normal zu), kein Behälter
+      if (a.wirkung === 'hydraulischeWeiche' && /notweiche/i.test(a.text)) v.zubehoer.weicheBauart = 'notweiche';
       annahmen.push(`${a.was} laut Unterlage („${a.text}“) übernommen.`);
     } else annahmen.push(`${a.was} laut Unterlage („${a.text}“) – im Modell nicht abgebildet, bitte bei der Fertigung beachten.`);
   }

@@ -1,7 +1,8 @@
 import { ActionIcon, Group, Paper, SegmentedControl, Tooltip } from '@mantine/core';
 import { IconFocus2 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Farbschema } from '../ansicht3d/farben';
 import type { Aufbau } from '../kern/aufbau';
 import { VerteilerAnsicht, type Blick } from '../ansicht3d/ansicht';
 import { ladeTeilmodell, MAX_TEILMODELLE, type TeilModell } from '../ansicht3d/teilmodelle';
@@ -14,6 +15,7 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { auf
   waehleRef.current = waehle;
   const bereitRef = useRef(bereit);
   bereitRef.current = bereit;
+  const [farben, setFarben] = useState<Farbschema>(() => (localStorage.getItem('verteiler.farbschema') === 'medium' ? 'medium' : 'stahl'));
 
   useEffect(() => {
     if (!ref.current) return;
@@ -25,6 +27,10 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { auf
   }, []);
 
   useEffect(() => { ansicht.current?.zeige(aufbau, auswahl); }, [aufbau, auswahl]);
+  useEffect(() => {
+    ansicht.current?.setzeFarbschema(farben);
+    try { localStorage.setItem('verteiler.farbschema', farben); } catch { /* privater Modus: nur nicht merken */ }
+  }, [farben]);
 
   // Herstellermodelle aus der Bibliothek nachladen (nur mit Server); Fehler lassen die eigene Darstellung stehen
   useEffect(() => {
@@ -63,11 +69,16 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { auf
         <Group gap={4}>
           <SegmentedControl size="xs" data={[{ value: 'iso', label: '3D' }, { value: 'vorne', label: 'Vorne' }, { value: 'seite', label: 'Seite' }, { value: 'oben', label: 'Oben' }]}
             defaultValue="iso" onChange={(b) => ansicht.current?.blick(b as Blick)} />
+          <Tooltip label="Farben: Stahl wie im Werkstattplan oder Vorlauf rot / Rücklauf blau">
+            <SegmentedControl size="xs" aria-label="Farben" data={[{ value: 'stahl', label: 'Stahl' }, { value: 'medium', label: 'VL/RL' }]} value={farben} onChange={(x) => setFarben(x as Farbschema)} />
+          </Tooltip>
           <Tooltip label="Einpassen"><ActionIcon variant="subtle" aria-label="Einpassen" onClick={() => ansicht.current?.blick('iso')}><IconFocus2 size={18} /></ActionIcon></Tooltip>
         </Group>
       </Paper>
       <div className="ansicht-legende">
-        <span style={{ color: 'var(--ep-fehler)' }}>■</span> Vorlauf &nbsp; <span style={{ color: 'var(--ep-akzent)' }}>■</span> Rücklauf &nbsp; <span style={{ color: 'var(--ep-erfolg)' }}>■</span> Pumpe &nbsp; <span style={{ color: 'var(--ep-warnung)' }}>■</span> Messtechnik
+        {farben === 'medium'
+          ? <><span style={{ color: 'var(--ep-fehler)' }}>■</span> Vorlauf &nbsp; <span style={{ color: 'var(--ep-akzent)' }}>■</span> Rücklauf &nbsp; <span style={{ color: 'var(--ep-erfolg)' }}>■</span> Pumpe &nbsp; <span style={{ color: 'var(--ep-warnung)' }}>■</span> Messtechnik</>
+          : <>Stahl wie im Werkstattplan (ohne Dämmung) · Vorlauf hinten, Rücklauf vorne</>}
       </div>
     </div>
   );

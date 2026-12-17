@@ -1,6 +1,6 @@
 /** Stückliste (BOM) aus Modell und Aufbau. Gleiche Positionen werden zusammengefasst. */
 import type { Verteiler } from './modell';
-import { berechneAufbau, hatMischer, type Aufbau } from './aufbau';
+import { berechneAufbau, hatBodenGruppe, hatMischer, notweicheDn, type Aufbau } from './aufbau';
 import { abgangDn } from './hydraulik';
 import { artikel } from './katalog';
 import { DRUCKHALTUNG_DN, KONSOLE_WANDABSTAND_mm, RAHMEN_PROFIL_mm } from './masse';
@@ -47,7 +47,7 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
   add('Sammler', `sammler-${s.profil}`, 'Sammler Rücklauf', `${profil}, ${mat}, L = ${Math.round(L)} mm`, 1);
   add('Sammler', s.profil === 'kasten' ? 'endplatte' : 'kloepperboden', s.profil === 'kasten' ? 'Endplatte' : 'Klöpperboden', s.profil === 'kasten' ? `${aufbau.sammlerQuer_mm}×${aufbau.sammlerQuer_mm}` : `DN ${dnS}`, 4);
 
-  v.abgaenge.forEach((a) => {
+  v.abgaenge.forEach((a, i) => {
     const dn = abgangDn(a);
     const stutzenL = Math.max(0, a.stutzenhoehe_mm - aufbau.sammlerQuer_mm / 2);
     add('Abgänge', 'rohr', 'Stahlrohr (Stutzen)', `DN ${dn}`, round3((2 * stutzenL) / 1000), 'm');
@@ -55,6 +55,8 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
     const absperr = a.armaturen.absperrung;
     if (absperr === 'klappe') add('Armaturen', 'klappe', 'Absperrklappe mit Handhebel', `DN ${dn}`, 2);
     if (absperr === 'kugelhahn') add('Armaturen', 'kugelhahn', 'Kugelhahn', `DN ${dn}`, 2);
+    // Absperrung oben am Anschluss (bzw. am Ende der Pumpengruppe), getrennte Position
+    if (absperr !== 'keine') add('Armaturen', `${absperr}-anschluss`, absperr === 'klappe' ? 'Absperrklappe am Anschluss' : 'Kugelhahn am Anschluss', `DN ${dn}`, 2);
     if (a.armaturen.schmutzfaenger) add('Armaturen', 'schmutzfaenger', 'Schmutzfänger', `DN ${dn}`, 1);
     if (a.armaturen.entleerung) add('Armaturen', 'kfe', 'KFE-Hahn (Entleerung)', 'DN 15', 2);
     if (a.armaturen.waermemengenzaehler) add('Messtechnik', 'wmz', 'Wärmemengenzähler', `DN ${dn}`, 1);
@@ -68,6 +70,12 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
       if (p.mischer !== 'keiner') add('Armaturen', `mischer-${p.mischer}`, `${p.mischer === '3-wege' ? '3' : '4'}-Wege-Mischer mit Stellantrieb`, `DN ${dn}`, 1);
       if (p.ruecklaufanhebung && p.mischer === 'keiner') add('Armaturen', 'rla', 'Rücklaufanhebung (3-Wege-Ventil mit Stellantrieb)', `DN ${dn}`, 1);
       if (hatMischer(a)) add('Abgänge', 'rohr', 'Stahlrohr (Bypass)', `DN ${dn}`, round3(s.achsabstand_mm / 1000), 'm');
+      if (hatBodenGruppe(v, i)) {
+        // Pumpengruppe am Boden: je Strang Grundrahmen und zwei Absperrungen; Leitungen nur als Richtwert in der Zeichnung
+        const straenge = p.doppelpumpe ? 2 : 1;
+        add('Pumpen', 'grundrahmen', 'Grundrahmen für stehende Pumpe (Pumpengruppe am Boden)', '', straenge);
+        if (absperr !== 'keine') add('Armaturen', `${absperr}-pumpenstrang`, absperr === 'klappe' ? 'Absperrklappe im Pumpenstrang' : 'Kugelhahn im Pumpenstrang', `DN ${dn}`, 2 * straenge);
+      }
     }
   });
 
@@ -90,7 +98,8 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
   if (z.entleerung) add('Zubehör', 'kfe', 'KFE-Hahn (Entleerung)', 'DN 15', 2);
   if (z.thermometerSammler) add('Messtechnik', 'thermometer', 'Thermometer mit Tauchhülse', '0–120 °C', 2);
   if (z.manometerSammler) add('Messtechnik', 'manometer', 'Manometer mit Absperrhahn', '0–10 bar', 1);
-  if (z.hydraulischeWeiche) add('Zubehör', 'weiche', 'Hydraulische Weiche', `Anschluss DN ${dnS}`, 1);
+  if (z.hydraulischeWeiche && z.weicheBauart === 'notweiche') add('Zubehör', 'notweiche', 'Notweiche (Bypass zwischen den Sammlern mit Absperrklappe, normal zu)', `DN ${notweicheDn(v)}`, 1);
+  else if (z.hydraulischeWeiche) add('Zubehör', 'weiche', 'Hydraulische Weiche', `Anschluss DN ${dnS}`, 1);
   if (z.druckhaltung) {
     add('Zubehör', 'druckhaltung-anschluss', 'Anschluss Druckhaltung mit Kappenventil', `DN ${DRUCKHALTUNG_DN}`, 1);
     add('Zubehör', 'mag', 'Membran-Ausdehnungsgefäß', 'Größe nach Berechnung', 1);

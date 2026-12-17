@@ -91,3 +91,28 @@ export const GRENZEN = {
   wandlaenge_mm: { min: 500, max: 50000 },
   abgaenge_max: 40,
 } as const;
+
+/** Rohrbogen: Biegeradius als Vielfaches des Außendurchmessers (Bauart 3D nach EN 10253), A – nur Darstellung */
+export const BOGEN_RADIUS_FAKTOR = 1.5;
+
+/**
+ * Pumpengruppe am Boden neben dem Verteiler (Netzpumpen auf Grundrahmen wie in den ENERPIPE-Plänen), A – Richtwerte
+ * für die Darstellung, keine Auslegung: Höhe der Pumpenanschlüsse über dem Boden, Grundrahmen, Abstand der
+ * parallelen Stränge und Abstand der Gruppe vom Sammleranfang.
+ */
+export const PUMPENGRUPPE = {
+  anschlusshoehe_mm: 320,
+  rahmen_hoehe_mm: 60,
+  rahmen_breite_mm: 420,
+  rahmen_tiefe_mm: 520,
+  /** Achsabstand der beiden parallelen Pumpenstränge */
+  strangabstand_mm: 620,
+  /** Höhe der stehenden Pumpe (Gehäuse + Motor) über dem Anschluss */
+  pumpe_hoehe_mm: 950,
+  /** Abstand vom Sammleranfang bis zur ersten Pumpe */
+  abstand_mm: 700,
+  /** Abstand zwischen Formstücken auf der waagerechten Leitung */
+  luft_mm: 120,
+} as const;
+/** Abscheider (Schlamm/Luft) im Netzrücklauf: Durchmesser-Faktor zum Rohr und Bauhöhe, A */
+export const ABSCHEIDER = { faktor: 2.4, hoehe_mm: 380 } as const;

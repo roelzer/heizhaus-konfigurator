@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { detailForm, type MatArt } from './details';
 import { eingepasst, passendesModell, type TeilModell } from './teilmodelle';
 import type { Aufbau, Koerper } from '../kern/aufbau';
-import { AUSWAHL_FARBE, BODEN_FARBE, HINTERGRUND, ROLLEN_FARBE, WERKSTOFF } from './farben';
+import { AUSWAHL_FARBE, BODEN_FARBE, HINTERGRUND, ROLLEN_FARBE, ROLLEN_FARBE_STAHL, WERKSTOFF, type Farbschema } from './farben';
 
 export type Blick = 'iso' | 'vorne' | 'oben' | 'seite';
 const MM = 0.001; // Szene in Metern
@@ -34,6 +34,7 @@ export class VerteilerAnsicht {
   private laeuft = true;
   private erstesMal = true;
   private materialCache = new Map<string, THREE.Material>();
+  private farbschema: Farbschema = 'stahl';
   private umgebung: THREE.Texture;
   private teilmodelle: TeilModell[] = [];
   private hervorCache = new Map<THREE.Material, THREE.Material>();
@@ -115,7 +116,8 @@ export class VerteilerAnsicht {
     this.auswahl = auswahl;
     leere(this.verteilerGruppe);
     leere(this.beschriftungGruppe);
-    for (const k of aufbau.koerper) this.verteilerGruppe.add(this.netz(k));
+    // Schema „Stahl“ zeigt wie der Werkstattplan den blanken Stahl: Dämmung ausgeblendet (sie steht im Modell und in der Stückliste)
+    for (const k of aufbau.koerper) if (!(this.farbschema === 'stahl' && k.rolle === 'daemmung')) this.verteilerGruppe.add(this.netz(k));
     this.schattenAnpassen(aufbau);
     for (const b of aufbau.beschriftungen) {
       const s = textSprite(b.text, b.bauteil === auswahl);
@@ -127,6 +129,13 @@ export class VerteilerAnsicht {
       this.erstesMal = false;
       this.blick('iso');
     }
+  }
+
+  /** Farbschema: „stahl“ wie die Werkstattpläne, „medium“ Vorlauf rot / Rücklauf blau */
+  setzeFarbschema(f: Farbschema) {
+    if (f === this.farbschema) return;
+    this.farbschema = f;
+    if (this.aufbau) this.zeige(this.aufbau, this.auswahl);
   }
 
   /** Herstellermodelle aus der Bauteilbibliothek; ersetzen die eigene Darstellung passender Teile */
@@ -213,7 +222,7 @@ export class VerteilerAnsicht {
 
   private netz(k: Koerper): THREE.Object3D {
     const gewaehlt = this.auswahl !== null && k.bauteil === this.auswahl;
-    const mat = this.material(ROLLEN_FARBE[k.rolle], k.rolle, gewaehlt);
+    const mat = this.material((this.farbschema === 'stahl' ? ROLLEN_FARBE_STAHL : ROLLEN_FARBE)[k.rolle], k.rolle, gewaehlt);
     if (k.teil && this.teilmodelle.length) {
       const m = passendesModell(this.teilmodelle, k.teil);
       if (m && k.teil.neben) return new THREE.Group(); // steckt schon im Herstellermodell

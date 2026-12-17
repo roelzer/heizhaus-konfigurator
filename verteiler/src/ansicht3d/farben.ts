@@ -29,5 +29,28 @@ export const WERKSTOFF: Record<Exclude<MatArt, 'grund'>, { farbe: number; metall
   griff: { farbe: 0xc8202a, metall: 0, rauheit: 0.42 },
   messing: { farbe: 0xc9a24a, metall: 0.9, rauheit: 0.3 },
   akzent: { farbe: 0x17703f, metall: 0.15, rauheit: 0.4 },
-  gelb: { farbe: 0xf2b134, metall: 0, rauheit: 0.45 },
+  gelb: { farbe: 0xf2c21b, metall: 0.05, rauheit: 0.42 },
+  blau: { farbe: 0x1f3fd1, metall: 0.1, rauheit: 0.45 },
+  lila: { farbe: 0x8f96d8, metall: 0.35, rauheit: 0.4 },
+  petrol: { farbe: 0x14876e, metall: 0.2, rauheit: 0.38 },
+  grau: { farbe: 0x8d9398, metall: 0.3, rauheit: 0.5 },
+  stahl: { farbe: 0x3d4045, metall: 0.35, rauheit: 0.5 },
+};
+
+/**
+ * Farbschema „Stahl“ wie in den Werkstattplänen (HiCAD): Rohre, Sammler und Flansche dunkelgrau lackiert,
+ * Gestell grau; Vorlauf/Rücklauf erkennt man an der Lage. Das Schema „Medium“ färbt Vorlauf rot und Rücklauf blau.
+ */
+export type Farbschema = 'stahl' | 'medium';
+export const ROLLEN_FARBE_STAHL: Record<Rolle, number> = {
+  vorlauf: 0x3d4045,
+  ruecklauf: 0x3d4045,
+  flansch: 0x44474c,
+  armatur: 0x2e3136,
+  pumpe: 0x3b4248,
+  motor: 0x1b1f23,
+  messgeraet: 0x9aa1a7,
+  gestell: 0x4a4d52,
+  daemmung: 0xc9d0d6,
+  weiche: 0x3d4045,
 };

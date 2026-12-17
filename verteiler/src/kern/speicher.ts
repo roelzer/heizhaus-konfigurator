@@ -49,7 +49,7 @@ export function liesVerteiler(roh: unknown): Verteiler {
     },
     abgaenge,
     zubehoer: {
-      entluefter: bool(z.entluefter, true), entleerung: bool(z.entleerung, true), hydraulischeWeiche: bool(z.hydraulischeWeiche, false), druckhaltung: bool(z.druckhaltung, false),
+      entluefter: bool(z.entluefter, true), entleerung: bool(z.entleerung, true), hydraulischeWeiche: bool(z.hydraulischeWeiche, false), ...(z.weicheBauart === 'notweiche' ? { weicheBauart: 'notweiche' as const } : {}), druckhaltung: bool(z.druckhaltung, false),
       manometerSammler: bool(z.manometerSammler, true), thermometerSammler: bool(z.thermometerSammler, true),
     },
     daemmung: { aktiv: bool(d.aktiv, false), dicke_mm: zahl(d.dicke_mm, 40, GRENZEN.daemmung_mm.min, GRENZEN.daemmung_mm.max) },
@@ -77,6 +77,7 @@ function liesAbgang(a: Obj, id: string): Abgang {
       foerderhoehe_m: zahl(p.foerderhoehe_m, 8, 0, 200), leistung_W: zahl(p.leistung_W, 400, 0, 100000),
       doppelpumpe: bool(p.doppelpumpe, false), mischer: wahl(p.mischer, ['keiner', '3-wege', '4-wege'] as const, 'keiner'),
       ruecklaufanhebung: bool(p.ruecklaufanhebung, false),
+      ...(p.aufstellung === 'boden' ? { aufstellung: 'boden' as const } : {}),
     };
   }
   return {
