@@ -102,3 +102,33 @@ describe('Texterkennung von Bildschirmfotos', () => {
     expect(e.ausstattung.map((a) => a.wirkung)).toEqual(['hydraulischeWeiche', 'entluefter']);
   });
 });
+
+describe('Befunde aus der Prüfung', () => {
+  it('pdfZeilen: ein Stapel aus mehreren bündigen Zeilen (Legende) bleibt getrennt', () => {
+    const z = pdfZeilen([st('Kessel 400 kW', 100, 500), st('Puffer 1000 l', 100, 485), st('Netz DN80', 100, 470)]);
+    expect(z).toEqual(['Kessel 400 kW', 'Puffer 1000 l', 'Netz DN80']);
+    const e = erkenneAusTexten([{ datei: 'p.pdf', text: z.join('\n') }]);
+    // „Puffer 1000 l“ hat weder Leistung noch DN – bleibt wie bisher außen vor, wird aber nicht mehr dem Kessel zugeschlagen
+    expect(e.abgaenge.map((a) => [a.typ, a.leistung_kW])).toEqual([['kessel', 400], ['netz', null]]);
+    expect(pdfZeilen([st('Puffer 2000 l', 100, 500), st('Kessel 400 kW', 100, 485)])).toEqual(['Puffer 2000 l', 'Kessel 400 kW']);
+  });
+
+  it('„Weiche“ in einem Satz schaltet keine hydraulische Weiche', () => {
+    const e = erkenneAusTexten([{ datei: 'a.txt', text: 'Weiche Dichtung verwenden\n1x Kessel 100 kW' }]);
+    expect(e.ausstattung.filter((a) => a.wirkung === 'hydraulischeWeiche')).toEqual([]);
+  });
+
+  it('„Eta“ (Wirkungsgrad) ist kein Kesselhersteller', () => {
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Eta 50 kW Pumpe' }]).abgaenge).toEqual([]);
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'ETA 200 kW' }]).abgaenge[0]?.typ).toBe('festbrennstoff');
+  });
+
+  it('Dämmvorgabe nur aus dem Dämm-Hinweis, nicht aus fremden Sätzen', () => {
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Isolierung beachten\n\n\nAbstand max. 20 mm\n30 % GEG Förderung' }]).daemmung).toBeNull();
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Teile mit 50% nach GEG isoliert\nkönnen (jedoch maximal 100mm)' }]).daemmung).toEqual({ prozentGeg: 50, max_mm: 100 });
+  });
+
+  it('Wäsche und Kaminkehrer sind keine Heizhaus-Teile', () => {
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Wäsche\nKaminkehrer' }]).ausstattung).toEqual([]);
+  });
+});

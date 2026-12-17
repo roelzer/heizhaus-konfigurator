@@ -187,20 +187,26 @@ export function pdfZeilen(teile: PdfStueck[]): string[] {
     if (t.hasEOL) { roh.push(akt); akt = null; } else akt.text += ' ';
   }
   if (akt && akt.text.trim()) roh.push(akt);
-  const zeilen: string[] = [];
-  let vorige: { text: string; x: number; y: number; h: number } | null = null;
-  for (const z of roh) {
-    const text = z.text.replace(/\s+/g, ' ').trim();
-    if (!text) continue;
-    const h = Math.max(z.h, 1);
-    const darunter = vorige !== null && Math.abs(vorige.x - z.x) <= 2 && Math.abs(vorige.h - z.h) <= 1
-      && vorige.y - z.y >= 0.5 * h && vorige.y - z.y <= 1.6 * h;
-    if (darunter && vorige!.text.length <= MAX_BESCHRIFTUNG_ZEICHEN && text.length <= MAX_BESCHRIFTUNG_ZEICHEN) {
-      zeilen[zeilen.length - 1] += ' ' + text;
-    } else zeilen.push(text);
-    vorige = { ...z, text };
+  const zeilen = roh.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').trim() })).filter((z) => z.text);
+  const kurz = (t: string) => t.length <= MAX_BESCHRIFTUNG_ZEICHEN;
+  const buendigDarunter = (o: { x: number; y: number; h: number }, u: { x: number; y: number; h: number }) => {
+    const h = Math.max(u.h, 1);
+    return Math.abs(o.x - u.x) <= 2 && Math.abs(o.h - u.h) <= 1 && o.y - u.y >= 0.5 * h && o.y - u.y <= 1.6 * h;
+  };
+  const ergebnis: string[] = [];
+  for (let i = 0; i < zeilen.length; i++) {
+    const o = zeilen[i];
+    const u = zeilen[i + 1];
+    // Nur genau zwei Zeilen: Ein Stapel aus drei oder mehr bündigen Zeilen ist eine Liste (Legende, Stückliste),
+    // davor oder danach eine weitere bündige Zeile ebenso.
+    const zweizeilig = u !== undefined && kurz(o.text) && kurz(u.text) && buendigDarunter(o, u)
+      && !(i > 0 && buendigDarunter(zeilen[i - 1], o) && kurz(zeilen[i - 1].text))
+      && !(zeilen[i + 2] !== undefined && buendigDarunter(u, zeilen[i + 2]) && kurz(zeilen[i + 2].text));
+    // Die obere Zeile darf noch keine vollständige Angabe sein („Kessel 400 kW“ über „Puffer 1000 l“), die untere ist ein Zusatz
+    const zusatz = zweizeilig && !/\d\s*(?:kW|MW|l)\b/i.test(o.text) && u.text.split(' ').length <= 3;
+    if (zusatz) { ergebnis.push(`${o.text} ${u.text}`); i++; } else ergebnis.push(o.text);
   }
-  return zeilen;
+  return ergebnis;
 }
 
 async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ text: string; ocr: boolean }> {

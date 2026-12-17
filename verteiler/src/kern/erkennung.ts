@@ -63,7 +63,9 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
   { muster: /w(ä|ae)rmepumpe|\bwp\b|luft[-\s]?wasser|sole[-\s]?wasser/i, art: 'erzeuger', typ: 'waermepumpe' },
   { muster: /heizomat|hackgut|hackschnitzel|pellet|st(ü|ue)ckholz|holzkessel|biomasse|holzvergaser|scheitholz/i, art: 'erzeuger', typ: 'festbrennstoff' },
   // Hersteller von Biomasse-Kesseln: „HDG 400kW“ steht in Plänen oft ohne das Wort Kessel
-  { muster: /\bhdg\b|fr(ö|oe)ling|\bkwb\b|hargassner|guntamatic|windhager|(ö|oe)kofen|solarfocus|kohlbach|polytechnik|uniconfort|\bETA\b(?=.*\d\s*kW)/i, art: 'erzeuger', typ: 'festbrennstoff' },
+  { muster: /\bhdg\b|fr(ö|oe)ling|\bkwb\b|hargassner|guntamatic|windhager|(ö|oe)kofen|solarfocus|kohlbach|polytechnik|uniconfort/i, art: 'erzeuger', typ: 'festbrennstoff' },
+  // Hersteller ETA nur in Großbuchstaben und mit Leistung („Eta“ ist auch der Wirkungsgrad)
+  { muster: /\bETA\b(?=.*\d\s*kW)/, art: 'erzeuger', typ: 'festbrennstoff' },
   { muster: /\bbhkw\b|blockheizkraftwerk/i, art: 'erzeuger', typ: 'bhkw' },
   { muster: /solar|solarthermie/i, art: 'erzeuger', typ: 'solar' },
   { muster: /kessel|brenner|spitzenlast|erzeuger|w(ä|ae)rmeerzeuger|gasheizung|(ö|oe)lheizung/i, art: 'erzeuger', typ: 'kessel' },
@@ -74,7 +76,7 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
 
 /** Ausstattung des Verteilers, die kein eigener Abgang ist. Reihenfolge zählt: das erste passende Muster gewinnt. */
 const AUSSTATTUNG: { muster: RegExp; was: string; wirkung: AusstattungWirkung }[] = [
-  { muster: /notweiche|hydraulische\s*weiche|\bweiche\b/i, was: 'Hydraulische Weiche (Notweiche)', wirkung: 'hydraulischeWeiche' },
+  { muster: /notweiche|hydraulische\s*weiche|^weiche$/i, was: 'Hydraulische Weiche (Notweiche)', wirkung: 'hydraulischeWeiche' },
   { muster: /luft\s*topf|entl(ü|ue)ft|entgas|luftabscheider|mikroblasen/i, was: 'Entlüftung / Entgasung', wirkung: 'entluefter' },
   { muster: /\bk(fe|ef)\b|k(fe|ef)[-\s]?hahn|entleer/i, was: 'Füll- und Entleerhahn', wirkung: 'entleerung' },
   { muster: /manometer/i, was: 'Manometer', wirkung: 'manometerSammler' },
@@ -84,7 +86,7 @@ const AUSSTATTUNG: { muster: RegExp; was: string; wirkung: AusstattungWirkung }[
   { muster: /\b(IG|AG)\s*\d+(\s+\d)?\s*\/\s*\d+|\b(IG|AG)\s*\d+\s*(["“”″]|zoll)|muffe/i, was: 'Gewindeanschluss (Muffe)', wirkung: 'keine' },
   // Herstellerpläne der Kesselanlage: Typbezeichnung ohne Leistung – kein eigener Abgang, die Leistung steht im Auftrag
   { muster: /\bRHK[-\s]?AK\b|\bHSK[-\s]?RA\b|kesseltyp/i, was: 'Kesseltyp laut Herstellerplan', wirkung: 'heizhaus' },
-  { muster: /zyklon|asche|entaschung|schnecke|fr(ä|ae)ser|austragung|schaltschrank|rauchrohr|kamin|schornstein|rauchgas|bunker|\bsilo|sprinkler|ablaufsicherung|zuluft|abluft/i, was: 'Heizhaus-Ausstattung (nicht Teil des Verteilers)', wirkung: 'heizhaus' },
+  { muster: /zyklon|\basche|entaschung|schnecke|fr(ä|ae)ser|austragung|schaltschrank|rauchrohr|\bkamin(?!kehrer)|schornstein|rauchgas|bunker|\bsilo|sprinkler|ablaufsicherung|zuluft|abluft/i, was: 'Heizhaus-Ausstattung (nicht Teil des Verteilers)', wirkung: 'heizhaus' },
 ];
 
 /** Bereichs- und Bedingungswörter: Ein Satz damit beschreibt keinen bestimmten Abgang („alle Kessel bis 100 kW“). */
@@ -226,10 +228,16 @@ export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
       const t = /(?:betriebstemperatur|vorlauftemperatur|max(?:imal)?\.?\s*temperatur)\s*[:=]?\s*(\d{2,3})\s*°?\s*C\b/i.exec(text);
       if (t && Number(t[1]) <= 150) e.maxTemperatur_C = Number(t[1]);
     }
-    if (e.daemmung === null && /isolier|d(ä|ae)mm/i.test(text)) {
-      const geg = /(\d{2,3})\s*%\s*(?:nach\s+|gem(?:ä|ae)(?:ß|ss)\s+)?(?:dem\s+)?GEG/i.exec(text);
-      const max = /(?:max(?:imal)?\.?|h(ö|oe)chstens)\s*(\d{2,3})\s*mm/i.exec(text);
-      if (geg || max) e.daemmung = { prozentGeg: geg ? Math.min(100, Number(geg[1])) : null, max_mm: max ? Number(max[2]) : null };
+    if (e.daemmung === null) {
+      // Dämmvorgabe nur aus der Zeile mit „isoliert/gedämmt“ und der Zeile danach (Hinweistext bricht oft um)
+      const z = text.split('\n');
+      for (let i = 0; i < z.length && e.daemmung === null; i++) {
+        if (!/isolier|d(ä|ae)mm/i.test(z[i])) continue;
+        const fenster = z.slice(i, i + 2).join(' ');
+        const geg = /(\d{2,3})\s*%\s*(?:nach\s+|gem(?:ä|ae)(?:ß|ss)\s+)?(?:dem\s+)?GEG/i.exec(fenster);
+        const max = /(?:max(?:imal)?\.?|h(ö|oe)chstens)\s*(\d{2,3})\s*mm\b(?!\s*(?:spalt|abstand|luft))/i.exec(fenster);
+        if (geg) e.daemmung = { prozentGeg: Math.min(100, Number(geg[1])), max_mm: max ? Number(max[2]) : null };
+      }
     }
     let vonDatei = 0;
     for (const { s, ganzeZeile } of stuecke(text)) {
@@ -331,9 +339,9 @@ export function verteilerAusErkennung(e: Erkennung, name = 'Verteiler (Vorschlag
     annahmen.push(`Betriebsparameter laut Unterlage: ${[e.druckstufe_PN !== null ? `PN ${e.druckstufe_PN}` : '', e.maxTemperatur_C !== null ? `max. ${e.maxTemperatur_C} °C` : ''].filter(Boolean).join(', ')} – bitte bei der Fertigung beachten.`);
   }
   if (e.daemmung) {
-    // GEG Anlage 8: Dämmdicke = Innendurchmesser zwischen DN 35 und DN 100, darüber 100 mm, darunter 30 mm
+    // GEG Anlage 8: bis 22 mm Innendurchmesser 20 mm, bis 35 mm 30 mm, bis 100 mm gleich Innendurchmesser, darüber 100 mm
     const dn = Math.max(0, ...v.abgaenge.map((a) => abgangDn(a)));
-    const voll = dn > 100 ? 100 : dn > 35 ? dn : 30;
+    const voll = dn > 100 ? 100 : dn > 35 ? dn : dn > 22 ? 30 : 20;
     let dicke = Math.round(voll * (e.daemmung.prozentGeg ?? 100) / 100);
     if (e.daemmung.max_mm !== null) dicke = Math.min(dicke, e.daemmung.max_mm);
     if (dicke > 0) {
