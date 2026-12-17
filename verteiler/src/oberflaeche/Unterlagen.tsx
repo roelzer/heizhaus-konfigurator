@@ -7,6 +7,7 @@ import { IconAlertTriangle, IconFileSearch, IconInfoCircle } from '@tabler/icons
 import { useEffect, useMemo, useState } from 'react';
 import { erkenneAusTexten, verteilerAusErkennung, type ErkannterAbgang, type Erkennung, type Quelltext, type Vorschlag } from '../kern/erkennung';
 import { textAusDatei } from '../plan/textauslesen';
+import { textAusBild } from '../plan/texterkennung';
 
 const TYP_NAME: Record<ErkannterAbgang['typ'], string> = {
   festbrennstoff: 'Festbrennstoff', waermepumpe: 'Wärmepumpe', kessel: 'Kessel', bhkw: 'BHKW', solar: 'Solar', netz: 'Netz',
@@ -24,6 +25,7 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
   const [dateiHinweise, setDateiHinweise] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [liest, setLiest] = useState(false);
+  const [stand, setStand] = useState('');
   const [abgewaehlt, setAbgewaehlt] = useState<Set<string>>(new Set());
 
   const dazu = async (neu: File[]) => {
@@ -38,7 +40,11 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
       for (const f of nurNeu) {
         gesamt += f.size;
         if (gesamt > MAX_UNTERLAGEN_BYTES) { h.push(`${f.name}: zusammen mehr als 200 MB, nicht gelesen.`); continue; }
-        const r = await textAusDatei(f.name, await f.arrayBuffer());
+        setStand(`${f.name} wird gelesen …`);
+        const r = await textAusDatei(f.name, await f.arrayBuffer(), {
+          ocr: textAusBild,
+          fortschritt: (anteil, was) => setStand(`${f.name}: ${was} ${Math.round(anteil * 100)} %`),
+        });
         if (r.quelle) q.push(r.quelle);
         if (r.hinweis) h.push(r.hinweis);
       }
@@ -48,6 +54,7 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
       setDateiHinweise((alt) => [...alt, ...h]);
     } finally {
       setLiest(false);
+      setStand('');
     }
   };
 
@@ -80,14 +87,15 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
   return (
     <Stack gap="sm">
       <Text size="sm" c="dimmed">
-        Laden Sie Anfrage, Schema oder Pläne hoch (Word, PDF mit Text, DXF, IFC, STEP, TXT) oder schreiben Sie die Angaben ins Textfeld,
+        Laden Sie Anfrage, Schema oder Pläne hoch (Word, PDF, DXF, IFC, STEP, TXT, auch Fotos und Scans – die werden per Texterkennung im Browser gelesen) oder schreiben Sie die Angaben ins Textfeld,
         z. B. „1x Hackgutkessel 400 kW, 1x Wärmepumpe 50 kW, 1x Puffer, 1x Netz, Deckenhöhe 3,50 m“.
       </Text>
       <Group>
-        <FileButton multiple onChange={(f) => void dazu(f)} accept=".pdf,.docx,.txt,.csv,.dxf,.ifc,.stp,.step,.png,.jpg,.jpeg,.dwg">
+        <FileButton multiple onChange={(f) => void dazu(f)} accept=".pdf,.docx,.txt,.csv,.dxf,.ifc,.stp,.step,.png,.jpg,.jpeg,.dwg,.webp">
           {(p) => <Button variant="default" leftSection={<IconFileSearch size={16} />} loading={liest} {...p}>Unterlagen hinzufügen</Button>}
         </FileButton>
-        {dateien.length > 0 && <Text size="sm">{dateien.length} Datei{dateien.length === 1 ? '' : 'en'}: {dateien.map((f) => f.name).join(', ')}</Text>}
+        {liest && stand && <Text size="sm" c="dimmed" aria-live="polite">{stand}</Text>}
+        {!liest && dateien.length > 0 && <Text size="sm">{dateien.length} Datei{dateien.length === 1 ? '' : 'en'}: {dateien.map((f) => f.name).join(', ')}</Text>}
       </Group>
       <Textarea label="Angaben aus der Anfrage (optional)" autosize minRows={2} maxRows={8} maxLength={20000} value={text} onChange={(e) => setText(e.currentTarget.value)} />
       {dateiHinweise.length > 0 && (

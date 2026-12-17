@@ -17,11 +17,13 @@
     "@mantine/hooks": "8.3.18",
     "@mantine/notifications": "8.3.18",
     "@tabler/icons-react": "3.49.0",
+    "@tesseract.js-data/deu": "1.0.0",
     "jspdf": "4.2.1",
     "occt-import-js": "0.0.23",
     "pdfjs-dist": "6.5.438",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "tesseract.js": "7.0.0",
     "three": "0.187.0",
     "web-ifc": "0.0.81"
   },

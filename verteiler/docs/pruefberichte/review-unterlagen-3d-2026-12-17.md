@@ -18,3 +18,10 @@
 5. GLTF mit fremden Adressen wird nicht geladen. Test.
 6. Upload-Typen: Server prüft Planablage wie bisher (bestehende Prüfung, nicht geändert).
 - Nicht geprüft: gitleaks/semgrep (nicht installiert).
+
+## PR #7 Texterkennung (Reviewer 🟡, Sicherheit 🟡, behoben)
+- Regel „Erzeuger und Verbraucher in einem Stück → unklar“ galt auch für getippten Text → nur noch für Texterkennung. Test erkennung.test.ts „getippter Text …“.
+- ImageBitmap wird nach dem Verkleinern freigegeben.
+- Bildbombe: Maße aus dem Dateikopf (PNG/JPEG/WEBP/GIF), über 100 Mio. Pixel wird nicht entpackt. Test textauslesen.test.ts.
+- Versionen von tesseract.js und Sprachdaten exakt festgelegt.
+- Offen (bewusst): Fortschrittsanzeige bei gleichzeitigen Aufrufen (Oberfläche ruft nacheinander auf); Installationsskript von tesseract.js (opencollective-postinstall, nur Hinweistext).

@@ -12,7 +12,9 @@ import { standardPumpe } from './aenderungen';
 import { abgangDn } from './hydraulik';
 import { abgang as neuerAbgangAus, basis } from './vorlagen';
 
-export interface Quelltext { datei: string; text: string }
+/** ocr: Text stammt aus der Texterkennung (Foto, Scan) – dann gelten strengere Regeln, weil Bildschirmfotos und
+ *  Pläne viel Beiwerk liefern und Zeichen falsch gelesen sein können. */
+export interface Quelltext { datei: string; text: string; ocr?: boolean }
 
 export interface ErkannterAbgang {
   name: string;
@@ -59,7 +61,7 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
 /** Bereichs- und Bedingungswörter: Ein Satz damit beschreibt keinen bestimmten Abgang („alle Kessel bis 100 kW“). */
 const BEDINGUNG = /\b(bis|ab|alle|max\.?|maximal|min\.?|mindestens|je|pro|ca\.?\s*bis|oder|ohne|kein|keine)\b/i;
 /** Wörter aus Plan- und Schriftköpfen, die neben einem Stichwort stehen, ohne einen Abgang zu meinen */
-const NEBENWOERTER = /berater|nummer|\bnr\b|typ|datenblatt|hersteller|zeichnung|kunde|montage|anleitung|vorgabe|hinweis|info|seite|blatt|plan|schema|raum\b/i;
+const NEBENWOERTER = /berater|nummer|\bnr\b|typ|datenblatt|hersteller|zeichnung|kunde|montage|anleitung|vorgabe|hinweis|info|seite|blatt|plan|schema|raum\b|leistung|spreizung|nennweite|bezeichnung|ansicht/i;
 const ZAHL = String.raw`(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?`;
 
 function zahl(ganz: string, nachkomma?: string): number {
@@ -105,7 +107,7 @@ function naechsteDn(n: number): Nennweite | null {
 }
 
 /** Ein Textstück auswerten: Abgang, unklar (mit Grund) oder bedeutungslos (null). */
-function werteAus(s: string, datei: string): { abgang?: ErkannterAbgang; unklar?: string } | null {
+function werteAus(s: string, datei: string, ocr = false): { abgang?: ErkannterAbgang; unklar?: string } | null {
   // Links darf keine weitere Ziffer, kein Punkt, Komma, Strich oder Schrägstrich stehen: „1.5 MW“, „12.5 kW“,
   // „1 400 kW“ oder „100-150 kW“ würden sonst nur zum Teil gelesen.
   const leistung = new RegExp(String.raw`(?<![\d.,/\-–]\s*)${ZAHL}\s*(kW|MW)\b`, 'i').exec(s);
@@ -116,7 +118,16 @@ function werteAus(s: string, datei: string): { abgang?: ErkannterAbgang; unklar?
   if (!stich) return leistung || anzahlM ? { unklar: 'kein bekanntes Stichwort (Kessel, Wärmepumpe, Puffer, Netz, Heizkreis …)' } : null;
   // nur echte Wörter zählen, nicht Zahlen und Einheiten („120 kW DN 65 ΔT 15 K“)
   const woerter = s.split(/\s+/).filter((w) => /[a-zäöüß]{3,}/i.test(w) && !/^(kW|MW|DN)$/i.test(w)).length;
-  if (woerter > 6) return { unklar: 'Satz zu lang für eine eindeutige Abgangsangabe' };
+  if (woerter > (ocr ? 3 : 6)) return { unklar: 'Satz zu lang für eine eindeutige Abgangsangabe' };
+  // Texterkennung: Erzeuger und Verbraucher in einem Stück („Wärmepumpe 50 kW Heizkreis 2“) sind meist zusammengeklebte
+  // Zeilen eines Bildschirmfotos. In getipptem Text ist „Kessel Halle 400 kW“ dagegen ein Kessel (erstes Stichwort gewinnt).
+  const arten = new Set(STICHWORTE.filter((w) => w.muster.test(s)).map((w) => w.art));
+  if (ocr && arten.size > 1) return { unklar: 'Erzeuger und Verbraucher (oder Puffer) in einem Textstück – nicht zuordenbar' };
+  if (ocr && /[^\p{L}\p{N}\s.,/°\-–:+%Δ]/u.test(s)) return { unklar: 'Texterkennung unsicher (Sonderzeichen im Text) – bitte prüfen' };
+  // einzelne Buchstaben-Reste („v C“) sind typisch für falsch gelesene Bildschirmfotos
+  if (ocr && s.split(/\s+/).some((w) => /^\p{L}{1,2}$/u.test(w) && !/^(x|kW|MW|DN|K|VL|RL|HK|WP|WW)$/i.test(w))) {
+    return { unklar: 'Texterkennung unsicher (Zeichenreste im Text) – bitte prüfen' };
+  }
   if (BEDINGUNG.test(s)) return { unklar: 'Bereichs- oder Bedingungsangabe („bis“, „alle“, „max.“ …), kein bestimmter Abgang' };
   const dnM = /\bDN\s*(\d{2,3})\b/i.exec(s);
   // Nur ein Stichwort ohne Zahlen („Reserve“, „Pufferspeicher“) gilt nur als kurze, schlichte Angabe –
@@ -156,7 +167,7 @@ export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
     let vonDatei = 0;
     for (const s of stuecke(text)) {
       if (s.length > 200) continue;
-      const r = werteAus(s, q.datei);
+      const r = werteAus(s, q.datei, q.ocr === true);
       if (!r) continue;
       if (r.unklar) {
         if (e.unklar.length < 60 && !e.unklar.some((u) => u.text === s)) e.unklar.push({ text: s, datei: q.datei, grund: r.unklar });
