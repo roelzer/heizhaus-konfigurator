@@ -34,6 +34,9 @@ jobs:
     name: schranken
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # ohne Farbcodes, sonst findet das Zählmuster die Testzahl in der Ausgabe nicht
+      NO_COLOR: "1"
     steps:
       - name: Projekt holen
         uses: actions/checkout@v4
