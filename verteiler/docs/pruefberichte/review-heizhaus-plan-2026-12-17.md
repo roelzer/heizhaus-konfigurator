@@ -147,3 +147,17 @@ Geprüft: `git diff 879df2d..23f7758 -- verteiler/` gegen diesen Bericht (`docs/
 ## Behebung nach der Nachprüfung (Projektleiter, 2026-12-17)
 - **W1:** Neue Prüfung `passendesMass`: Tür-Angabe nur bei Breite ±15 % (mindestens ±150 mm) zur gemessenen Lücke, cm-Lesart nur bei Türen; Durchbruch-Angabe nur, wenn sie höchstens so breit wie die Lücke und mindestens 40 % davon ist (keine cm-Lesart). Tests „Kernbohrung 200x200 …“, „Mauerdurchbruch 100x100 …“. Echter Plan unverändert (Durchbruch 650 in Lücke 1090).
 - **W2 klein:** Test „verschobene Seitenbox“ ergänzt.
+
+## Nachprüfung 2 (W1) (Reviewer, 2026-12-17)
+Nachgeprüft: dieser Bericht (`docs/pruefberichte/review-heizhaus-plan-2026-12-17.md`), Befund W1; `git diff 23f7758..882cbc1 -- verteiler/`.
+
+**Urteil:** 🟢 W1 BEHOBEN
+
+- „Kernbohrung 200x200“ neben der 1-m-Tür: 200 liegt unter 40 % der Lücke und wird verworfen, die Tür bleibt (Test grün).
+- „Mauerdurchbruch 100x100“: keine cm-Lesart mehr (nur noch bei Türen), die Tür bleibt (Test grün).
+- Tür-Text neben Tor: Tore werden übersprungen (`o.art === 'tor'`). Gelesen.
+- Zwei Texte für eine Öffnung: der nähere gewinnt. Ein Text für zwei Öffnungen: nur die nächste passende bekommt ihn. Gelesen.
+- Tür-Text mit cm („101x213“) und mm: ±15 % bzw. mindestens ±150 mm. Gelesen.
+- Klein (Sicherheit 60): Durchbruch-Angaben in cm („65x65“) werden nun still ignoriert, die Öffnung bleibt bei der gemessenen Breite. Ein Durchbruch von 400 bis 1000 mm in einer Tür-Lücke wird weiterhin übernommen; das ist plausibel. Der Kommentar über `oeffnungenAusText` ist noch der alte (Doppelkommentar).
+
+**Ausgeführt:** `npx vitest run tests/heizhaus-plan.test.ts`: 33 bestanden. Keine eigenen Proben mit Code, nur gelesen und die Tests.

@@ -565,12 +565,6 @@ function torAusText(texte: PlanText[]): { breite: number; hoehe: number } | null
 const DURCHBRUCH_RE = /(mauer|wand)?durchbruch|kernbohrung|aussparung/i;
 
 /**
- * Beschriftete Öffnungen („Mauerdurchbruch 650x650mm“, „Tür 1010x2135“): jede Beschriftung gilt nur für die nächste
- * passende Öffnung (höchstens 4,5 m entfernt). Passend heißt: das Maß aus dem Text ist nicht breiter als die gemessene
- * Lücke, und ein Tor (Lücke ab 2 m) wird nicht durch eine kleinere Tür- oder Durchbruchsangabe ersetzt.
- * Angaben in cm (z. B. „Tür 101x213“) werden erkannt, wenn erst ×10 zur Lücke passt.
- */
-/**
  * Passt die Angabe aus dem Text zur gemessenen Lücke? Tür: Breite ±15 % (mindestens ±150 mm), Angabe in cm nur bei Türen
  * (z. B. „101x213“). Durchbruch: nicht breiter als die Lücke und mindestens 40 % davon (eine Kernbohrung ist keine Türlücke).
  */
@@ -584,6 +578,10 @@ function passendesMass(art: OeffnungArt, b: number, h: number, luecke: number): 
   return b >= luecke * 0.4 && b <= luecke + 150 ? [b, h] : null;
 }
 
+/**
+ * Beschriftete Öffnungen („Mauerdurchbruch 650x650mm“, „Tür 1010x2135“): jede Beschriftung gilt nur für die nächste
+ * Öffnung (höchstens 4,5 m entfernt), zu deren Lücke ihr Maß passt (passendesMass); Tore werden nie ersetzt.
+ */
 function oeffnungenAusText(oeffnungen: HhOeffnung[], texte: { text: string; p: Punkt }[]) {
   const zuordnung = new Map<HhOeffnung, { b: number; h: number; art: OeffnungArt; abst: number }>();
   for (const t of texte) {
