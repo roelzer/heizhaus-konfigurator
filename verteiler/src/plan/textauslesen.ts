@@ -24,6 +24,39 @@ export interface Auslesung { quelle: Quelltext | null; hinweis?: string }
 export interface Lesehilfen { ocr?: (bild: Bildquelle, fortschritt?: Fortschritt) => Promise<string>; fortschritt?: Fortschritt }
 /** So viele Seiten eines gescannten PDFs werden höchstens erkannt (Anfragen und Schemata sind kurz) */
 export const MAX_OCR_SEITEN = 3;
+/** Bilder darüber werden gar nicht erst entpackt (Schutz vor „Bildbomben“: kleine Datei, riesiges Bild) */
+export const MAX_BILD_PIXEL = 100_000_000;
+
+/** Breite und Höhe aus dem Dateikopf (PNG, JPEG, WEBP, GIF), ohne das Bild zu entpacken; null = unbekannt */
+export function bildMasse(daten: ArrayBuffer): { breite: number; hoehe: number } | null {
+  const b = new Uint8Array(daten);
+  const dv = new DataView(daten);
+  const n = b.length;
+  if (n >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { breite: dv.getUint32(16), hoehe: dv.getUint32(20) };
+  if (n >= 10 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return { breite: dv.getUint16(6, true), hoehe: dv.getUint16(8, true) };
+  if (n >= 30 && b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) {
+    const art = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (art === 'VP8X') return { breite: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), hoehe: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)) };
+    if (art === 'VP8 ') return { breite: dv.getUint16(26, true) & 0x3fff, hoehe: dv.getUint16(28, true) & 0x3fff };
+    if (art === 'VP8L') { const v = dv.getUint32(21, true); return { breite: (v & 0x3fff) + 1, hoehe: ((v >> 14) & 0x3fff) + 1 }; }
+    return null;
+  }
+  if (n >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < n) {
+      if (b[i] !== 0xff) return null;
+      const marker = b[i + 1];
+      const laenge = dv.getUint16(i + 2);
+      // SOF0–SOF15 außer DHT (C4), JPG (C8), DAC (CC)
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { breite: dv.getUint16(i + 7), hoehe: dv.getUint16(i + 5) };
+      }
+      if (laenge < 2) return null;
+      i += 2 + laenge;
+    }
+  }
+  return null;
+}
 const OCR_HINWEIS = 'per Texterkennung gelesen – erkannte Werte bitte prüfen.';
 
 export async function textAusDatei(dateiname: string, daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<Auslesung> {
@@ -52,6 +85,10 @@ export async function textAusDatei(dateiname: string, daten: ArrayBuffer, hilfen
       case 'stp': case 'step': return q(stepTexte(dekodiere(daten)));
       case 'png': case 'jpg': case 'jpeg': case 'webp': case 'gif': {
         if (!hilfen.ocr) return { quelle: null, hinweis: `${dateiname}: Bild – Texte in Bildern werden nicht gelesen. Bitte Angaben ins Textfeld schreiben.` };
+        const masse = bildMasse(daten);
+        if (masse && masse.breite * masse.hoehe > MAX_BILD_PIXEL) {
+          return { quelle: null, hinweis: `${dateiname}: Bild zu groß (${masse.breite} × ${masse.hoehe} Pixel), nicht gelesen.` };
+        }
         const a = q(await hilfen.ocr(new Blob([daten]), hilfen.fortschritt));
         return a.quelle ? { quelle: { ...a.quelle, ocr: true }, hinweis: `${dateiname}: ${OCR_HINWEIS}` } : a;
       }

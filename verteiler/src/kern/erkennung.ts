@@ -119,9 +119,10 @@ function werteAus(s: string, datei: string, ocr = false): { abgang?: ErkannterAb
   // nur echte Wörter zählen, nicht Zahlen und Einheiten („120 kW DN 65 ΔT 15 K“)
   const woerter = s.split(/\s+/).filter((w) => /[a-zäöüß]{3,}/i.test(w) && !/^(kW|MW|DN)$/i.test(w)).length;
   if (woerter > (ocr ? 3 : 6)) return { unklar: 'Satz zu lang für eine eindeutige Abgangsangabe' };
-  // Zwei verschiedene Abgangsarten in einem Stück („Wärmepumpe 50 kW Heizkreis 2“): nicht zuordenbar
+  // Texterkennung: Erzeuger und Verbraucher in einem Stück („Wärmepumpe 50 kW Heizkreis 2“) sind meist zusammengeklebte
+  // Zeilen eines Bildschirmfotos. In getipptem Text ist „Kessel Halle 400 kW“ dagegen ein Kessel (erstes Stichwort gewinnt).
   const arten = new Set(STICHWORTE.filter((w) => w.muster.test(s)).map((w) => w.art));
-  if (arten.size > 1) return { unklar: 'Erzeuger und Verbraucher (oder Puffer) in einem Textstück – nicht zuordenbar' };
+  if (ocr && arten.size > 1) return { unklar: 'Erzeuger und Verbraucher (oder Puffer) in einem Textstück – nicht zuordenbar' };
   if (ocr && /[^\p{L}\p{N}\s.,/°\-–:+%Δ]/u.test(s)) return { unklar: 'Texterkennung unsicher (Sonderzeichen im Text) – bitte prüfen' };
   // einzelne Buchstaben-Reste („v C“) sind typisch für falsch gelesene Bildschirmfotos
   if (ocr && s.split(/\s+/).some((w) => /^\p{L}{1,2}$/u.test(w) && !/^(x|kW|MW|DN|K|VL|RL|HK|WP|WW)$/i.test(w))) {

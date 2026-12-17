@@ -39,9 +39,13 @@ async function holeWorker(): Promise<Worker> {
 /** Verkleinert sehr große Bilder auf höchstens MAX_OCR_PIXEL */
 async function begrenze(bild: Bildquelle): Promise<Bildquelle> {
   const bmp = bild instanceof Blob ? await createImageBitmap(bild) : bild;
-  const px = bmp.width * bmp.height;
-  if (px <= MAX_OCR_PIXEL) return bild instanceof Blob ? canvasAus(bmp, 1) : bild;
-  return canvasAus(bmp, Math.sqrt(MAX_OCR_PIXEL / px));
+  try {
+    const px = bmp.width * bmp.height;
+    if (px <= MAX_OCR_PIXEL) return bild instanceof Blob ? canvasAus(bmp, 1) : bild;
+    return canvasAus(bmp, Math.sqrt(MAX_OCR_PIXEL / px));
+  } finally {
+    if (bmp instanceof ImageBitmap) bmp.close();
+  }
 }
 
 function canvasAus(bmp: ImageBitmap | HTMLCanvasElement, f: number): HTMLCanvasElement {

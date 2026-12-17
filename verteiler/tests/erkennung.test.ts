@@ -106,4 +106,10 @@ describe('Erkennung aus Text', () => {
     expect(e.unklar.map((u) => u.grund).join(' ')).toMatch(/Sonderzeichen/);
     expect(e.unklar.map((u) => u.grund).join(' ')).toMatch(/nicht zuordenbar/);
   });
+
+  it('getippter Text: „Kessel Halle 400 kW“ bleibt ein Kessel (strenge Regel nur für Texterkennung)', () => {
+    const text = 'Kessel Halle 400 kW\nHackgutkessel Werkstatt 200 kW\nWärmepumpe Büro 50 kW';
+    expect(erkenneAusTexten([{ datei: 'a.txt', text }]).abgaenge.map((a) => a.typ)).toEqual(['kessel', 'festbrennstoff', 'waermepumpe']);
+    expect(erkenneAusTexten([{ datei: 'f.jpg', text, ocr: true }]).abgaenge).toHaveLength(0);
+  });
 });
