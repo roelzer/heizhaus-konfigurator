@@ -439,7 +439,11 @@ function waendeAuswaehlen(roh: WandStueck[], s: number): WandStueck[] {
   const tol = 30 / s;
   const beruehrt = (p: WandStueck, q: WandStueck) => {
     const a = kasten(p), b = kasten(q);
-    return a.x0 - tol <= b.x1 && b.x0 - tol <= a.x1 && a.y0 - tol <= b.y1 && b.y0 - tol <= a.y1;
+    if (a.x0 - tol <= b.x1 && b.x0 - tol <= a.x1 && a.y0 - tol <= b.y1 && b.y0 - tol <= a.y1) return true;
+    // fluchtende Stücke gleicher Wand über eine Öffnung (Tor, Tür, Durchbruch) hinweg gehören zusammen
+    if (p.waagrecht !== q.waagrecht || Math.abs(p.c1 - q.c1) > 0.3 || Math.abs(p.c2 - q.c2) > 0.3) return false;
+    const luecke = Math.max(p.a, q.a) - Math.min(p.b, q.b);
+    return luecke <= ERKENNUNG.oeffnung_max_mm / s;
   };
   // doppelte Paare (z. B. Innen- und Außenlinie mehrfach gepaart) zusammenfassen
   const eindeutig: WandStueck[] = [];
@@ -556,8 +560,8 @@ function findeOeffnungen(waende: HhWand[], tor: { breite: number; hoehe: number 
       const pEnde = Math.max(p.a[i0], p.b[i0]), qAnf = Math.min(q.a[i0], q.b[i0]);
       const luecke = qAnf - pEnde;
       if (luecke < 300 || luecke > ERKENNUNG.oeffnung_max_mm) continue;
-      // nächste fluchtende Wand: keine andere dazwischen
-      if (waende.some((r, k) => k !== i && k !== j && (r.a[1] === r.b[1]) === waag && Math.abs(r.a[i1] - p.a[i1]) <= 20 && Math.min(r.a[i0], r.b[i0]) >= pEnde - 1 && Math.max(r.a[i0], r.b[i0]) <= qAnf + 1)) continue;
+      // nächste fluchtende Wand: keine andere ragt in die Lücke (auch keine, die p überlappt, z. B. am Anschluss einer Innenwand)
+      if (waende.some((r, k) => k !== i && k !== j && (r.a[1] === r.b[1]) === waag && Math.abs(r.a[i1] - p.a[i1]) <= 20 && Math.max(r.a[i0], r.b[i0]) > pEnde + 1 && Math.min(r.a[i0], r.b[i0]) < qAnf - 1)) continue;
       const art: OeffnungArt = luecke >= 2000 ? 'tor' : luecke >= 600 ? 'tuer' : 'durchbruch';
       const torPasst = art === 'tor' && !!tor && Math.abs(tor.breite - luecke) <= 400;
       const hoehe = art === 'tor' ? (torPasst ? tor!.hoehe : ERKENNUNG.tor_hoehe_mm) : art === 'tuer' ? ERKENNUNG.tuer_hoehe_mm : ERKENNUNG.durchbruch_hoehe_mm;
