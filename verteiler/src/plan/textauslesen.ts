@@ -168,6 +168,47 @@ export async function zipEintrag(daten: ArrayBuffer, name: string): Promise<stri
 
 // ---------- PDF ----------
 
+export interface PdfStueck { str: string; hasEOL: boolean; x: number; y: number; h: number }
+/** Beschriftungen bis zu dieser Länge gelten als Plan-Beschriftung und werden mit der Zeile darunter zusammengefasst */
+const MAX_BESCHRIFTUNG_ZEICHEN = 40;
+
+/**
+ * Setzt die Textstücke einer PDF-Seite zu Zeilen zusammen. In Zeichnungen steht eine Beschriftung oft zweizeilig
+ * („Puffer“ / „DN100“, „2x Kessel DN80“ / „HDG 400kW“) – jede Zeile ist dann ein eigenes Textstück. Kurze Zeilen,
+ * die bündig (gleiches x, gleiche Schrifthöhe) direkt untereinander stehen, werden deshalb zu einer Zeile verbunden.
+ * Lange Zeilen (Fließtext, Hinweise) bleiben getrennt.
+ */
+export function pdfZeilen(teile: PdfStueck[]): string[] {
+  const roh: { text: string; x: number; y: number; h: number }[] = [];
+  let akt: { text: string; x: number; y: number; h: number } | null = null;
+  for (const t of teile) {
+    if (!akt) akt = { text: '', x: t.x, y: t.y, h: t.h };
+    akt.text += t.str;
+    if (t.hasEOL) { roh.push(akt); akt = null; } else akt.text += ' ';
+  }
+  if (akt && akt.text.trim()) roh.push(akt);
+  const zeilen = roh.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').trim() })).filter((z) => z.text);
+  const kurz = (t: string) => t.length <= MAX_BESCHRIFTUNG_ZEICHEN;
+  const buendigDarunter = (o: { x: number; y: number; h: number }, u: { x: number; y: number; h: number }) => {
+    const h = Math.max(u.h, 1);
+    return Math.abs(o.x - u.x) <= 2 && Math.abs(o.h - u.h) <= 1 && o.y - u.y >= 0.5 * h && o.y - u.y <= 1.6 * h;
+  };
+  const ergebnis: string[] = [];
+  for (let i = 0; i < zeilen.length; i++) {
+    const o = zeilen[i];
+    const u = zeilen[i + 1];
+    // Nur genau zwei Zeilen: Ein Stapel aus drei oder mehr bündigen Zeilen ist eine Liste (Legende, Stückliste),
+    // davor oder danach eine weitere bündige Zeile ebenso.
+    const zweizeilig = u !== undefined && kurz(o.text) && kurz(u.text) && buendigDarunter(o, u)
+      && !(i > 0 && buendigDarunter(zeilen[i - 1], o) && kurz(zeilen[i - 1].text))
+      && !(zeilen[i + 2] !== undefined && buendigDarunter(u, zeilen[i + 2]) && kurz(zeilen[i + 2].text));
+    // Die obere Zeile darf noch keine vollständige Angabe sein („Kessel 400 kW“ über „Puffer 1000 l“), die untere ist ein Zusatz
+    const zusatz = zweizeilig && !/\d\s*(?:kW|MW|l)\b/i.test(o.text) && u.text.split(' ').length <= 3;
+    if (zusatz) { ergebnis.push(`${o.text} ${u.text}`); i++; } else ergebnis.push(o.text);
+  }
+  return ergebnis;
+}
+
 async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ text: string; ocr: boolean }> {
   const pdfjs = await import('pdfjs-dist');
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
@@ -180,13 +221,12 @@ async function pdfText(daten: ArrayBuffer, hilfen: Lesehilfen = {}): Promise<{ t
     for (let s = 1; s <= Math.min(dok.numPages, 30); s++) {
       const seite = await dok.getPage(s);
       const inhalt = await seite.getTextContent();
-      let zeile = '';
+      const teile: PdfStueck[] = [];
       for (const it of inhalt.items) {
         if (!('str' in it)) continue;
-        zeile += it.str;
-        if (it.hasEOL) { zeilen.push(zeile); zeile = ''; } else zeile += ' ';
+        teile.push({ str: it.str, hasEOL: it.hasEOL, x: it.transform[4], y: it.transform[5], h: it.height });
       }
-      if (zeile.trim()) zeilen.push(zeile);
+      zeilen.push(...pdfZeilen(teile));
       summe += inhalt.items.length;
       if (summe > 200_000) break; // genug Text; schützt vor riesigen Textebenen
     }

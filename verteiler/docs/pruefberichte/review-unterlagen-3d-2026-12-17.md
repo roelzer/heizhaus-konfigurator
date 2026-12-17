@@ -25,3 +25,13 @@
 - Bildbombe: Maße aus dem Dateikopf (PNG/JPEG/WEBP/GIF), über 100 Mio. Pixel wird nicht entpackt. Test textauslesen.test.ts.
 - Versionen von tesseract.js und Sprachdaten exakt festgelegt.
 - Offen (bewusst): Fortschrittsanzeige bei gleichzeitigen Aufrufen (Oberfläche ruft nacheinander auf); Installationsskript von tesseract.js (opencollective-postinstall, nur Hinweistext).
+
+## PR #8 – Erkennung aus Verteiler-Zeichnungen und Aufstellplänen (Reviewer, Modus leicht)
+
+Urteil 🔴, alle Befunde behoben (Tests in `tests/unterlagen-plaene.test.ts`, Block „Befunde aus der Prüfung“):
+1. pdfZeilen verband ganze Stapel bündiger Zeilen → nur noch Paare, Listen bleiben getrennt, obere Zeile ohne Leistung.
+2. `\bweiche\b` schaltete die hydraulische Weiche aus Sätzen → nur „Notweiche“, „hydraulische Weiche“ oder „Weiche“ allein.
+3. „Eta“ (Wirkungsgrad) als Kesselhersteller → ETA nur in Großbuchstaben mit Leistung.
+4. Dämmvorgabe aus fremden Sätzen → nur Dämm-Hinweis und Folgezeile, GEG-Prozent Pflicht.
+5. GEG-Stufe bis 22 mm (20 mm) ergänzt.
+6. „Asche“/„Kamin“ trafen Wäsche und Kaminkehrer → Wortgrenzen.

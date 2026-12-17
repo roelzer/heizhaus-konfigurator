@@ -41,7 +41,19 @@ export interface Erkennung {
   unklar: { text: string; datei: string; grund: string }[];
   /** Hinweise zu Dateien, die nichts beitragen konnten */
   hinweise: string[];
+  /** Ausstattung, die kein eigener Abgang ist (Notweiche, Entgasung, Druckhaltung, Muffen …) */
+  ausstattung: ErkannteAusstattung[];
+  /** Betriebsparameter aus dem Plankopf (nur zur Anzeige, im Modell nicht abgebildet) */
+  druckstufe_PN: number | null;
+  maxTemperatur_C: number | null;
+  /** Dämmvorgabe „50 % nach GEG, jedoch maximal 100 mm“ */
+  daemmung: { prozentGeg: number | null; max_mm: number | null } | null;
 }
+
+/** Was mit einer erkannten Ausstattung im Modell passiert */
+/** keine = gehört zum Verteiler, ist im Modell aber nicht abgebildet; heizhaus = Teil der Heizanlage, nicht des Verteilers */
+export type AusstattungWirkung = 'hydraulischeWeiche' | 'entluefter' | 'entleerung' | 'manometerSammler' | 'thermometerSammler' | 'keine' | 'heizhaus';
+export interface ErkannteAusstattung { text: string; datei: string; was: string; wirkung: AusstattungWirkung }
 
 type Typ = ErkannterAbgang['typ'];
 /** Stichwörter → Art und Typ. Reihenfolge zählt: das erste passende Stichwort gewinnt. */
@@ -50,6 +62,10 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
   { muster: /puffer|schichtenspeicher|pufferspeicher/i, art: 'puffer', typ: 'puffer' },
   { muster: /w(ä|ae)rmepumpe|\bwp\b|luft[-\s]?wasser|sole[-\s]?wasser/i, art: 'erzeuger', typ: 'waermepumpe' },
   { muster: /heizomat|hackgut|hackschnitzel|pellet|st(ü|ue)ckholz|holzkessel|biomasse|holzvergaser|scheitholz/i, art: 'erzeuger', typ: 'festbrennstoff' },
+  // Hersteller von Biomasse-Kesseln: „HDG 400kW“ steht in Plänen oft ohne das Wort Kessel
+  { muster: /\bhdg\b|fr(ö|oe)ling|\bkwb\b|hargassner|guntamatic|windhager|(ö|oe)kofen|solarfocus|kohlbach|polytechnik|uniconfort/i, art: 'erzeuger', typ: 'festbrennstoff' },
+  // Hersteller ETA nur in Großbuchstaben und mit Leistung („Eta“ ist auch der Wirkungsgrad)
+  { muster: /\bETA\b(?=.*\d\s*kW)/, art: 'erzeuger', typ: 'festbrennstoff' },
   { muster: /\bbhkw\b|blockheizkraftwerk/i, art: 'erzeuger', typ: 'bhkw' },
   { muster: /solar|solarthermie/i, art: 'erzeuger', typ: 'solar' },
   { muster: /kessel|brenner|spitzenlast|erzeuger|w(ä|ae)rmeerzeuger|gasheizung|(ö|oe)lheizung/i, art: 'erzeuger', typ: 'kessel' },
@@ -58,10 +74,25 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
   { muster: /heizkreis|\bhk\b|fu(ß|ss)boden|radiator|heizk(ö|oe)rper|l(ü|ue)ftung|lufterhitzer|halle|werkstatt|wohnhaus|b(ü|ue)ro|stall|trocknung|verbraucher/i, art: 'verbraucher', typ: 'heizkreis' },
 ];
 
+/** Ausstattung des Verteilers, die kein eigener Abgang ist. Reihenfolge zählt: das erste passende Muster gewinnt. */
+const AUSSTATTUNG: { muster: RegExp; was: string; wirkung: AusstattungWirkung }[] = [
+  { muster: /notweiche|hydraulische\s*weiche|^weiche$/i, was: 'Hydraulische Weiche (Notweiche)', wirkung: 'hydraulischeWeiche' },
+  { muster: /luft\s*topf|entl(ü|ue)ft|entgas|luftabscheider|mikroblasen/i, was: 'Entlüftung / Entgasung', wirkung: 'entluefter' },
+  { muster: /\bk(fe|ef)\b|k(fe|ef)[-\s]?hahn|entleer/i, was: 'Füll- und Entleerhahn', wirkung: 'entleerung' },
+  { muster: /manometer/i, was: 'Manometer', wirkung: 'manometerSammler' },
+  { muster: /thermometer/i, was: 'Thermometer', wirkung: 'thermometerSammler' },
+  { muster: /druckhaltung|ausdehnungsgef|\bmag\b|sicherheitsventil/i, was: 'Druckhaltung / Absicherung', wirkung: 'keine' },
+  { muster: /schmutzf(ä|ae)nger|schlammabscheider|magnetit/i, was: 'Schmutzfänger / Abscheider', wirkung: 'keine' },
+  { muster: /\b(IG|AG)\s*\d+(\s+\d)?\s*\/\s*\d+|\b(IG|AG)\s*\d+\s*(["“”″]|zoll)|muffe/i, was: 'Gewindeanschluss (Muffe)', wirkung: 'keine' },
+  // Herstellerpläne der Kesselanlage: Typbezeichnung ohne Leistung – kein eigener Abgang, die Leistung steht im Auftrag
+  { muster: /\bRHK[-\s]?AK\b|\bHSK[-\s]?RA\b|kesseltyp/i, was: 'Kesseltyp laut Herstellerplan', wirkung: 'heizhaus' },
+  { muster: /zyklon|\basche|entaschung|schnecke|fr(ä|ae)ser|austragung|schaltschrank|rauchrohr|\bkamin(?!kehrer)|schornstein|rauchgas|bunker|\bsilo|sprinkler|ablaufsicherung|zuluft|abluft/i, was: 'Heizhaus-Ausstattung (nicht Teil des Verteilers)', wirkung: 'heizhaus' },
+];
+
 /** Bereichs- und Bedingungswörter: Ein Satz damit beschreibt keinen bestimmten Abgang („alle Kessel bis 100 kW“). */
 const BEDINGUNG = /\b(bis|ab|alle|max\.?|maximal|min\.?|mindestens|je|pro|ca\.?\s*bis|oder|ohne|kein|keine)\b/i;
 /** Wörter aus Plan- und Schriftköpfen, die neben einem Stichwort stehen, ohne einen Abgang zu meinen */
-const NEBENWOERTER = /berater|nummer|\bnr\b|typ|datenblatt|hersteller|zeichnung|kunde|montage|anleitung|vorgabe|hinweis|info|seite|blatt|plan|schema|raum\b|leistung|spreizung|nennweite|bezeichnung|ansicht/i;
+const NEBENWOERTER = /gmbh|ger(ä|ae)tebau|energiesysteme|www\.|@|\btel\b|\bfax\b|berater|nummer|\bnr\b|typ|datenblatt|hersteller|zeichnung|kunde|montage|anleitung|vorgabe|hinweis|info|seite|blatt|plan|schema|raum\b|leistung|spreizung|nennweite|bezeichnung|ansicht/i;
 const ZAHL = String.raw`(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?`;
 
 function zahl(ganz: string, nachkomma?: string): number {
@@ -93,11 +124,20 @@ function normalisiere(t: string): string {
 }
 
 /** Zerlegt einen Text in Kandidaten für Abgänge: Zeilen, dann Aufzählungen mit Komma, Semikolon, „und“, „+“. */
-function stuecke(text: string): string[] {
-  return text.split(/\r?\n/)
+function stuecke(text: string): { s: string; ganzeZeile: boolean }[] {
+  return text.split(/\r?\n/).flatMap((zeile) => {
+    // Aufzählung in Klammern ist eine Erläuterung („kein Stichwort (Kessel, Wärmepumpe, Puffer …)“), keine Abgänge
+    const teile = zeileZerlegen(zeile.replace(/\([^()]*,[^()]*(?:\)|$)/g, ' '));
+    return teile.map((s) => ({ s, ganzeZeile: teile.length === 1 }));
+  });
+}
+
+function zeileZerlegen(zeile: string): string[] {
+  return [zeile]
     .flatMap((z) => z.split(/;|(?<!\d),|,(?!\d)|\s+und\s+|\s\+\s/i))
     // „1x Pufferspeicher 1x Netzabgang“: neue Stückzahl mitten in der Zeile beginnt einen neuen Abgang
-    .flatMap((z) => z.split(/\s+(?=\d{1,2}\s*(?:x|stk\.?|st(?:ü|ue)ck)\s+\S)/i))
+    // („2x IG 1/2"“ hinter „Lufttopf“ ist dagegen die Zahl der Muffen, kein neuer Abgang)
+    .flatMap((z) => z.split(/\s+(?=\d{1,2}\s*(?:x|stk\.?|st(?:ü|ue)ck)\s+(?!(?:IG|AG|DN)\b)\S)/i))
     .map((s) => s.replace(/^[\s•\-*·]+/, '').replace(/[\s.]+$/, '').trim())
     .filter((s) => s.length > 0);
 }
@@ -107,7 +147,7 @@ function naechsteDn(n: number): Nennweite | null {
 }
 
 /** Ein Textstück auswerten: Abgang, unklar (mit Grund) oder bedeutungslos (null). */
-function werteAus(s: string, datei: string, ocr = false): { abgang?: ErkannterAbgang; unklar?: string } | null {
+function werteAus(s: string, datei: string, ocr = false, ganzeZeile = true): { abgang?: ErkannterAbgang; unklar?: string; ausstattung?: ErkannteAusstattung } | null {
   // Links darf keine weitere Ziffer, kein Punkt, Komma, Strich oder Schrägstrich stehen: „1.5 MW“, „12.5 kW“,
   // „1 400 kW“ oder „100-150 kW“ würden sonst nur zum Teil gelesen.
   const leistung = new RegExp(String.raw`(?<![\d.,/\-–]\s*)${ZAHL}\s*(kW|MW)\b`, 'i').exec(s);
@@ -115,6 +155,18 @@ function werteAus(s: string, datei: string, ocr = false): { abgang?: ErkannterAb
   if (!leistung && /\d\s*(?:kW|MW)\b/i.test(s)) return { unklar: 'Leistungsangabe nicht eindeutig lesbar (z. B. Dezimalpunkt oder Leerzeichen in der Zahl)' };
   const anzahlM = /^(\d{1,2})\s*(?:x|stk\.?|st(ü|ue)ck)\s*/i.exec(s);
   const stich = STICHWORTE.find((w) => w.muster.test(s));
+  if (!stich) {
+    // Plan-PDFs zerreißen Wörter manchmal („Steigsc hn ec ke“) – Ausstattung deshalb auch ohne Leerzeichen suchen
+    const kompakt = s.replace(/\s+/g, '');
+    const aus = AUSSTATTUNG.find((w) => w.muster.test(s) || w.muster.test(kompakt));
+    // Heizhaus-Teile nur als kurze Beschriftung, nicht aus Hinweissätzen („Bitte Rücksprache mit Schornsteinfeger!“)
+    const kurz = aus?.wirkung === 'heizhaus'
+      ? s.split(/\s+/).filter((w) => /\p{L}{3,}/u.test(w)).length <= 3 && !/[!?]/.test(s)
+      : s.split(/\s+/).length <= 8;
+    // Texterkennung: nur eigene Beschriftungen, keine Bruchstücke aus Sätzen oder Zeichenresten
+    const ocrSicher = !ocr || (ganzeZeile && !/[^\p{L}\p{N}\s.,/°\-–:+%"()]/u.test(s) && !s.split(/\s+/).some((w) => /^\p{L}{1,2}$/u.test(w) && !/^(x|IG|AG|DN)$/i.test(w)));
+    if (aus && !leistung && kurz && ocrSicher) return { ausstattung: { text: s, datei, was: aus.was, wirkung: aus.wirkung } };
+  }
   if (!stich) return leistung || anzahlM ? { unklar: 'kein bekanntes Stichwort (Kessel, Wärmepumpe, Puffer, Netz, Heizkreis …)' } : null;
   // nur echte Wörter zählen, nicht Zahlen und Einheiten („120 kW DN 65 ΔT 15 K“)
   const woerter = s.split(/\s+/).filter((w) => /[a-zäöüß]{3,}/i.test(w) && !/^(kW|MW|DN)$/i.test(w)).length;
@@ -132,7 +184,8 @@ function werteAus(s: string, datei: string, ocr = false): { abgang?: ErkannterAb
   const dnM = /\bDN\s*(\d{2,3})\b/i.exec(s);
   // Nur ein Stichwort ohne Zahlen („Reserve“, „Pufferspeicher“) gilt nur als kurze, schlichte Angabe –
   // „Kessel Nr.:“ oder „Heizomat - Fachberater“ aus einem Plankopf sind keine Abgänge.
-  if (!leistung && !anzahlM && !dnM && (woerter > 3 || /[:!?]/.test(s) || /\d/.test(s) || NEBENWOERTER.test(s))) return null;
+  // Zeile mit Trennstrich am Ende („HEIZOMAT Gerätebau-“) ist ein umbrochener Firmenname, kein Abgang
+  if (!leistung && !anzahlM && !dnM && (woerter > 3 || /[:!?]/.test(s) || /\d/.test(s) || /-$/.test(s) || NEBENWOERTER.test(s))) return null;
   const anzahl = anzahlM ? Math.max(1, Math.min(20, Number(anzahlM[1]))) : 1;
   let kW: number | null = null;
   if (leistung) {
@@ -152,7 +205,10 @@ function werteAus(s: string, datei: string, ocr = false): { abgang?: ErkannterAb
 }
 
 export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
-  const e: Erkennung = { abgaenge: [], raumhoehe_mm: null, wandlaenge_mm: null, raumbreite_mm: null, vorlauf_C: null, ruecklauf_C: null, unklar: [], hinweise: [] };
+  const e: Erkennung = {
+    abgaenge: [], raumhoehe_mm: null, wandlaenge_mm: null, raumbreite_mm: null, vorlauf_C: null, ruecklauf_C: null, unklar: [], hinweise: [],
+    ausstattung: [], druckstufe_PN: null, maxTemperatur_C: null, daemmung: null,
+  };
   /** Angabe → Datei, in der sie zuerst stand */
   const gesehen = new Map<string, string>();
   for (const q of quellen) {
@@ -164,11 +220,35 @@ export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
       const t = /\b(\d{2,3})\s*\/\s*(\d{2,3})\s*°\s*C\b/.exec(text) ?? /\bVL\s*(\d{2,3})\s*°?\s*C?\s*\/?\s*RL\s*(\d{2,3})\s*°?\s*C\b/i.exec(text);
       if (t && Number(t[1]) > Number(t[2]) && Number(t[1]) <= 130) { e.vorlauf_C = Number(t[1]); e.ruecklauf_C = Number(t[2]); }
     }
+    if (e.druckstufe_PN === null) {
+      const pn = /\bPN\s*(6|10|16|25|40)\b/.exec(text);
+      if (pn) e.druckstufe_PN = Number(pn[1]);
+    }
+    if (e.maxTemperatur_C === null) {
+      const t = /(?:betriebstemperatur|vorlauftemperatur|max(?:imal)?\.?\s*temperatur)\s*[:=]?\s*(\d{2,3})\s*°?\s*C\b/i.exec(text);
+      if (t && Number(t[1]) <= 150) e.maxTemperatur_C = Number(t[1]);
+    }
+    if (e.daemmung === null) {
+      // Dämmvorgabe nur aus der Zeile mit „isoliert/gedämmt“ und der Zeile danach (Hinweistext bricht oft um)
+      const z = text.split('\n');
+      for (let i = 0; i < z.length && e.daemmung === null; i++) {
+        if (!/isolier|d(ä|ae)mm/i.test(z[i])) continue;
+        const fenster = z.slice(i, i + 2).join(' ');
+        const geg = /(\d{2,3})\s*%\s*(?:nach\s+|gem(?:ä|ae)(?:ß|ss)\s+)?(?:dem\s+)?GEG/i.exec(fenster);
+        const max = /(?:max(?:imal)?\.?|h(ö|oe)chstens)\s*(\d{2,3})\s*mm\b(?!\s*(?:spalt|abstand|luft))/i.exec(fenster);
+        if (geg) e.daemmung = { prozentGeg: Math.min(100, Number(geg[1])), max_mm: max ? Number(max[2]) : null };
+      }
+    }
     let vonDatei = 0;
-    for (const s of stuecke(text)) {
+    for (const { s, ganzeZeile } of stuecke(text)) {
       if (s.length > 200) continue;
-      const r = werteAus(s, q.datei, q.ocr === true);
+      const r = werteAus(s, q.datei, q.ocr === true, ganzeZeile);
       if (!r) continue;
+      if (r.ausstattung) {
+        const a = r.ausstattung;
+        if (e.ausstattung.length < 40 && !e.ausstattung.some((x) => x.text === a.text)) e.ausstattung.push(a);
+        continue;
+      }
       if (r.unklar) {
         if (e.unklar.length < 60 && !e.unklar.some((u) => u.text === s)) e.unklar.push({ text: s, datei: q.datei, grund: r.unklar });
         continue;
@@ -246,6 +326,27 @@ export function verteilerAusErkennung(e: Erkennung, name = 'Verteiler (Vorschlag
     if (ab.art === 'reserve' && ab.dn === null && groessteDn > 0) {
       ab.dn = groessteDn as Nennweite;
       annahmen.push(`${ab.name}: Nennweite DN ${groessteDn} wie der größte Abgang angenommen.`);
+    }
+  }
+  for (const a of e.ausstattung) {
+    if (a.wirkung === 'heizhaus') continue;
+    if (a.wirkung !== 'keine') {
+      v.zubehoer = { ...v.zubehoer, [a.wirkung]: true };
+      annahmen.push(`${a.was} laut Unterlage („${a.text}“) übernommen.`);
+    } else annahmen.push(`${a.was} laut Unterlage („${a.text}“) – im Modell nicht abgebildet, bitte bei der Fertigung beachten.`);
+  }
+  if (e.druckstufe_PN !== null || e.maxTemperatur_C !== null) {
+    annahmen.push(`Betriebsparameter laut Unterlage: ${[e.druckstufe_PN !== null ? `PN ${e.druckstufe_PN}` : '', e.maxTemperatur_C !== null ? `max. ${e.maxTemperatur_C} °C` : ''].filter(Boolean).join(', ')} – bitte bei der Fertigung beachten.`);
+  }
+  if (e.daemmung) {
+    // GEG Anlage 8: bis 22 mm Innendurchmesser 20 mm, bis 35 mm 30 mm, bis 100 mm gleich Innendurchmesser, darüber 100 mm
+    const dn = Math.max(0, ...v.abgaenge.map((a) => abgangDn(a)));
+    const voll = dn > 100 ? 100 : dn > 35 ? dn : dn > 22 ? 30 : 20;
+    let dicke = Math.round(voll * (e.daemmung.prozentGeg ?? 100) / 100);
+    if (e.daemmung.max_mm !== null) dicke = Math.min(dicke, e.daemmung.max_mm);
+    if (dicke > 0) {
+      v.daemmung = { aktiv: true, dicke_mm: dicke };
+      annahmen.push(`Dämmung laut Unterlage (${e.daemmung.prozentGeg !== null ? `${e.daemmung.prozentGeg} % nach GEG` : 'Vorgabe'}${e.daemmung.max_mm !== null ? `, max. ${e.daemmung.max_mm} mm` : ''}): ${dicke} mm für den größten Abgang DN ${dn} angenommen – bitte prüfen.`);
     }
   }
   if (e.raumhoehe_mm !== null) v.raum = { ...v.raum, hoehe_mm: e.raumhoehe_mm };
