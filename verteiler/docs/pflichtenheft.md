@@ -8,7 +8,7 @@ Zeichen: ✅ fertig und getestet · 🟡 fertig mit Einschränkung (siehe Spalte
 |---|---|---|
 | AN1 | „Programme für Philip und Andy“ = ENERPIPE-CRM (Andi) und ENERPLAN/SiRo. Gestaltung (Farben, Schrift IBM Plex, Mantine-Bausteine) und Server-Aufbau (FastAPI, Anmeldung per Cookie, Rollen) sind vom CRM übernommen. | Gleiche Technik wie die vorhandenen Apps, ein Pflegeweg |
 | AN2 | Die App läuft auch **ohne Server** („Einzelplatz“, Daten nur im Browser). Mit Server: zentrale Projekte, Anmeldung, Rollen. | Sofort nutzbar, Server kann später kommen |
-| AN3 | Hydraulik-Grenzwerte: Abgang höchstens 1,0 m/s, Sammler höchstens 0,5 m/s; Druckgefälle als Richtwert (Stahlrohr 0,045 mm, Wasser 70 °C). | Übliche Planungswerte, **keine bestätigte Fachregel** – Simon bestätigt oder ändert in `src/kern/masse.ts` |
+| AN3 | Hydraulik-Grenzwerte: Abgang höchstens 1,0 m/s, Sammler höchstens 0,5 m/s; Druckgefälle als Richtwert (Stahlrohr 0,045 mm, Wasser 70 °C). | Übliche Planungswerte; Simon 17.12.2026: vorerst so lassen (änderbar in `src/kern/masse.ts`) |
 | AN4 | Rohrmaße nach EN 10220, Flansche PN 16 nach EN 1092-1. Pumpen sind Platzhalter (Grundfos MAGNA3 / TP) mit typischen Baulängen. | Echte Daten kommen über die Bauteilbibliothek |
 | AN5 | Preise: keine echten Preise im Code. Preise und Artikelnummern pflegt die Konstruktion in der Bauteilbibliothek (Hand oder CSV aus Excel). | Keine erfundenen Zahlen |
 | AN6 | Kundenpläne als PDF: Seite 1, Maßstab 1:100 angenommen, danach mit „Maßstab kalibrieren“ korrigieren. Bild: 1 Pixel = 1 cm angenommen. | Ohne Kalibrierung gibt es keinen sicheren Maßstab |
@@ -43,7 +43,7 @@ Zeichen: ✅ fertig und getestet · 🟡 fertig mit Einschränkung (siehe Spalte
 ### Technische Logik (Phase 3)
 | Nr | Anforderung | Stand |
 |---|---|---|
-| V15 | Volumenstrom je Abgang und Sammler, DN-Vorschlag nach Geschwindigkeit, Druckgefälle als Richtwert. | 🟡 Grenzwerte = Annahme AN3 |
+| V15 | Volumenstrom je Abgang und Sammler, DN-Vorschlag nach Geschwindigkeit, Druckgefälle als Richtwert. | ✅ Grenzwerte vorerst bestätigt (AN3) |
 | V16 | Automatische Anordnung: Mindestabstände aus Flanschen, Pumpen, Mischern; Gestell nach Länge. | ✅ |
 | V17 | Prüfung mit Fehlern und Warnungen: Raumhöhe, Deckenabstand, Wandlänge, Bodenfreiheit, Geschwindigkeit, Abstände, DN-Sprünge, Pumpen-DN. | ✅ |
 | V18 | Pumpenauswahl: Vorschlag nach DN; Förderhöhe gegen Netzdruckverlust | 🟡 nur Vorschlag; Netzdruckverlust ist nicht bekannt |
@@ -72,4 +72,4 @@ Zeichen: ✅ fertig und getestet · 🟡 fertig mit Einschränkung (siehe Spalte
 | V29 | Oberfläche deutsch: Werkzeugleiste, Eigenschaften, Bauteilbaum, Rückgängig/Wiederholen, automatisches Speichern, Versionen je Projekt. | ✅ |
 | V30 | Anmeldung mit Rollen Konstruktion, Vertrieb, Admin; zentrale Projektablage; mehrere Nutzer (Änderungskonflikt wird erkannt). | ✅ mit Server |
 | V31 | Datenschutz: keine Daten an fremde Dienste, Passwörter argon2, Sitzung per sicherem Cookie, Kundendaten nur im eigenen Netz. | ✅ |
-| V32 | Betrieb wie die vorhandenen Apps (eigener Server im Firmennetz oder Hosting). | ⏳ Entscheidung Hosting (kostet ggf. Geld) |
+| V32 | Betrieb wie die vorhandenen Apps (eigener Server im Firmennetz oder Hosting). | ✅ Entschieden 17.12.2026: Firmenserver (Anleitung `server/README.md`, Abschnitt Produktion) |
