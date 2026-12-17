@@ -1,13 +1,16 @@
 import { ActionIcon, AppShell, Badge, Button, Card, FileButton, Group, Menu, Modal, Radio, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconBooks, IconDots, IconFileImport, IconLogout, IconPlus, IconSearch, IconUsers } from '@tabler/icons-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EigeneVorlage } from '../daten/bibliothek';
 import type { ProjektKopf } from '../daten/ablage';
 import { liesVerteiler } from '../kern/speicher';
 import { VORLAGEN } from '../kern/vorlagen';
 import { darfBearbeiten, type Sitzung } from './App';
 import { tokens } from '../theme';
+import { Unterlagen, type UnterlagenErgebnis } from './Unterlagen';
+import { artVon } from '../plan/laden';
+import { lokalePlanAblage, serverPlanAblage } from '../plan/planablage';
 
 export const ROLLE: Record<string, string> = { admin: 'Admin', konstruktion: 'Konstruktion', vertrieb: 'Vertrieb' };
 
@@ -119,6 +122,9 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
   const [vorlage, setVorlage] = useState('heizhaus-400');
   const [laeuft, setLaeuft] = useState(false);
   const [eigene, setEigene] = useState<EigeneVorlage[]>([]);
+  const [unterlagen, setUnterlagen] = useState<UnterlagenErgebnis>({ vorschlag: null, dateien: [] });
+  const unterlagenAenderung = useCallback((e: UnterlagenErgebnis) => setUnterlagen(e), []);
+  const ausUnterlagen = vorlage === 'unterlagen';
   useEffect(() => { if (offen) sitzung.bibliothek.vorlagen().then(setEigene).catch(() => setEigene([])); }, [offen, sitzung.bibliothek]);
   const alle = useMemo(() => [
     ...VORLAGEN.map((v) => ({ id: v.id, titel: v.titel, beschreibung: v.beschreibung, erzeuge: v.erzeuge })),
@@ -127,8 +133,19 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
   const anlegen = async () => {
     setLaeuft(true);
     try {
-      const v = (alle.find((x) => x.id === vorlage) ?? alle[0]).erzeuge();
-      const p = await sitzung.ablage.neu({ name: name.trim() || v.name, kunde: kunde.trim(), ort: ort.trim(), notiz: '', verteiler: v });
+      if (ausUnterlagen && !unterlagen.vorschlag) throw new Error('Noch kein Abgang erkannt – bitte Unterlagen oder Angaben ergänzen.');
+      const v = ausUnterlagen && unterlagen.vorschlag ? unterlagen.vorschlag.verteiler : (alle.find((x) => x.id === vorlage) ?? alle[0]).erzeuge();
+      const notiz = ausUnterlagen ? `Vorschlag aus Unterlagen: ${unterlagen.dateien.map((f) => f.name).join(', ') || 'Textangaben'}`.slice(0, 200) : '';
+      const p = await sitzung.ablage.neu({ name: name.trim() || v.name, kunde: kunde.trim(), ort: ort.trim(), notiz, verteiler: v });
+      if (ausUnterlagen) {
+        // Pläne gleich in den Kundenplan legen, damit der Konstrukteur den Platz prüfen kann
+        const planAblage = sitzung.ablage.art === 'server' ? serverPlanAblage : lokalePlanAblage;
+        const plaene = unterlagen.dateien.filter((f) => artVon(f.name) !== null);
+        const fehler: string[] = [];
+        for (const f of plaene) await planAblage.hochladen(p.id, f).catch(() => fehler.push(f.name));
+        if (fehler.length) notifications.show({ color: 'yellow', message: `Nicht in den Kundenplan übernommen: ${fehler.join(', ')}` });
+        else if (plaene.length) notifications.show({ message: `${plaene.length} Plan${plaene.length === 1 ? '' : 'dateien'} im Reiter Kundenplan abgelegt.` });
+      }
       schliessen();
       fertig(p.id);
     } catch (e) {
@@ -138,7 +155,7 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
     }
   };
   return (
-    <Modal opened={offen} onClose={schliessen} title="Neues Projekt" size="lg">
+    <Modal opened={offen} onClose={schliessen} title="Neues Projekt" size={ausUnterlagen ? "xl" : "lg"}>
       <Stack>
         <TextInput label="Projektname" placeholder="z. B. 12345 Musterort – Heizhaus" value={name} maxLength={120} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
         <Group grow>
@@ -152,9 +169,13 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
                 <Group wrap="nowrap" align="start"><Radio.Indicator /><div><Text fw={600}>{v.titel}</Text><Text size="sm" c="dimmed">{v.beschreibung}</Text></div></Group>
               </Radio.Card>
             ))}
+            <Radio.Card value="unterlagen" p="md" radius="md">
+              <Group wrap="nowrap" align="start"><Radio.Indicator /><div><Text fw={600}>Aus Unterlagen vorschlagen</Text><Text size="sm" c="dimmed">Anfrage, Schema oder Pläne hochladen – Abgänge, Leistungen und Raumhöhe werden ausgelesen und als Verteiler vorgeschlagen.</Text></div></Group>
+            </Radio.Card>
           </Stack>
         </Radio.Group>
-        <Group justify="end"><Button variant="default" onClick={schliessen}>Abbrechen</Button><Button loading={laeuft} onClick={() => void anlegen()}>Anlegen</Button></Group>
+        {ausUnterlagen && <Unterlagen name={name} aenderung={unterlagenAenderung} />}
+        <Group justify="end"><Button variant="default" onClick={schliessen}>Abbrechen</Button><Button loading={laeuft} disabled={ausUnterlagen && !unterlagen.vorschlag} onClick={() => void anlegen()}>{ausUnterlagen ? 'Vorschlag übernehmen' : 'Anlegen'}</Button></Group>
       </Stack>
     </Modal>
   );

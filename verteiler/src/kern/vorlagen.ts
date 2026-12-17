@@ -2,7 +2,7 @@
 import { ARMATUREN_STANDARD, type Abgang, type Verteiler } from './modell';
 import { standardPumpe } from './aenderungen';
 
-function abgang(id: string, name: string, art: Abgang['art'], leistung_kW: number, extra: Partial<Abgang> = {}): Abgang {
+export function abgang(id: string, name: string, art: Abgang['art'], leistung_kW: number, extra: Partial<Abgang> = {}): Abgang {
   const a: Abgang = {
     id, name, art, leistung_kW, spreizung_K: 20, dn: null, seite: 'oben', stutzenhoehe_mm: 1100, abstand_mm: null,
     armaturen: { ...ARMATUREN_STANDARD }, pumpe: null, ...extra,
@@ -10,7 +10,7 @@ function abgang(id: string, name: string, art: Abgang['art'], leistung_kW: numbe
   return a;
 }
 
-function basis(name: string): Verteiler {
+export function basis(name: string): Verteiler {
   return {
     version: 1, name, medium: 'heizung', vorlauf_C: 80,
     sammler: { profil: 'kasten', dn: null, material: 'stahl', achsabstand_mm: 400, achshoehe_mm: 700, ueberstand_mm: 300, befestigung: 'stuetzen' },

@@ -54,7 +54,7 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
   const modell = async (x: Bauteil, f: File | null) => {
     if (!f || !b.ladeModellHoch) return;
     if (f.size > 50 * 1024 * 1024) { notifications.show({ color: 'red', message: 'Das 3D-Modell darf höchstens 50 MB groß sein.' }); return; }
-    try { await b.ladeModellHoch(x.id, f); notifications.show({ color: 'green', message: '3D-Modell gespeichert.' }); void laden(); } catch (e) { fehler(e); }
+    try { await b.ladeModellHoch(x.id, f); notifications.show({ color: 'green', message: '3D-Modell gespeichert. Die 3D-Ansicht zeigt es bei Teilen mit gleichem Schlüssel (und gleicher DN) statt der Standarddarstellung.' }); void laden(); } catch (e) { fehler(e); }
   };
   const vorlageLoeschen = async (x: EigeneVorlage) => {
     if (!window.confirm(`Vorlage „${x.titel}“ löschen?`)) return;
@@ -114,7 +114,7 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
                               <Table.Td>
                                 {bearbeiten && (
                                   <Group gap={2} wrap="nowrap" justify="flex-end">
-                                    {b.ladeModellHoch && <FileButton onChange={(f) => void modell(x, f)} accept={MODELL_ENDUNGEN}>{(p) => <Tooltip label="3D-Modell hochladen (GLB, GLTF, STEP)"><ActionIcon variant="subtle" aria-label="3D-Modell hochladen" {...p}><IconCube size={16} /></ActionIcon></Tooltip>}</FileButton>}
+                                    {b.ladeModellHoch && <FileButton onChange={(f) => void modell(x, f)} accept={MODELL_ENDUNGEN}>{(p) => <Tooltip label="Herstellermodell hochladen (GLB, GLTF, STEP) – ersetzt in der 3D-Ansicht die Standarddarstellung"><ActionIcon variant="subtle" aria-label="3D-Modell hochladen" {...p}><IconCube size={16} /></ActionIcon></Tooltip>}</FileButton>}
                                     <ActionIcon variant="subtle" aria-label="Bearbeiten" onClick={() => { const { id, modell_datei: _m, ...d } = x; setForm({ id, d }); }}><IconPencil size={16} /></ActionIcon>
                                     <ActionIcon variant="subtle" color="red" aria-label="Löschen" onClick={() => void loeschen(x)}><IconTrash size={16} /></ActionIcon>
                                   </Group>

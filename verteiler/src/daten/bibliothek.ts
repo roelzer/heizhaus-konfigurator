@@ -19,6 +19,8 @@ export interface Bibliothek {
   importiere(datei: File): Promise<ImportErgebnis>;
   /** 3D-Modell (GLB/GLTF/STEP) – nur mit Server */
   ladeModellHoch?(id: Bauteil['id'], datei: File): Promise<void>;
+  /** 3D-Modell eines Bauteils herunterladen – nur mit Server */
+  modell?(id: Bauteil['id']): Promise<ArrayBuffer>;
   vorlagen(): Promise<EigeneVorlage[]>;
   sichereVorlage(titel: string, beschreibung: string, v: Verteiler): Promise<void>;
   loescheVorlage(id: string): Promise<void>;
@@ -114,6 +116,7 @@ export const serverBibliothek: Bibliothek = {
     const f = new FormData(); f.append('datei', datei);
     await anfrage(`/bauteile/${encodeURIComponent(String(id))}/modell`, { form: f });
   },
+  async modell(id) { return (await anfrage<Blob>(`/bauteile/${encodeURIComponent(String(id))}/modell`, { roh: true })).arrayBuffer(); },
   async vorlagen() {
     const roh = await anfrage<{ id: string | number; titel: string; beschreibung: string; verteiler: unknown }[]>('/vorlagen');
     const r: EigeneVorlage[] = [];
