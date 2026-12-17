@@ -172,8 +172,6 @@ export async function zipEintrag(daten: ArrayBuffer, name: string): Promise<stri
 export interface PdfStueck { str: string; hasEOL: boolean; x: number; y: number; h: number; w?: number; dx?: number; dy?: number }
 /** Beschriftungen bis zu dieser Länge gelten als Plan-Beschriftung und werden mit der Zeile darunter zusammengefasst */
 const MAX_BESCHRIFTUNG_ZEICHEN = 40;
-/** Bis zu so vielen Textstücken je Seite werden Beschriftungen gesucht (Aufwand wächst quadratisch) */
-const MAX_BESCHRIFTUNG_STUECKE = 4000;
 
 interface Feld { text: string; u: number; ende: number; v: number; h: number; dx: number; dy: number }
 
@@ -220,7 +218,14 @@ export function pdfZeilen(teile: PdfStueck[]): string[] {
     if (t.hasEOL) schliessen();
   }
   schliessen();
-  if (felder.length > MAX_BESCHRIFTUNG_STUECKE) return felder.map((f) => f.text);
+  // Nachbarn über Raster der Spaltenlage suchen (sonst wächst der Aufwand quadratisch mit der Zahl der Textstücke)
+  const raster = new Map<string, number[]>();
+  const schluessel = (f: Feld, u: number) => `${f.dx.toFixed(2)}|${f.dy.toFixed(2)}|${Math.round(u / 4)}`;
+  felder.forEach((f, k) => {
+    const key = schluessel(f, f.u);
+    const l = raster.get(key);
+    if (l) l.push(k); else raster.set(key, [k]);
+  });
 
   const kurz = (t: string) => t.length <= MAX_BESCHRIFTUNG_ZEICHEN;
   const darunter = (o: Feld, f: Feld) => Math.abs(o.dx - f.dx) < 0.01 && Math.abs(o.dy - f.dy) < 0.01
@@ -238,11 +243,14 @@ export function pdfZeilen(teile: PdfStueck[]): string[] {
     if (kurz(text)) {
       let unten = kopf;
       for (let n = 0; n < 2; n++) {
-        const j = felder.findIndex((f, k) => k !== i && !benutzt.has(k) && darunter(unten, f));
+        const kandidaten = [-1, 0, 1].flatMap((d) => raster.get(schluessel(unten, unten.u + 4 * d)) ?? []).sort((x, y) => x - y);
+        const j = kandidaten.find((k) => k !== i && !benutzt.has(k) && darunter(unten, felder[k])) ?? -1;
         if (j < 0 || !zusatz(felder[j])) break;
-        const vollstaendig = /\d\s*(?:kW|MW|l)\b/i.test(text);
+        // Hat die Zeile darunter eine eigene Bezeichnung („Puffer DN100“ unter „Kessel DN80“), ist sie ein eigener
+        // Eintrag. Einzige Ausnahme: sie liefert die fehlende Leistung („HDG 400kW“ unter „2x Kessel DN80“).
         const bezeichnung = felder[j].text.split(' ').some((w) => /\p{L}{3,}/u.test(w) && !/^(?:DN|PN|kW|MW)/i.test(w));
-        if (vollstaendig && bezeichnung) break;
+        const leistungFehlt = !/\d\s*(?:kW|MW|l)\b/i.test(text) && /\d\s*(?:kW|MW)\b/i.test(felder[j].text) && !/\bDN\s*\d/i.test(felder[j].text);
+        if (bezeichnung && !leistungFehlt) break;
         benutzt.add(j);
         // steht die Angabe oben schon („… DN100“ / „DN100“), nicht doppelt anhängen
         if (!text.toLowerCase().includes(felder[j].text.toLowerCase())) text += ' ' + felder[j].text;

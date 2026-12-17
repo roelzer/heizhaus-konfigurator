@@ -46,3 +46,25 @@ describe('Beschriftungen aus Verteiler-Zeichnungen', () => {
     expect(annahmen.filter((a) => a.startsWith('Druckhaltung'))).toHaveLength(1);
   });
 });
+
+describe('Befunde aus der Prüfung (PR 10)', () => {
+  it('zwei Einträge mit eigener Bezeichnung untereinander werden nicht verbunden', () => {
+    expect(pdfZeilen([st('Kessel DN80', 100, 500, 60), st('Puffer DN100', 100, 485, 70)])).toEqual(['Kessel DN80', 'Puffer DN100']);
+    expect(pdfZeilen([st('Kessel DN80', 100, 500, 60), st('Netz DN80', 100, 485, 50), st('Puffer DN100', 100, 470, 70)]))
+      .toEqual(['Kessel DN80', 'Netz DN80', 'Puffer DN100']);
+    // fehlende Leistung darunter wird dagegen angehängt
+    expect(pdfZeilen([st('2x Kessel DN80', 505, 793, 80), st('HDG 400kW', 505, 778, 60)])).toEqual(['2x Kessel DN80 HDG 400kW']);
+  });
+
+  it('Öl mit Umlaut wird erkannt, Gasleitung und Gasanschluss nicht', () => {
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Öl 200 kW' }]).abgaenge[0]?.typ).toBe('kessel');
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Gasanschluss DN25\nGasleitung DN32' }]).abgaenge).toEqual([]);
+    expect(erkenneAusTexten([{ datei: 'a.txt', text: 'Wärmenetz Gas DN25' }]).abgaenge[0]?.typ).toBe('netz');
+  });
+
+  it('viele Textstücke: Beschriftungen werden trotzdem verbunden', () => {
+    const viele: PdfStueck[] = Array.from({ length: 6000 }, (_, i) => st(String(i), (i % 100) * 40, 2000 + Math.floor(i / 100) * 40, 20));
+    const z = pdfZeilen([...viele, st('Puffer', 5000, 300, 36), st('DN100', 5000, 285, 33)]);
+    expect(z).toContain('Puffer DN100');
+  });
+});

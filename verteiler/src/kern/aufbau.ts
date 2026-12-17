@@ -204,16 +204,20 @@ export function berechneAufbau(v: Verteiler): Aufbau {
   }
 
   if (z.druckhaltung) {
-    // Anschluss seitlich am Rücklaufsammler nahe dem Anfang, waagerecht nach vorn, dann hinunter zum Ausdehnungsgefäß
-    const xD = 150;
-    const zMag = zRL + quer / 2 + MAG_ABSTAND_mm;
+    // Anschluss am Rücklaufsammler, waagerecht zum Ausdehnungsgefäß, dann hinunter. Normalerweise vor dem Sammler
+    // nahe dem Anfang; bei Wandkonsole steht hinter dem Rücklauf die Wand – dann neben dem Sammlerende.
     const hMag = Math.max(300, Math.min(MAG_HOEHE_mm, y0 - 150));
     const r = DRUCKHALTUNG_ROHR_mm;
-    const zVon = zRL + quer / 2;
-    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [xD, y0, (zVon + zMag) / 2], achse: 'z', durchmesser_mm: r, laenge_mm: zMag - zVon });
-    if (y0 > hMag) k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [xD, (y0 + hMag) / 2, zMag], achse: 'y', durchmesser_mm: r, laenge_mm: y0 - hMag });
-    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'armatur', mitte: [xD, hMag / 2, zMag], achse: 'y', durchmesser_mm: MAG_DURCHMESSER_mm, laenge_mm: hMag, form: 'mag' });
-    b.push({ bauteil: 'zubehoer', text: 'Druckhaltung', pos: [xD, Math.max(hMag, y0) + 150, zMag] });
+    const wand = s.befestigung === 'wandkonsole';
+    // Wandkonsole: Gefäß so weit von der Wand, dass es frei steht; die Leitung trifft es trotzdem von oben
+    const zWandFrei = zRL + quer / 2 + KONSOLE_WANDABSTAND_mm - MAG_DURCHMESSER_mm / 2 - 30;
+    const pos: Vec3 = wand ? [laenge + MAG_ABSTAND_mm, 0, Math.min(zRL, zWandFrei)] : [150, 0, zRL + quer / 2 + MAG_ABSTAND_mm];
+    const zSenk = wand ? zRL : pos[2];
+    if (wand) k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [laenge + MAG_ABSTAND_mm / 2, y0, zRL], achse: 'x', durchmesser_mm: r, laenge_mm: MAG_ABSTAND_mm });
+    else k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [150, y0, zRL + quer / 2 + MAG_ABSTAND_mm / 2], achse: 'z', durchmesser_mm: r, laenge_mm: MAG_ABSTAND_mm });
+    if (y0 > hMag) k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'ruecklauf', mitte: [pos[0], (y0 + hMag) / 2, zSenk], achse: 'y', durchmesser_mm: r, laenge_mm: y0 - hMag });
+    k.push({ art: 'zylinder', bauteil: 'zubehoer', rolle: 'armatur', mitte: [pos[0], hMag / 2, pos[2]], achse: 'y', durchmesser_mm: MAG_DURCHMESSER_mm, laenge_mm: hMag, form: 'mag' });
+    b.push({ bauteil: 'zubehoer', text: 'Druckhaltung', pos: [pos[0], Math.max(hMag, y0) + 150, pos[2]] });
   }
 
   const min: Vec3 = [Infinity, Infinity, Infinity];

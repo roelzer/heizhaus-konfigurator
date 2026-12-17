@@ -78,7 +78,9 @@ const STICHWORTE: { muster: RegExp; art: AbgangArt; typ: Typ }[] = [
   { muster: /\bETA\b(?=.*\d\s*kW)/, art: 'erzeuger', typ: 'festbrennstoff' },
   { muster: /\bbhkw\b|blockheizkraftwerk/i, art: 'erzeuger', typ: 'bhkw' },
   { muster: /solar|solarthermie/i, art: 'erzeuger', typ: 'solar' },
-  { muster: /kessel|brenner|spitzenlast|erzeuger|w(ä|ae)rmeerzeuger|gasheizung|(ö|oe)lheizung|\bgas\b|\b(ö|oe)l\b|heizmobil|mobile\s+heiz/i, art: 'erzeuger', typ: 'kessel' },
+  { muster: /kessel|brenner|spitzenlast|erzeuger|w(ä|ae)rmeerzeuger|gasheizung|(ö|oe)lheizung|heizmobil|mobile\s+heiz/i, art: 'erzeuger', typ: 'kessel' },
+  // „Gas 115kW“, „Öl 200 kW“ als Erzeuger – nicht Gasleitung, Gasanschluss, Gaszähler oder Netz („\b“ kennt keine Umlaute)
+  { muster: /(?<!netz.*)(?<!\p{L})(gas|(ö|oe)l)(?!\p{L})(?!.*(leitung|anschluss|z(ä|ae)hler|netz))/iu, art: 'erzeuger', typ: 'kessel' },
   { muster: /netz|\bWNZ?\b|nahw(ä|ae)rme|fernw(ä|ae)rme|netzabgang|netzpumpe/i, art: 'verbraucher', typ: 'netz' },
   { muster: /warmwasser|trinkwasser|\btww\b|\bww\b|brauchwasser/i, art: 'verbraucher', typ: 'warmwasser' },
   { muster: /heizkreis|\bhk\b|fu(ß|ss)boden|radiator|heizk(ö|oe)rper|l(ü|ue)ftung|lufterhitzer|halle|werkstatt|wohnhaus|b(ü|ue)ro|stall|trocknung|verbraucher/i, art: 'verbraucher', typ: 'heizkreis' },

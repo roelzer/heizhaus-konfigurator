@@ -35,3 +35,12 @@ Urteil 🔴, alle Befunde behoben (Tests in `tests/unterlagen-plaene.test.ts`, B
 4. Dämmvorgabe aus fremden Sätzen → nur Dämm-Hinweis und Folgezeile, GEG-Prozent Pflicht.
 5. GEG-Stufe bis 22 mm (20 mm) ergänzt.
 6. „Asche“/„Kamin“ trafen Wäsche und Kaminkehrer → Wortgrenzen.
+
+## PR #10 – Fünf Verteiler-Zeichnungen, Druckhaltung als Bauteil (Reviewer, Modus leicht)
+
+Urteil 🔴, alle Befunde behoben (Tests in `tests/plaene-beschriftung.test.ts` „Befunde aus der Prüfung (PR 10)“ und `tests/druckhaltung-plan.test.ts`):
+1. pdfZeilen verband Einträge mit eigener Bezeichnung („Kessel DN80“ über „Puffer DN100“) → nur reine Zusätze oder die fehlende Leistung werden angehängt.
+2. Ausdehnungsgefäß ragte bei Wandkonsole in die Wand → dort neben dem Sammlerende, mit Abstand zur Wand.
+3. „Öl“ wurde wegen `\b` nicht erkannt, „Wärmenetz Gas“ wurde Kessel → Unicode-Grenzen, Gas/Öl nicht bei Leitung, Anschluss, Zähler oder Netz.
+4. Über 4000 Textstücke wurde nichts verbunden → Nachbarsuche über Raster, ohne Grenze.
+5. „Res. Pumpe“ wird Reserve: bewusst so gelassen, „Res.“ steht in den Plänen für Reserve.

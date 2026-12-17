@@ -55,3 +55,17 @@ describe('Zweite Verteiler-Zeichnung (Heizmobil, Druckhaltung)', () => {
     expect(v.abgaenge.find((a) => a.name.startsWith('Heizmobil'))!.leistung_kW).toBe(0);
   });
 });
+
+describe('Druckhaltung an der Wandkonsole', () => {
+  it('Ausdehnungsgefäß ragt nicht in die Wand', () => {
+    const v = VORLAGEN[0].erzeuge();
+    v.zubehoer.druckhaltung = true;
+    v.sammler.befestigung = 'wandkonsole';
+    const auf = berechneAufbau(v);
+    const mag = auf.koerper.find((k) => k.form === 'mag')!;
+    const zWand = v.sammler.achsabstand_mm / 2 + auf.sammlerQuer_mm / 2 + 150;
+    expect(mag.art).toBe('zylinder');
+    if (mag.art === 'zylinder') expect(mag.mitte[2] + mag.durchmesser_mm / 2).toBeLessThan(zWand);
+    expect(mag.mitte[0]).toBeGreaterThan(auf.sammlerLaenge_mm);
+  });
+});
