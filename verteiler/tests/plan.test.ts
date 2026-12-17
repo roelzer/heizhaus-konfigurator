@@ -106,3 +106,37 @@ describe('LAS', () => {
     expect(w.punkte[5]).toBeCloseTo(0, 5);
   });
 });
+
+describe('Modelle ohne Einheit (OBJ)', () => {
+  it('Heizraum 8,6 × 3,5 × 6,6 m in Millimetern wird als mm erkannt', async () => {
+    const { einheitAusGroesse } = await import('../src/plan/laden');
+    const r = einheitAusGroesse([8600, 3500, 6600]);
+    expect(r.faktor).toBe(0.001);
+    expect(r.hinweis).toContain('8.600 × 3.500 × 6.600');
+  });
+  it('dasselbe in Metern bleibt Meter', async () => {
+    const { einheitAusGroesse } = await import('../src/plan/laden');
+    expect(einheitAusGroesse([8.6, 3.5, 6.6]).faktor).toBe(1);
+  });
+  it('ladePlan schlägt beim mm-OBJ den Faktor 0,001 vor', async () => {
+    const { ladePlan } = await import('../src/plan/laden');
+    const obj = 'o wand\nv 0 0 0\nv 8000 0 0\nv 8000 3500 0\nf 1 2 3\n';
+    const g = await ladePlan('raum.obj', new TextEncoder().encode(obj).buffer as ArrayBuffer);
+    expect(g.massstabVorschlag).toBe(0.001);
+  });
+});
+
+describe('OBJ-Hochachse', () => {
+  it('Raum mit Z oben (8,6 × 6,6 × 3,8) wird aufgerichtet, mit Y oben nicht', async () => {
+    const { zObenAusForm } = await import('../src/plan/laden');
+    expect(zObenAusForm([8600, 6600, 3800])).toBe(true);
+    expect(zObenAusForm([8600, 3800, 6600])).toBe(false);
+  });
+  it('ladePlan schlägt für ein Z-oben-OBJ das Aufrichten vor', async () => {
+    const { ladePlan } = await import('../src/plan/laden');
+    const obj = 'v 0 0 0\nv 8000 0 0\nv 8000 6000 0\nv 0 6000 3500\nf 1 2 3\nf 1 3 4\n';
+    const g = await ladePlan('raum.obj', new TextEncoder().encode(obj).buffer as ArrayBuffer);
+    expect(g.zObenVorschlag).toBe(true);
+    expect(g.hinweis).toContain('Z-Achse oben');
+  });
+});

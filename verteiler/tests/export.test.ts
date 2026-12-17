@@ -30,9 +30,24 @@ describe('DXF-Export', () => {
 describe('IFC-Export', () => {
   it('Texte und GUIDs', () => {
     expect(ifcText("O'Brien Ä")).toBe("'O''Brien \\X2\\00C4\\X0\\'");
-    const g = ifcGuid(1, 5);
+    const g = ifcGuid();
     expect(g).toMatch(/^[0-3][0-9A-Za-z_$]{21}$/);
-    expect(ifcGuid(2, 5)).not.toBe(g);
+    expect(ifcGuid()).not.toBe(g);
+  });
+  it('GUIDs sind innerhalb einer Datei und über Exporte hinweg eindeutig', () => {
+    const t1 = erzeugeIfc(v, a, 'Testprojekt');
+    const t2 = erzeugeIfc(v, a, 'Testprojekt');
+    const guids = (t: string) => [...t.matchAll(/^#\d+=IFC[A-Z]+\('([0-9A-Za-z_$]{22})'/gm)].map((m) => m[1]);
+    const g1 = guids(t1);
+    expect(g1.length).toBeGreaterThan(50);
+    expect(new Set(g1).size).toBe(g1.length);
+    // zwei Exporte (z. B. zwei Varianten im selben BIM-Modell) dürfen keine GlobalId teilen
+    expect(g1.filter((g) => guids(t2).includes(g))).toEqual([]);
+  });
+  it('Grundstück und Gebäude haben gültige, nicht doppelt gequotete Namen', () => {
+    const t = erzeugeIfc(v, a, 'Testprojekt');
+    expect(t).toMatch(/IFCSITE\('[^']{22}',#\d+,'Grundst\\X2\\00FC\\X0\\ck',/);
+    expect(t).toMatch(/IFCBUILDING\('[^']{22}',#\d+,'Geb\\X2\\00E4\\X0\\ude',/);
   });
   it('web-ifc liest die Datei und erzeugt für jedes Element Geometrie', async () => {
     const text = erzeugeIfc(v, a, 'Testprojekt', new Date('2026-12-16T12:00:00Z'));
@@ -107,5 +122,14 @@ describe('Datenblatt mit vielen Abgängen', () => {
     const text = d.output();
     expect(text).toContain('Abgang 40');
     expect(d.getNumberOfPages()).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Dateinamen der Exporte', () => {
+  it('schreibt Umlaute aus statt sie zu verstümmeln', async () => {
+    const { dateiname } = await import('../src/oberflaeche/download');
+    expect(dateiname('Heizzentrale Größe 600 kW Stückliste', 'csv')).toBe('Heizzentrale_Groesse_600_kW_Stueckliste.csv');
+    expect(dateiname('Café / Lager: 3', 'pdf')).toBe('Cafe_Lager_3.pdf');
+    expect(dateiname('???', 'dxf')).toBe('Verteiler.dxf');
   });
 });

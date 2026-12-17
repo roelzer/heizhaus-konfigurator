@@ -12,6 +12,22 @@ export type Element2D =
   | { typ: 'kreis'; u: number; v: number; d: number; rolle: Rolle; bauteil: string };
 export interface Mass2D { von: [number, number]; bis: [number, number]; /** Abstand der Maßlinie, + = oben/rechts */ versatz: number; text: string; richtung: 'h' | 'v' }
 export interface Text2D { u: number; v: number; text: string }
+
+/** Geschätzte Zeichenbreite der Beschriftung in Zeichnungs-mm (DXF-Schrifthöhe 70 mm; PDF bei 1:25 ähnlich). */
+export const ZEICHENBREITE_mm = 45;
+const ZEILENABSTAND_mm = 160;
+
+/** Verteilt zentrierte Beschriftungen auf so wenige Zeilen wie nötig, ohne dass sich zwei in einer Zeile überlappen. */
+function zeilenOhneUeberlappung(eintraege: { u: number; text: string }[], basis_v: number): Text2D[] {
+  const zeilenEnde: number[] = [];
+  return eintraege.map(({ u, text }) => {
+    const halb = (text.length * ZEICHENBREITE_mm) / 2 + 30;
+    let z = zeilenEnde.findIndex((ende) => ende <= u - halb);
+    if (z < 0) { z = zeilenEnde.length; zeilenEnde.push(0); }
+    zeilenEnde[z] = u + halb;
+    return { u, v: basis_v + z * ZEILENABSTAND_mm, text };
+  });
+}
 export interface Ansicht2D { blick: Blickrichtung; titel: string; elemente: Element2D[]; masse: Mass2D[]; texte: Text2D[]; min: [number, number]; max: [number, number] }
 
 const TITEL: Record<Blickrichtung, string> = { vorne: 'Vorderansicht', seite: 'Seitenansicht von rechts', oben: 'Draufsicht' };
@@ -54,7 +70,7 @@ export function ansicht2d(v: Verteiler, a: Aufbau, blick: Blickrichtung): Ansich
     const xs = [0, ...a.abgaenge.map((l) => l.x_mm), L];
     for (let i = 0; i + 1 < xs.length; i++) masse.push({ von: [xs[i], vMin], bis: [xs[i + 1], vMin], versatz: -200, text: ganz(xs[i + 1] - xs[i]), richtung: 'h' });
     if (blick === 'vorne') {
-      v.abgaenge.forEach((ab, i) => texte.push({ u: a.abgaenge[i].x_mm, v: max[1] + 120 + (i % 2) * 200, text: `${ab.name} DN ${a.abgaenge[i].dn}` }));
+      texte.push(...zeilenOhneUeberlappung(v.abgaenge.map((ab, i) => ({ u: a.abgaenge[i].x_mm, text: `${ab.name} DN ${a.abgaenge[i].dn}` })), max[1] + 120));
     }
   }
   if (blick === 'vorne' || blick === 'seite') {
@@ -73,7 +89,10 @@ export function ansicht2d(v: Verteiler, a: Aufbau, blick: Blickrichtung): Ansich
     }
   }
   // Rand für Maße und Texte
-  return { blick, titel: TITEL[blick], elemente, masse, texte, min: [min[0] - 500, min[1] - 500], max: [max[0] + 500, max[1] + 500] };
+  const textOben = Math.max(max[1], ...texte.map((t) => t.v + 100));
+  const textLinks = Math.min(min[0], ...texte.map((t) => t.u - (t.text.length * ZEICHENBREITE_mm) / 2));
+  const textRechts = Math.max(max[0], ...texte.map((t) => t.u + (t.text.length * ZEICHENBREITE_mm) / 2));
+  return { blick, titel: TITEL[blick], elemente, masse, texte, min: [Math.min(min[0] - 500, textLinks - 100), min[1] - 500], max: [Math.max(max[0] + 500, textRechts + 100), Math.max(max[1] + 500, textOben + 100)] };
 }
 
 export function alleAnsichten(v: Verteiler, a: Aufbau): Ansicht2D[] {

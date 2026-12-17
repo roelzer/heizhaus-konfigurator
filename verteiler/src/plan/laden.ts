@@ -18,6 +18,30 @@ export interface GeladenerPlan {
   ebenen: { name: string; gruppe: THREE.Object3D }[];
   /** Hinweis zum Maßstab (z. B. „Einheit nicht angegeben, mm angenommen“) */
   hinweis: string;
+  /** Vorgeschlagener Faktor, wenn die Einheit aus der Größe erraten wurde (nur bei neuen Plänen ohne Kalibrierung) */
+  massstabVorschlag?: number;
+  /** Vorschlag „Z-Achse oben“ (nur OBJ, aus der Form geraten) */
+  zObenVorschlag?: boolean;
+}
+
+/** OBJ hat keine feste Hochachse. Ein Raum ist meist breiter und tiefer als hoch: Ist die Y-Ausdehnung
+ *  größer als die Z-Ausdehnung, liegt das Modell vermutlich mit Z oben (CAD-Export). */
+export function zObenAusForm(groesse: [number, number, number]): boolean {
+  return groesse[1] > groesse[2] * 1.05;
+}
+
+/** Ab dieser Ausdehnung (in Modelleinheiten) gilt ein Modell ohne Einheit als Millimeter-Modell:
+ *  1.000 m wären ein ganzes Gewerbegebiet, 1.000 mm ein Schrank. */
+export const OHNE_EINHEIT_MM_AB = 1000;
+
+/** Rät die Einheit eines Modells ohne Einheitenangabe aus seiner größten Ausdehnung. */
+export function einheitAusGroesse(groesse: [number, number, number]): { faktor: number; hinweis: string } {
+  const fmt = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const masse = groesse.map(fmt).join(' × ');
+  if (Math.max(...groesse) > OHNE_EINHEIT_MM_AB) {
+    return { faktor: 0.001, hinweis: `Datei ohne Einheit, Größe ${masse}. Millimeter angenommen (Faktor 0,001). Stimmt das nicht, unten die Einheit ändern.` };
+  }
+  return { faktor: 1, hinweis: `Datei ohne Einheit, Größe ${masse}. Meter angenommen. Stimmt das nicht, unten die Einheit ändern.` };
 }
 
 export const ENDUNGEN: Record<string, PlanArt> = {
@@ -139,7 +163,11 @@ function ladeObj(text: string): GeladenerPlan {
   const o = new OBJLoader().parse(text);
   const g = gruppe('Plan');
   g.add(o);
-  return { objekt: g, art: 'obj', dimension: '3d', ebenen: o.children.map((c, i) => ({ name: c.name || `Teil ${i + 1}`, gruppe: c })), hinweis: 'OBJ enthält keine Einheit, Meter angenommen.' };
+  const gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  const { faktor, hinweis } = einheitAusGroesse([gr.x, gr.y, gr.z]);
+  const zOben = zObenAusForm([gr.x, gr.y, gr.z]);
+  const achse = zOben ? ' Z-Achse oben angenommen (Modell aufgerichtet).' : '';
+  return { objekt: g, art: 'obj', dimension: '3d', ebenen: o.children.map((c, i) => ({ name: c.name || `Teil ${i + 1}`, gruppe: c })), hinweis: hinweis + achse, massstabVorschlag: faktor, zObenVorschlag: zOben };
 }
 
 function imWorker(art: 'step' | 'ifc', daten: ArrayBuffer): Promise<WorkerNetz[]> {

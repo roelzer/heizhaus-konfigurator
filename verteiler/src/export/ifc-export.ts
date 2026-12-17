@@ -25,13 +25,17 @@ export function ifcText(t: string): string {
 }
 
 const GUID_ZEICHEN = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
-/** 22-stellige IFC-GUID, deterministisch aus einer Zahl (reproduzierbare Dateien) */
-export function ifcGuid(n: number, salz: number): string {
-  let x = (n * 2654435761 + salz * 40503) >>> 0;
+/** 22-stellige IFC-GlobalId aus 128 Zufallsbits (Kodierung nach IFC: erstes Zeichen 2 Bit, dann 21 × 6 Bit).
+ *  Zufällig statt reproduzierbar: Zwei Exporte im selben BIM-Modell dürfen keine GlobalId teilen. */
+export function ifcGuid(): string {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  let n = 0n;
+  for (const x of b) n = (n << 8n) | BigInt(x);
   let s = '';
   for (let i = 0; i < 22; i++) {
-    x = (x * 1103515245 + 12345 + i) >>> 0;
-    s += GUID_ZEICHEN[(x >>> 8) % (i === 0 ? 4 : 64)];
+    s = GUID_ZEICHEN[Number(n & 63n)] + s;
+    n >>= 6n;
   }
   return s;
 }
@@ -42,9 +46,8 @@ export function erzeugeIfc(v: Verteiler, a: Aufbau, projekt: string, zeitpunkt =
   const z: string[] = [];
   let id = 0;
   const neu = (s: string) => { id += 1; z.push(`#${id}=${s};`); return `#${id}`; };
-  const salz = Math.round(a.sammlerLaenge_mm) + v.abgaenge.length;
-  let g = 0;
-  const guid = () => ifcGuid(++g, salz);
+  const vergeben = new Set<string>();
+  const guid = () => { let g = ifcGuid(); while (vergeben.has(g)) g = ifcGuid(); vergeben.add(g); return g; };
 
   const person = neu(`IFCPERSON($,$,'',$,$,$,$,$)`);
   const org = neu(`IFCORGANIZATION($,'ENERPIPE',$,$,$)`);
@@ -65,9 +68,9 @@ export function erzeugeIfc(v: Verteiler, a: Aufbau, projekt: string, zeitpunkt =
   const proj = neu(`IFCPROJECT('${guid()}',${hist},${ifcText(projekt)},$,$,$,$,(${kontext}),${einheiten})`);
   const lp = (rel: string | null) => neu(`IFCLOCALPLACEMENT(${rel ?? '$'},${welt})`);
   const pSite = lp(null);
-  const site = neu(`IFCSITE('${guid()}',${hist},'${ifcText('Grundstück')}',$,$,${pSite},$,$,.ELEMENT.,$,$,$,$,$)`);
+  const site = neu(`IFCSITE('${guid()}',${hist},${ifcText('Grundstück')},$,$,${pSite},$,$,.ELEMENT.,$,$,$,$,$)`);
   const pBau = lp(pSite);
-  const bau = neu(`IFCBUILDING('${guid()}',${hist},'${ifcText('Gebäude')}',$,$,${pBau},$,$,.ELEMENT.,$,$,$)`);
+  const bau = neu(`IFCBUILDING('${guid()}',${hist},${ifcText('Gebäude')},$,$,${pBau},$,$,.ELEMENT.,$,$,$)`);
   const pGes = lp(pBau);
   const ges = neu(`IFCBUILDINGSTOREY('${guid()}',${hist},'Heizraum',$,$,${pGes},$,$,.ELEMENT.,0.)`);
   neu(`IFCRELAGGREGATES('${guid()}',${hist},$,$,${proj},(${site}))`);

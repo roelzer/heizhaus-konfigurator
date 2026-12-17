@@ -1,7 +1,7 @@
 /** Ablage der Kundenpläne: Einzelplatz in IndexedDB (Browser), sonst Server (/projekte/{id}/plaene). */
 import { anfrage } from '../daten/api';
 
-export interface Kalibrierung { massstab: number; versatz_x: number; versatz_z: number; drehung_grad: number }
+export interface Kalibrierung { massstab: number; versatz_x: number; versatz_z: number; drehung_grad: number; /** Modell mit Z-Achse oben (CAD) statt Y oben – wird aufgerichtet */ z_oben?: boolean }
 export interface Durchbruch { x: number; y: number; z: number; breite_m: number; hoehe_m: number; text: string }
 export interface Platzierung { x: number; z: number; drehung_grad: number; durchbrueche: Durchbruch[]; raumhoehe_m: number | null }
 export interface PlanEintrag { id: string; dateiname: string; groesse_bytes: number; hochgeladen_am: string; kalibrierung: Kalibrierung | null; platzierung: Platzierung | null }

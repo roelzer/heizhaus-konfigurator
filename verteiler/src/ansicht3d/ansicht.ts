@@ -167,21 +167,39 @@ export class VerteilerAnsicht {
     this.steuerung.update();
   }
 
-  /** Ganze Szene inkl. Plan einpassen */
-  alles() {
+  /** Ganze Szene inkl. Plan einpassen. linksVerdeckt_px: Breite, die links von einem Bedienfeld überdeckt ist –
+   *  das Bild wird dann in die freie Fläche rechts davon eingepasst. */
+  alles(linksVerdeckt_px = 0) {
     const box = new THREE.Box3().setFromObject(this.verteilerGruppe).union(new THREE.Box3().setFromObject(this.planGruppe));
     if (box.isEmpty()) return;
+    const b = Math.max(1, this.behaelter.clientWidth);
+    const h = Math.max(1, this.behaelter.clientHeight);
+    this.linksVerdeckt_px = Math.min(Math.max(0, linksVerdeckt_px), b * 0.6);
     const mitte = box.getCenter(new THREE.Vector3());
     const r = box.getSize(new THREE.Vector3()).length();
-    const abstand = (r / 2 / Math.tan((this.kamera.fov * Math.PI) / 360)) * 1.1 + 0.5;
+    const freiSeitenverhaeltnis = (b - this.linksVerdeckt_px) / h;
+    const abstand = (r / 2 / Math.tan((this.kamera.fov * Math.PI) / 360)) * 1.1 * Math.max(1, 1 / freiSeitenverhaeltnis) + 0.5;
+    // Fernebene mitwachsen lassen, sonst verschwinden große Pläne (Lageplan, falsch skaliertes Modell) ganz
+    this.kamera.far = Math.max(500, (abstand + r) * 2);
     this.kamera.position.copy(mitte).add(new THREE.Vector3(0.6, 0.9, 0.8).normalize().multiplyScalar(abstand));
     this.steuerung.target.copy(mitte);
+    this.groesse();
   }
 
+  private linksVerdeckt_px = 0;
+
   bildPng(breite = 1600, hoehe = 1000): string {
+    // Für Plan und Datenblatt ohne Auswahl-Hervorhebung zeichnen
+    const auswahl = this.auswahl;
+    if (auswahl !== null && this.aufbau) this.zeige(this.aufbau, null);
+    try { return this.bildOhneAuswahl(breite, hoehe); } finally { if (auswahl !== null && this.aufbau) this.zeige(this.aufbau, auswahl); }
+  }
+
+  private bildOhneAuswahl(breite: number, hoehe: number): string {
     const alt = this.renderer.getSize(new THREE.Vector2());
     this.renderer.setSize(breite, hoehe, false);
     this.kamera.aspect = breite / hoehe;
+    this.kamera.clearViewOffset();
     this.kamera.updateProjectionMatrix();
     this.renderer.render(this.szene, this.kamera);
     const url = this.renderer.domElement.toDataURL('image/png');
@@ -221,6 +239,9 @@ export class VerteilerAnsicht {
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.kamera.aspect = b / h;
+    // Bild um die halbe verdeckte Breite nach rechts schieben (Bildmitte = Mitte der freien Fläche)
+    if (this.linksVerdeckt_px > 0) this.kamera.setViewOffset(b, h, -this.linksVerdeckt_px / 2, 0, b, h);
+    else this.kamera.clearViewOffset();
     this.kamera.updateProjectionMatrix();
   }
 

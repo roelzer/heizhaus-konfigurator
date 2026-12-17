@@ -228,6 +228,19 @@ describe('2D-Ansichten', () => {
     expect(kette).toBeCloseTo(a.sammlerLaenge_mm, 6);
     expect(vo.texte).toHaveLength(v.abgaenge.length);
   });
+  it('Abgangs-Beschriftungen überlappen sich nicht (auch bei engen Abständen und langen Namen)', async () => {
+    const { ZEICHENBREITE_mm } = await import('../src/kern/ansichten2d');
+    const basis = vorlage('heizhaus-400');
+    // wie im Probelauf: zusätzlicher Heizkreis, lange Namen, Mindestabstände
+    const v = { ...basis, abgaenge: [...basis.abgaenge, { ...basis.abgaenge[0], id: 'x', name: 'Heizkreis Werkhalle Nord' }].map((ab) => ({ ...ab, abstand_mm: null })) };
+    const vo = ansicht2d(v, berechneAufbau(v), 'vorne');
+    const kasten = vo.texte.map((t) => ({ von: t.u - (t.text.length * ZEICHENBREITE_mm) / 2, bis: t.u + (t.text.length * ZEICHENBREITE_mm) / 2, v: t.v }));
+    for (let i = 0; i < kasten.length; i++) for (let j = i + 1; j < kasten.length; j++) {
+      if (kasten[i].v === kasten[j].v) expect(kasten[i].bis <= kasten[j].von || kasten[j].bis <= kasten[i].von).toBe(true);
+    }
+    // alle Texte liegen innerhalb der Zeichnungsgrenzen
+    expect(Math.max(...vo.texte.map((t) => t.v))).toBeLessThan(vo.max[1]);
+  });
   it('Seitenansicht zeigt Sammler als Kreis bzw. Quadrat und den Achsabstand', () => {
     const v = { ...vorlage('heizhaus-400'), sammler: { ...vorlage('heizhaus-400').sammler, profil: 'rund' as const } };
     const se = ansicht2d(v, berechneAufbau(v), 'seite');

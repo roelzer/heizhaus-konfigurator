@@ -266,6 +266,12 @@ def test_produktion_secure_cookie_und_keine_demo_nutzer(tmp_path):
     assert r.json()["muss_passwort_aendern"] is True
     sitzung = next(z for z in r.headers.get_list("set-cookie") if z.startswith("vk_sitzung="))
     assert "secure" in sitzung.lower()
+    # HTTPS erzwingen: Browser merken sich, die Seite nur noch verschlüsselt aufzurufen
+    assert r.headers["strict-transport-security"].startswith("max-age=")
+
+
+def test_entwicklung_ohne_hsts(app):
+    assert "strict-transport-security" not in neuer_client(app).get(f"{API}/auth/ich").headers
 
 
 def test_fehlerantwort_bei_kaputtem_json_ist_deutscher_text(app):

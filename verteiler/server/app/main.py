@@ -124,6 +124,9 @@ async def _sicherheits_kopfzeilen(request: Request, weiter):
         antwort.headers.setdefault(name, wert)
     if request.url.path.startswith(API):
         antwort.headers["Cache-Control"] = "no-store"  # Projekt- und Benutzerdaten nicht in Zwischenspeichern
+    if request.app.state.einstellungen.produktion:
+        # Produktion läuft nur hinter HTTPS (siehe README): Browser sollen nie auf http zurückfallen
+        antwort.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return antwort
 
 

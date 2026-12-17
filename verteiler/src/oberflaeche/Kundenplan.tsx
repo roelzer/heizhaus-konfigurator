@@ -65,10 +65,15 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { ansicht.current?.zeige(aufbau, null); }, [aufbau]);
-  useEffect(() => { const t = setTimeout(() => ansicht.current?.alles(), 100); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => einpassen(), 100); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const frisch = useRef<string | null>(null);
   const [panelOffen, setPanelOffen] = useState(true);
+  const panelRef = useRef(true);
+  panelRef.current = panelOffen;
+  /** Breite links, die das Bedienfeld überdeckt (12 px Rand + 330 px Karte + 12 px Luft) */
+  const einpassen = () => ansicht.current?.alles(panelRef.current ? 354 : 0);
+  useEffect(() => { einpassen(); }, [panelOffen]); // eslint-disable-line react-hooks/exhaustive-deps
   const letzte = useRef<Record<string, { kal: Kalibrierung; plz: Platzierung }>>({});
   const ausstehend = useRef<{ id: string; kal: Kalibrierung; plz: Platzierung } | null>(null);
 
@@ -104,11 +109,11 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
         setSichtbar(Object.fromEntries(g.ebenen.map((e) => [e.name, true])));
         // zuletzt bearbeiteter Stand hat Vorrang vor der (evtl. älteren) Planliste
         const zuletzt = letzte.current[eintrag.id];
-        setKal(zuletzt?.kal ?? eintrag.kalibrierung ?? STANDARD_KALIBRIERUNG);
+        setKal(zuletzt?.kal ?? eintrag.kalibrierung ?? { ...STANDARD_KALIBRIERUNG, massstab: g.massstabVorschlag ?? STANDARD_KALIBRIERUNG.massstab, ...(g.zObenVorschlag ? { z_oben: true } : {}) });
         setPlz(zuletzt?.plz ?? eintrag.platzierung ?? STANDARD_PLATZIERUNG);
         bereit.current = true;
         if (frisch.current === eintrag.id) frisch.current = null;
-        setTimeout(() => a.alles(), 50);
+        setTimeout(() => einpassen(), 50);
       } catch (e) {
         notifications.show({ color: 'red', title: `„${eintrag.dateiname}“ nicht lesbar`, message: (e as Error).message });
         // gerade hochgeladene, nicht lesbare Datei nicht im Projekt behalten
@@ -132,6 +137,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     a.planGruppe.scale.setScalar(kal.massstab);
     a.planGruppe.rotation.y = (kal.drehung_grad * Math.PI) / 180;
     a.planGruppe.position.set(kal.versatz_x, 0, kal.versatz_z);
+    // CAD-Modell mit Z oben aufrichten (Kind des Plans, damit Maßstab und Drehung weiter gelten)
+    for (const kind of a.planGruppe.children) kind.rotation.x = kal.z_oben ? -Math.PI / 2 : 0;
     a.setzePlatzierung({ x: plz.x, z: plz.z, drehung_grad: plz.drehung_grad });
   }, [kal, plz]);
 
@@ -207,7 +214,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
       setKal((k) => ({ ...k, massstab: k.massstab * f, versatz_x: k.versatz_x * f, versatz_z: k.versatz_z * f }));
       setKalFrage(null);
       setPunkte([]);
-      setTimeout(() => ansicht.current?.alles(), 50);
+      setTimeout(() => einpassen(), 50);
       notifications.show({ color: 'green', message: `Maßstab gesetzt: ${m2(soll)} m.` });
     } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
   };
@@ -253,7 +260,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
       {laedt && <Group style={{ position: 'absolute', top: 52, right: 16, zIndex: 3 }}><Loader size="sm" /><Text size="sm">Plan wird geladen …</Text></Group>}
       {modus && <Badge size="lg" style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3 }}>{MODUS_TEXT[modus]} (Esc bricht ab)</Badge>}
       <Group gap={6} style={{ position: 'absolute', top: 12, right: 12, zIndex: 3 }}>
-        <Button size="xs" variant="default" onClick={() => ansicht.current?.alles()}>Alles anzeigen</Button>
+        <Button size="xs" variant="default" onClick={einpassen}>Alles anzeigen</Button>
         <Button size="xs" variant="default" onClick={() => setPanelOffen((x) => !x)}>{panelOffen ? 'Bedienfeld ausblenden' : 'Bedienfeld zeigen'}</Button>
       </Group>
       <Card style={{ position: 'absolute', top: 12, left: 12, bottom: 12, width: 330, zIndex: 2, display: panelOffen ? undefined : 'none' }} p="sm" onKeyDown={(e) => { if (e.key === 'Escape') setModus(null); }}>
@@ -279,6 +286,10 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
                 {geladen.dimension === '3d' && (
                   <Select size="xs" label="Einheit des Modells" value={null} placeholder="umrechnen …" data={[{ value: '1', label: 'Meter (Faktor 1)' }, { value: '0.01', label: 'Zentimeter (Faktor 0,01)' }, { value: '0.001', label: 'Millimeter (Faktor 0,001)' }, { value: '1000', label: 'mm-Modell als m eingelesen (×1000)' }]}
                     onChange={(x) => x && setKal((k) => ({ ...k, massstab: Number(x) }))} disabled={nurLesen} />
+                )}
+                {geladen.art === 'obj' && (
+                  <Checkbox size="xs" label="Z-Achse zeigt nach oben (Modell aufrichten)" checked={!!kal.z_oben} disabled={nurLesen}
+                    onChange={(e) => { const z = e.currentTarget.checked; setKal((k) => ({ ...k, z_oben: z })); setTimeout(() => einpassen(), 50); }} />
                 )}
 
                 <Divider label="Verteiler im Plan" labelPosition="left" />
