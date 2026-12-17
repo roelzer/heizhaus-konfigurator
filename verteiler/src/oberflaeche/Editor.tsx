@@ -194,7 +194,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
             <Tabs.Tab value="pruefung" rightSection={fehlerZahl + warnZahl > 0 ? <Badge size="sm" color={fehlerZahl ? 'red' : 'orange'}>{fehlerZahl + warnZahl}</Badge> : undefined}>Prüfung</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="3d" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-            <Ansicht3D aufbau={aufbau} auswahl={auswahl} waehle={setAuswahl} bereit={(a) => { ansicht.current = a; }} />
+            <Ansicht3D aufbau={aufbau} auswahl={auswahl} waehle={setAuswahl} bereit={(a) => { ansicht.current = a; }} bibliothek={sitzung.bibliothek} />
           </Tabs.Panel>
           <Tabs.Panel value="2d" style={{ flex: 1, minHeight: 0, background: '#fff', borderRadius: 16, overflow: 'hidden' }}>
             {tab === '2d' && <Zeichnung2D v={v} aufbau={aufbau} />}

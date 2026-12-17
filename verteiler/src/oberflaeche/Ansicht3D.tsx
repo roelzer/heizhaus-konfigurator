@@ -3,8 +3,10 @@ import { IconFocus2 } from '@tabler/icons-react';
 import { useEffect, useRef } from 'react';
 import type { Aufbau } from '../kern/aufbau';
 import { VerteilerAnsicht, type Blick } from '../ansicht3d/ansicht';
+import { ladeTeilmodell, MAX_TEILMODELLE, type TeilModell } from '../ansicht3d/teilmodelle';
+import type { Bibliothek } from '../daten/bibliothek';
 
-export function Ansicht3D({ aufbau, auswahl, waehle, bereit }: { aufbau: Aufbau; auswahl: string | null; waehle: (id: string | null) => void; bereit?: (a: VerteilerAnsicht | null) => void }) {
+export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { aufbau: Aufbau; auswahl: string | null; waehle: (id: string | null) => void; bereit?: (a: VerteilerAnsicht | null) => void; bibliothek?: Bibliothek }) {
   const ref = useRef<HTMLDivElement>(null);
   const ansicht = useRef<VerteilerAnsicht | null>(null);
   const waehleRef = useRef(waehle);
@@ -22,6 +24,26 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit }: { aufbau: Aufbau;
   }, []);
 
   useEffect(() => { ansicht.current?.zeige(aufbau, auswahl); }, [aufbau, auswahl]);
+
+  // Herstellermodelle aus der Bibliothek nachladen (nur mit Server); Fehler lassen die eigene Darstellung stehen
+  useEffect(() => {
+    const laden = bibliothek?.modell?.bind(bibliothek);
+    if (!bibliothek || !laden) return;
+    let ab = false;
+    (async () => {
+      const teile = (await bibliothek.liste()).filter((b) => b.modell_datei && b.aktiv).slice(0, MAX_TEILMODELLE);
+      const modelle: TeilModell[] = [];
+      for (const b of teile) {
+        try {
+          const objekt = await ladeTeilmodell(await laden(b.id));
+          if (objekt) modelle.push({ schluessel: b.schluessel, dn: b.dn, objekt });
+        } catch { /* Modell nicht lesbar: eigene Darstellung bleibt */ }
+        if (ab) return;
+      }
+      if (!ab && modelle.length) ansicht.current?.setzeTeilmodelle(modelle);
+    })().catch(() => undefined);
+    return () => { ab = true; };
+  }, [bibliothek]);
 
   return (
     <div style={{ position: 'relative', height: '100%' }}>

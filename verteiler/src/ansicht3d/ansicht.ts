@@ -4,8 +4,11 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { detailForm, type MatArt } from './details';
+import { eingepasst, passendesModell, type TeilModell } from './teilmodelle';
 import type { Aufbau, Koerper } from '../kern/aufbau';
-import { AUSWAHL_FARBE, BODEN_FARBE, HINTERGRUND, ROLLEN_FARBE } from './farben';
+import { AUSWAHL_FARBE, BODEN_FARBE, HINTERGRUND, ROLLEN_FARBE, WERKSTOFF } from './farben';
 
 export type Blick = 'iso' | 'vorne' | 'oben' | 'seite';
 const MM = 0.001; // Szene in Metern
@@ -31,6 +34,11 @@ export class VerteilerAnsicht {
   private laeuft = true;
   private erstesMal = true;
   private materialCache = new Map<string, THREE.Material>();
+  private umgebung: THREE.Texture;
+  private teilmodelle: TeilModell[] = [];
+  private hervorCache = new WeakMap<THREE.Material, THREE.Material>();
+  private sonne = new THREE.DirectionalLight(0xffffff, 1.5);
+  private schattenBoden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16, depthWrite: false }));
 
   constructor(private behaelter: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -46,10 +54,29 @@ export class VerteilerAnsicht {
     this.steuerung.enableDamping = true;
     this.steuerung.screenSpacePanning = true;
 
-    this.szene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
-    const sonne = new THREE.DirectionalLight(0xffffff, 1.6);
-    sonne.position.set(5, 8, 6);
-    this.szene.add(sonne);
+    // Licht wie in einer hellen Halle: Umgebungsreflexe (Metall glänzt), weiche Schatten, filmische Tonwerte
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.umgebung = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    this.szene.environment = this.umgebung;
+    this.szene.environmentIntensity = 0.85;
+    this.szene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.55));
+    this.sonne.position.set(4, 9, 6);
+    this.sonne.castShadow = true;
+    this.sonne.shadow.mapSize.set(2048, 2048);
+    this.sonne.shadow.bias = -0.0004;
+    this.sonne.shadow.normalBias = 0.02;
+    this.sonne.shadow.radius = 4;
+    this.szene.add(this.sonne, this.sonne.target);
+    this.schattenBoden.rotation.x = -Math.PI / 2;
+    this.schattenBoden.position.y = 0.0005;
+    this.schattenBoden.receiveShadow = true;
+    this.schattenBoden.renderOrder = -1;
+    this.szene.add(this.schattenBoden);
     const boden = new THREE.GridHelper(40, 80, BODEN_FARBE, BODEN_FARBE);
     (boden.material as THREE.Material).opacity = 0.6;
     (boden.material as THREE.Material).transparent = true;
@@ -89,6 +116,7 @@ export class VerteilerAnsicht {
     leere(this.verteilerGruppe);
     leere(this.beschriftungGruppe);
     for (const k of aufbau.koerper) this.verteilerGruppe.add(this.netz(k));
+    this.schattenAnpassen(aufbau);
     for (const b of aufbau.beschriftungen) {
       const s = textSprite(b.text, b.bauteil === auswahl);
       s.position.set(b.pos[0] * MM, b.pos[1] * MM, b.pos[2] * MM);
@@ -99,6 +127,12 @@ export class VerteilerAnsicht {
       this.erstesMal = false;
       this.blick('iso');
     }
+  }
+
+  /** Herstellermodelle aus der Bauteilbibliothek; ersetzen die eigene Darstellung passender Teile */
+  setzeTeilmodelle(m: TeilModell[]) {
+    this.teilmodelle = m;
+    if (this.aufbau) this.zeige(this.aufbau, this.auswahl);
   }
 
   /** Lage des Verteilers im Kundenplan (Meter, Grad). */
@@ -114,15 +148,17 @@ export class VerteilerAnsicht {
     }
   }
 
+  /** Lackierter Stahl für Rohre und Gehäuse in der Rollenfarbe; Dämmung als Alu-Mantel durchscheinend */
   private material(farbe: number, rolle: string, gewaehlt: boolean): THREE.Material {
     const key = `${farbe}-${rolle}-${gewaehlt}`;
     let m = this.materialCache.get(key);
     if (!m) {
       const daemm = rolle === 'daemmung';
+      const gestell = rolle === 'gestell';
       m = new THREE.MeshStandardMaterial({
         color: gewaehlt && !daemm ? AUSWAHL_FARBE : farbe,
-        metalness: daemm ? 0 : 0.35, roughness: daemm ? 0.9 : 0.55,
-        transparent: daemm, opacity: daemm ? 0.35 : 1, depthWrite: !daemm,
+        metalness: daemm ? 0.75 : gestell ? 0.7 : 0.25, roughness: daemm ? 0.38 : gestell ? 0.42 : 0.42,
+        transparent: daemm, opacity: daemm ? 0.32 : 1, depthWrite: !daemm,
         emissive: gewaehlt && !daemm ? 0x332200 : 0x000000,
       });
       this.materialCache.set(key, m);
@@ -130,16 +166,83 @@ export class VerteilerAnsicht {
     return m;
   }
 
-  private netz(k: Koerper): THREE.Mesh {
+  /** Werkstoffe der Detailteile (verzinkt, Guss, Messing …); ausgewählt leuchten sie mit */
+  private werkstoff(art: Exclude<MatArt, 'grund'>, gewaehlt: boolean): THREE.Material {
+    const key = `w-${art}-${gewaehlt}`;
+    let m = this.materialCache.get(key);
+    if (!m) {
+      const w = WERKSTOFF[art];
+      m = new THREE.MeshStandardMaterial({
+        color: w.farbe, metalness: w.metall, roughness: w.rauheit,
+        emissive: gewaehlt ? 0x664400 : (w.leuchten ?? 0x000000),
+      });
+      this.materialCache.set(key, m);
+    }
+    return m;
+  }
+
+  private hervorgehoben(m: THREE.Material): THREE.Material {
+    let h = this.hervorCache.get(m);
+    if (!h) {
+      h = m.clone();
+      if ('emissive' in h) (h as THREE.MeshStandardMaterial).emissive = new THREE.Color(0x664400);
+      else if ('color' in h) (h as THREE.MeshBasicMaterial).color = new THREE.Color(AUSWAHL_FARBE);
+      this.hervorCache.set(m, h);
+    }
+    return h;
+  }
+
+  /** Schattenkamera auf den Verteiler zuschneiden, Schattenboden darunter legen */
+  private schattenAnpassen(aufbau: Aufbau) {
+    const min = new THREE.Vector3(...aufbau.min).multiplyScalar(MM);
+    const max = new THREE.Vector3(...aufbau.max).multiplyScalar(MM);
+    const mitte = min.clone().add(max).multiplyScalar(0.5);
+    const r = Math.max(0.5, max.clone().sub(min).length() * 0.75);
+    const c = this.sonne.shadow.camera;
+    c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.near = 0.1; c.far = 40;
+    c.updateProjectionMatrix();
+    this.verteilerGruppe.updateMatrixWorld(true);
+    const welt = mitte.clone().applyMatrix4(this.verteilerGruppe.matrixWorld);
+    this.sonne.target.position.copy(welt);
+    this.sonne.position.copy(welt).add(new THREE.Vector3(3, 9, 5));
+    this.schattenBoden.scale.set(r * 4, r * 4, 1);
+    this.schattenBoden.position.set(welt.x, 0.0005, welt.z);
+  }
+
+  private netz(k: Koerper): THREE.Object3D {
     const gewaehlt = this.auswahl !== null && k.bauteil === this.auswahl;
     const mat = this.material(ROLLEN_FARBE[k.rolle], k.rolle, gewaehlt);
+    if (k.teil && this.teilmodelle.length) {
+      const m = passendesModell(this.teilmodelle, k.teil);
+      if (m && k.teil.neben) return new THREE.Group(); // steckt schon im Herstellermodell
+      const g = m ? eingepasst(m.objekt, k) : null;
+      if (g) {
+        g.traverse((o) => {
+          o.userData.bauteil = k.bauteil;
+          o.userData.geteilt = true; // Geometrie gehört dem Bibliotheksmodell, nicht freigeben
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          if (gewaehlt && !Array.isArray(mesh.material)) mesh.material = this.hervorgehoben(mesh.material);
+        });
+        return g;
+      }
+    }
+    const detail = detailForm(k, (art) => (art === 'grund' ? mat : this.werkstoff(art, gewaehlt)));
+    if (detail) {
+      detail.traverse((o) => {
+        o.userData.bauteil = k.bauteil;
+        if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      return detail;
+    }
     let geo: THREE.BufferGeometry;
     let mesh: THREE.Mesh;
     if (k.art === 'quader') {
       geo = new THREE.BoxGeometry(k.groesse[0] * MM, k.groesse[1] * MM, k.groesse[2] * MM);
       mesh = new THREE.Mesh(geo, mat);
     } else {
-      geo = new THREE.CylinderGeometry((k.durchmesser_mm / 2) * MM, (k.durchmesser_mm / 2) * MM, k.laenge_mm * MM, 28);
+      geo = new THREE.CylinderGeometry((k.durchmesser_mm / 2) * MM, (k.durchmesser_mm / 2) * MM, k.laenge_mm * MM, 48);
       mesh = new THREE.Mesh(geo, mat);
       if (k.achse === 'x') mesh.rotation.z = Math.PI / 2;
       if (k.achse === 'z') mesh.rotation.x = Math.PI / 2;
@@ -147,6 +250,7 @@ export class VerteilerAnsicht {
     mesh.position.set(k.mitte[0] * MM, k.mitte[1] * MM, k.mitte[2] * MM);
     mesh.userData.bauteil = k.bauteil;
     if (k.rolle === 'daemmung') mesh.renderOrder = 2;
+    else { mesh.castShadow = true; mesh.receiveShadow = true; }
     return mesh;
   }
 
@@ -224,7 +328,7 @@ export class VerteilerAnsicht {
       if (p) this.bodenKlick(p.clone());
       return;
     }
-    const treffer = strahl.intersectObjects(this.verteilerGruppe.children, false).find((t) => {
+    const treffer = strahl.intersectObjects(this.verteilerGruppe.children, true).find((t) => {
       const m = (t.object as THREE.Mesh).material as THREE.Material;
       return !m.transparent;
     });
@@ -255,6 +359,10 @@ export class VerteilerAnsicht {
     leere(this.planGruppe);
     leere(this.hilfsGruppe);
     this.materialCache.forEach((m) => m.dispose());
+    this.umgebung.dispose();
+    this.schattenBoden.geometry.dispose();
+    (this.schattenBoden.material as THREE.Material).dispose();
+    this.sonne.dispose();
     this.steuerung.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -265,6 +373,7 @@ export function leere(g: THREE.Object3D) {
   for (const c of [...g.children]) {
     g.remove(c);
     c.traverse((o) => {
+      if (o.userData.geteilt) return;
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
       const mat = m.material as THREE.Material | THREE.Material[] | undefined;
