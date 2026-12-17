@@ -5,6 +5,7 @@
  * Grundsatz wie bei der Unterlagen-Erkennung: lieber unklar als falsch – was nicht sicher ist, wird Hinweis.
  * Reine Rechnung ohne Browser: Eingabe sind Linien und Texte einer Seite (src/plan/planVektor.ts).
  */
+import { HEIZHAUS_ANNAHME } from './masse';
 import type { Heizhaus, HhObjekt, HhOeffnung, HhRaum, HhWand, ObjektArt, OeffnungArt, Punkt } from './heizhaus';
 
 /** Text auf der Planseite (pt, y nach oben); x/y = Mitte des Textes */
@@ -37,17 +38,23 @@ export interface HeizhausErgebnis {
 export const ERKENNUNG = {
   wand_dicke_mm: { min: 90, max: 650 },
   wand_laenge_min_mm: 700,
+  /** Schutz vor Rechenzeit-Bomben (präparierte oder extrem dichte Pläne): darüber Abbruch mit Meldung */
+  max_wandkandidaten: 6000,
+  max_waende: 400,
+  max_texte: 30_000,
+  max_linien: 400_000,
   oeffnung_max_mm: 4500,
   raum_flaeche_min_m2: 3,
   raster_mm: 50,
   zahl_mm: { min: 100, max: 60_000 },
   /** angenommene Höhen, wenn der Plan nichts sagt */
-  tuer_hoehe_mm: 2010,
-  tor_hoehe_mm: 3000,
-  durchbruch_hoehe_mm: 650,
-  kessel_hoehe_mm: 2000,
-  puffer_hoehe_mm: 2500,
-  raum_hoehe_mm: 3500,
+  tuer_hoehe_mm: HEIZHAUS_ANNAHME.tuer_hoehe_mm,
+  tor_hoehe_mm: HEIZHAUS_ANNAHME.tor_hoehe_mm,
+  durchbruch_hoehe_mm: HEIZHAUS_ANNAHME.durchbruch_hoehe_mm,
+  kessel_hoehe_mm: HEIZHAUS_ANNAHME.kessel_hoehe_mm,
+  puffer_hoehe_mm: HEIZHAUS_ANNAHME.puffer_hoehe_mm,
+  raum_hoehe_mm: HEIZHAUS_ANNAHME.raum_hoehe_mm,
+  raum_tiefe_mm: HEIZHAUS_ANNAHME.raum_tiefe_mm,
 } as const;
 
 type Seg = { x1: number; y1: number; x2: number; y2: number };
@@ -250,7 +257,30 @@ function massstabAusText(texte: PlanText[]): number | null {
 interface WandStueck { waagrecht: boolean; c1: number; c2: number; a: number; b: number; schraffur: number; /** Bereiche ohne Schraffur in einer schraffierten Wand (Tor, Tür) */ luecken: [number, number][] }
 
 /** Paare paralleler Linien im Wandabstand mit Überlappung */
-function wandPaare(linien: Linie[], waagrecht: boolean, s: number, schraffur: Schraffur, textPunkte: { p: Punkt; woerter: boolean }[], seite: number): WandStueck[] {
+type TextPunkt = { p: Punkt; woerter: boolean };
+
+/** Texte in einem Gitter (pt), damit die Suche „Text zwischen zwei Linien“ nicht über alle Texte läuft */
+function textGitter(punkte: TextPunkt[]) {
+  const zelle = 20;
+  const g = new Map<string, TextPunkt[]>();
+  for (const t of punkte) {
+    const k = `${Math.floor(t.p[0] / zelle)},${Math.floor(t.p[1] / zelle)}`;
+    const l = g.get(k); if (l) l.push(t); else g.set(k, [t]);
+  }
+  /** Texte echt innerhalb des Rechtecks; bricht ab, sobald genug gefunden sind */
+  return (x0: number, x1: number, y0: number, y1: number, genug: (gefunden: TextPunkt[]) => boolean): TextPunkt[] => {
+    const out: TextPunkt[] = [];
+    for (let i = Math.floor(x0 / zelle); i <= Math.floor(x1 / zelle); i++) for (let j = Math.floor(y0 / zelle); j <= Math.floor(y1 / zelle); j++) {
+      for (const t of g.get(`${i},${j}`) ?? []) {
+        if (t.p[0] > x0 && t.p[0] < x1 && t.p[1] > y0 && t.p[1] < y1) { out.push(t); if (genug(out)) return out; }
+      }
+    }
+    return out;
+  };
+}
+type TextSuche = ReturnType<typeof textGitter>;
+
+function wandPaare(linien: Linie[], waagrecht: boolean, s: number, schraffur: Schraffur, texte: TextSuche, seite: number, max: number): WandStueck[] {
   // Blattrahmen (fast so lang wie die Seite) und Maßlinien sind keine Wände
   const lang = linien.filter((l) => !l.masslinie && (l.b - l.a) * s >= ERKENNUNG.wand_laenge_min_mm * 0.7 && l.b - l.a < seite * 0.85);
   const out: WandStueck[] = [];
@@ -263,7 +293,8 @@ function wandPaare(linien: Linie[], waagrecht: boolean, s: number, schraffur: Sc
       // keine andere lange Linie dazwischen, die den gemeinsamen Teil größtenteils abdeckt
       if (imBereich(lang, l.c + 0.3, k.c - 0.3).some((z) => Math.min(z.b, b) - Math.max(z.a, a) > (b - a) * 0.5)) continue;
       // Text zwischen den Linien: Tabelle oder Schriftfeld, keine Wand
-      const drin = textPunkte.filter((t) => { const q = waagrecht ? t.p[1] : t.p[0], w = waagrecht ? t.p[0] : t.p[1]; return q > l.c && q < k.c && w > a && w < b; });
+      const genug = (f: TextPunkt[]) => f.length >= 3 || f.some((t) => t.woerter);
+      const drin = waagrecht ? texte(a, b, l.c, k.c, genug) : texte(l.c, k.c, a, b, genug);
       if (drin.length >= 3 || drin.some((t) => t.woerter)) continue;
       const sch = schraffur(waagrecht, l.c, k.c, a, b);
       paare.push({ waagrecht, c1: l.c, c2: k.c, a, b, schraffur: sch.dichte, luecken: sch.dichte * (1000 / s) >= 2 ? schraffurLuecken(sch.lagen, a, b, 600 / s) : [] });
@@ -271,6 +302,7 @@ function wandPaare(linien: Linie[], waagrecht: boolean, s: number, schraffur: Sc
     // gibt es schraffierte Partner, zählen nur diese (sonst paart sich die Wandkante mit nahen Hilfslinien)
     const mitSchraffur = paare.filter((p) => p.schraffur * (1000 / s) >= 2);
     out.push(...(mitSchraffur.length ? mitSchraffur : paare));
+    if (out.length > max) return out;
   }
   return out;
 }
@@ -315,7 +347,10 @@ function schraffurZaehler(segs: Seg[]): Schraffur {
 
 // ---------------------------------------------------------------- Hauptfunktion
 
+const ZU_DICHT = 'Plan zu dicht für die Erkennung (sehr viele Linien oder Texte) – bitte eine Seite nur mit dem Grundriss hochladen.';
+
 export function erkenneHeizhaus(v: PlanVektoren, quelle: string): HeizhausErgebnis {
+  if (v.texte.length > ERKENNUNG.max_texte) return { heizhaus: null, meldungen: [ZU_DICHT] };
   const g = ausGrundriss(v, quelle);
   if (g.heizhaus) return g;
   const a = ausAnsicht(v, quelle);
@@ -329,6 +364,7 @@ function ausGrundriss(v: PlanVektoren, quelle: string): HeizhausErgebnis {
   const d = dreher(v, winkel);
   const segs = segmente(v, d);
   const linien = achsLinien(segs);
+  if (linien.h.length + linien.v.length > ERKENNUNG.max_linien) return { heizhaus: null, meldungen: [ZU_DICHT] };
 
   // Maßstab
   const masse = masszahlen(v.texte, d, winkel);
@@ -354,10 +390,14 @@ function ausGrundriss(v: PlanVektoren, quelle: string): HeizhausErgebnis {
 
   // Wände
   const schraffur = schraffurZaehler(segs.filter((g) => { const dx = Math.abs(g.x2 - g.x1), dy = Math.abs(g.y2 - g.y1); return dx > 0.05 && dy > 0.05 && Math.hypot(dx, dy) * s < 800; }));
-  const textPunkte = v.texte.filter((t) => t.text.trim().length >= 2).map((t) => ({ p: d(t.x, t.y), woerter: /[A-Za-zÄÖÜäöü]{3}/.test(t.text) }));
+  const textPunkte = textGitter(v.texte.filter((t) => t.text.trim().length >= 2).map((t) => ({ p: d(t.x, t.y), woerter: /[A-Za-zÄÖÜäöü]{3}/.test(t.text) })));
   const [sw, sh] = Math.abs(winkel) === 90 ? [v.hoehe, v.breite] : [v.breite, v.hoehe];
-  const roh = [...wandPaare(linien.h, true, s, schraffur, textPunkte, sw), ...wandPaare(linien.v, false, s, schraffur, textPunkte, sh)];
+  const maxK = ERKENNUNG.max_wandkandidaten;
+  const roh = wandPaare(linien.h, true, s, schraffur, textPunkte, sw, maxK);
+  if (roh.length <= maxK) roh.push(...wandPaare(linien.v, false, s, schraffur, textPunkte, sh, maxK - roh.length));
+  if (roh.length > maxK) return { heizhaus: null, meldungen: [...meldungen, ZU_DICHT] };
   const stuecke = waendeAuswaehlen(roh, s);
+  if (stuecke.length > ERKENNUNG.max_waende) return { heizhaus: null, meldungen: [...meldungen, ZU_DICHT] };
   if (stuecke.length < 3) {
     return { heizhaus: null, meldungen: [...meldungen, 'Keinen Grundriss mit Wänden (Doppellinien) gefunden.'] };
   }
@@ -419,7 +459,7 @@ function ausGrundriss(v: PlanVektoren, quelle: string): HeizhausErgebnis {
 
   return {
     heizhaus: {
-      version: 1, quelle, lesewinkel_grad: winkel, mm_je_pt: s, hoehe_mm, seite_pt: [v.breite, v.hoehe],
+      version: 1, quelle, lesewinkel_grad: winkel, mm_je_pt: s, hoehe_mm, seite_pt: [v.breite, v.hoehe], ...(rh ? {} : { hoehe_angenommen: true }),
       waende: waende.map((w) => ({ a: rundP(w.a), b: rundP(w.b), dicke_mm: w.dicke_mm })),
       oeffnungen, raeume, objekte, verteilerRaum, hinweise,
     },
@@ -524,26 +564,37 @@ function torAusText(texte: PlanText[]): { breite: number; hoehe: number } | null
 
 const DURCHBRUCH_RE = /(mauer|wand)?durchbruch|kernbohrung|aussparung/i;
 
-/** Beschriftete Öffnungen („Mauerdurchbruch 650x650mm“, „Tür 1010x2135“) in der Nähe übernehmen: Art und Maße aus dem Text */
+/**
+ * Beschriftete Öffnungen („Mauerdurchbruch 650x650mm“, „Tür 1010x2135“): jede Beschriftung gilt nur für die nächste
+ * passende Öffnung (höchstens 4,5 m entfernt). Passend heißt: das Maß aus dem Text ist nicht breiter als die gemessene
+ * Lücke, und ein Tor (Lücke ab 2 m) wird nicht durch eine kleinere Tür- oder Durchbruchsangabe ersetzt.
+ * Angaben in cm (z. B. „Tür 101x213“) werden erkannt, wenn erst ×10 zur Lücke passt.
+ */
 function oeffnungenAusText(oeffnungen: HhOeffnung[], texte: { text: string; p: Punkt }[]) {
-  // Texte zu Absätzen zusammenfassen: Folgezeilen direkt darunter
-  for (const o of oeffnungen) {
-    let best: { b: number; h: number; art: OeffnungArt } | null = null, bestAbst = 4500;
-    for (let i = 0; i < texte.length; i++) {
-      const t = texte[i];
+  const toleranz = 150;
+  const zuordnung = new Map<HhOeffnung, { b: number; h: number; art: OeffnungArt; abst: number }>();
+  for (const t of texte) {
+    const art: OeffnungArt | null = DURCHBRUCH_RE.test(t.text) ? 'durchbruch' : /\btür\b|\btuer\b/i.test(t.text) ? 'tuer' : null;
+    if (!art) continue;
+    // Maße im selben Text oder in einer Folgezeile direkt daneben
+    const nachbarn = texte.filter((u) => Math.hypot(u.p[0] - t.p[0], u.p[1] - t.p[1]) < 1200).map((u) => u.text).join(' ');
+    const m = /(\d{2,4})\s*[x×]\s*(\d{2,4})/.exec(t.text) ?? /(\d{2,4})\s*[x×]\s*(\d{2,4})/.exec(nachbarn);
+    if (!m) continue;
+    let bestO: HhOeffnung | null = null, bestAbst = 4500, bestMass: [number, number] | null = null;
+    for (const o of oeffnungen) {
       const abst = Math.hypot(t.p[0] - o.mitte[0], t.p[1] - o.mitte[1]);
-      if (abst >= bestAbst) continue;
-      // Maße im selben oder im nächsten Text (Beschriftung über zwei Zeilen)
-      const nachbarn = texte.filter((u) => Math.hypot(u.p[0] - t.p[0], u.p[1] - t.p[1]) < 1200).map((u) => u.text).join(' ');
-      const art: OeffnungArt | null = DURCHBRUCH_RE.test(t.text) ? 'durchbruch' : /\btür\b|\btuer\b/i.test(t.text) ? 'tuer' : null;
-      if (!art) continue;
-      const m = /(\d{3,4})\s*[x×]\s*(\d{3,4})/.exec(t.text) ?? /(\d{3,4})\s*[x×]\s*(\d{3,4})/.exec(nachbarn);
-      if (!m) continue;
-      best = { b: Number(m[1]), h: Number(m[2]), art };
-      bestAbst = abst;
+      if (abst >= bestAbst || o.art === 'tor') continue;
+      let bb = Number(m[1]), hh = Number(m[2]);
+      if (bb > o.breite_mm + toleranz && bb * 10 > o.breite_mm + toleranz) continue;
+      if (bb < 300 && bb * 10 <= o.breite_mm + toleranz) { bb *= 10; hh *= 10; }
+      if (bb < 50 || hh < 50) continue;
+      bestO = o; bestAbst = abst; bestMass = [bb, hh];
     }
-    if (best) { o.art = best.art; o.breite_mm = best.b; o.hoehe_mm = best.h; o.beschriftet = true; }
+    if (!bestO || !bestMass) continue;
+    const alt = zuordnung.get(bestO);
+    if (!alt || bestAbst < alt.abst) zuordnung.set(bestO, { b: bestMass[0], h: bestMass[1], art, abst: bestAbst });
   }
+  for (const [o, z] of zuordnung) { o.art = z.art; o.breite_mm = z.b; o.hoehe_mm = z.h; o.beschriftet = true; }
 }
 
 function findeOeffnungen(waende: HhWand[], tor: { breite: number; hoehe: number } | null): HhOeffnung[] {
@@ -869,7 +920,7 @@ function ausAnsicht(v: PlanVektoren, quelle: string): HeizhausErgebnis {
       if (rechtsDoppel || linksDoppel) wandHinten = rund(Math.max(rechtsDoppel, linksDoppel), 5);
     }
   }
-  if (tiefe == null) { tiefe = 4000; hinweise.push('Raumtiefe nicht im Plan – 4.000 mm angenommen.'); }
+  if (tiefe == null) { tiefe = ERKENNUNG.raum_tiefe_mm; hinweise.push(`Raumtiefe nicht im Plan – ${fmt(tiefe)} mm angenommen.`); }
   else hinweise.push(`Raumtiefe ${fmt(tiefe)} mm aus der Seitenansicht.`);
   // Grundriss: Innenraum von (0,0) bis (Länge, Tiefe), Ursprung links vorne
   const x0 = -laenge / 2, y0 = -tiefe / 2, x1 = laenge / 2, y1 = tiefe / 2;
@@ -901,7 +952,7 @@ function ausAnsicht(v: PlanVektoren, quelle: string): HeizhausErgebnis {
       version: 1, quelle, lesewinkel_grad: winkel, mm_je_pt: s, hoehe_mm,
       waende: waende.map((w) => ({ a: rundP(w.a), b: rundP(w.b), dicke_mm: w.dicke_mm })),
       oeffnungen: [], raeume: [{ name: 'Heizraum', min: rundP([x0, y0]), max: rundP([x1, y1]) }], objekte, verteilerRaum: 0, hinweise,
-      ansicht: true,
+      ansicht: true, ...(senk[0] ? {} : { hoehe_angenommen: true }),
     },
     meldungen: [`Kein Grundriss, Raum aus der Ansicht abgeleitet (Maßstab 1 pt = ${fmt(s, 2)} mm).`],
   };

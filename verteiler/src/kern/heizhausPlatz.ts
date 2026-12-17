@@ -5,14 +5,13 @@
  */
 import { huelle, type Aufbau } from './aufbau';
 import type { Heizhaus } from './heizhaus';
+import { HEIZHAUS_ANNAHME } from './masse';
 
+/** Luft zur Wand, seitlich zu Öffnungen/Einbauten und Bedienraum davor (Werte zentral in masse.ts) */
 export const AUFSTELLUNG = {
-  /** Luft zwischen Verteiler und Wand */
-  wandabstand_mm: 100,
-  /** Luft seitlich zu Öffnungen und Einbauten */
-  seitenluft_mm: 300,
-  /** Bedienraum vor dem Verteiler, in dem nichts stehen darf */
-  bedienraum_mm: 800,
+  wandabstand_mm: HEIZHAUS_ANNAHME.wandabstand_mm,
+  seitenluft_mm: HEIZHAUS_ANNAHME.seitenluft_mm,
+  bedienraum_mm: HEIZHAUS_ANNAHME.bedienraum_mm,
 } as const;
 
 export interface Aufstellung {

@@ -68,6 +68,8 @@ export interface Heizhaus {
   seite_pt?: Punkt;
   /** aus einer Ansicht abgeleitet (Rechteckraum, Lage nicht deckungsgleich mit dem Planbild) */
   ansicht?: boolean;
+  /** Raumhöhe stand nicht im Plan (Annahme): eine vorhandene Eingabe hat Vorrang */
+  hoehe_angenommen?: boolean;
 }
 
 export const HEIZHAUS_GRENZEN = {
@@ -132,6 +134,7 @@ export function liesHeizhaus(roh: unknown): Heizhaus | null {
     waende, oeffnungen, raeume, objekte,
     verteilerRaum: vr,
     ...(roh.ansicht === true ? { ansicht: true } : {}),
+    ...(roh.hoehe_angenommen === true ? { hoehe_angenommen: true } : {}),
     ...(punkt(roh.seite_pt) ? { seite_pt: punkt(roh.seite_pt)! } : {}),
     hinweise: liste(roh.hinweise, HEIZHAUS_GRENZEN.hinweise, (h) => (typeof h === 'string' ? h.slice(0, 300) : null)),
   };

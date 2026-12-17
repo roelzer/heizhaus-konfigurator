@@ -8,7 +8,7 @@ import type { OcrWort } from './texterkennung';
 
 /** die Teile von pdf.js, die gebraucht werden (Browser- und Node-Ausgabe von pdf.js passen) */
 export interface PdfSeite {
-  getViewport(o: { scale: number }): { width: number; height: number };
+  getViewport(o: { scale: number }): { width: number; height: number; transform?: number[] };
   getOperatorList(): Promise<{ fnArray: number[]; argsArray: unknown[][] }>;
   getTextContent(): Promise<{ items: unknown[] }>;
 }
@@ -27,9 +27,11 @@ const mal = (a: M, b: number[]): M => [
 
 export async function vektorenAusSeite(seite: PdfSeite, ops: PdfOps): Promise<PlanVektoren & { abgeschnitten: boolean }> {
   const vp = seite.getViewport({ scale: 1 });
+  // Seitenansicht wie im Planbild: /Rotate und verschobene Seitenbox einrechnen, dann y nach oben (Ursprung unten links)
+  const ansicht = mal([1, 0, 0, -1, 0, vp.height], vp.transform ?? [1, 0, 0, -1, 0, vp.height]);
   const liste = await seite.getOperatorList();
   const pfade: number[][] = [];
-  let ctm: M = [1, 0, 0, 1, 0, 0];
+  let ctm: M = ansicht;
   const stapel: M[] = [];
   let punkte = 0, abgeschnitten = false;
   for (let i = 0; i < liste.fnArray.length; i++) {
@@ -78,7 +80,7 @@ export async function vektorenAusSeite(seite: PdfSeite, ops: PdfOps): Promise<Pl
   const texte: PlanText[] = [];
   for (const it of tc.items as { str?: string; transform?: number[]; width?: number }[]) {
     if (!it.str?.trim() || !it.transform) continue;
-    const [a, b, c, d, e, f] = it.transform;
+    const [a, b, c, d, e, f] = mal(ansicht, it.transform);
     const w = Math.atan2(b, a);
     const h = Math.hypot(c, d);
     const breite = it.width ?? 0;

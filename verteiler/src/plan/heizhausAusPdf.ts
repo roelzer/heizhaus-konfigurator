@@ -18,16 +18,18 @@ export async function heizhausAusPdf(dateiname: string, daten: ArrayBuffer, fort
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const dok = await pdfjs.getDocument({ data: new Uint8Array(daten.slice(0)), enableXfa: false }).promise;
   const meldungen: string[] = [];
-  const offen: { nr: number; v: PlanVektoren; seite: Awaited<ReturnType<typeof dok.getPage>> }[] = [];
+  const offen: { nr: number; v: PlanVektoren & { abgeschnitten: boolean }; seite: Awaited<ReturnType<typeof dok.getPage>> }[] = [];
   let best: HeizhausFund | null = null;
   const bewerte = (h: Heizhaus) => (h.ansicht ? 1 : 10) + h.raeume.length + h.waende.length / 10;
   try {
     const n = Math.min(dok.numPages, MAX_SEITEN);
+    if (dok.numPages > MAX_SEITEN) meldungen.push(`Nur die ersten ${MAX_SEITEN} von ${dok.numPages} Seiten durchsucht.`);
     for (let nr = 1; nr <= n; nr++) {
       fortschritt?.((nr - 1) / n, `Seite ${nr} von ${n} wird gelesen`);
       const seite = await dok.getPage(nr);
       const v = await vektorenAusSeite(seite as never, pdfjs.OPS);
       const r = erkenneHeizhaus(v, `${dateiname}, Seite ${nr}`);
+      if (r.heizhaus && v.abgeschnitten) r.heizhaus.hinweise.unshift('Plan sehr groß: nur ein Teil der Linien wurde gelesen – Ergebnis bitte genau prüfen.');
       if (r.heizhaus && (!best || bewerte(r.heizhaus) > bewerte(best.heizhaus))) best = { heizhaus: r.heizhaus, seite: nr, meldungen: r.meldungen };
       else if (!r.heizhaus) { meldungen.push(`Seite ${nr}: ${r.meldungen[r.meldungen.length - 1] ?? 'nichts erkannt'}`); if (brauchtTexterkennung(v)) offen.push({ nr, v, seite }); }
     }
@@ -39,6 +41,7 @@ export async function heizhausAusPdf(dateiname: string, daten: ArrayBuffer, fort
         const r = erkenneHeizhaus({ ...o.v, texte: [...o.v.texte, ...texte] }, `${dateiname}, Seite ${o.nr}`);
         if (r.heizhaus && (!best || bewerte(r.heizhaus) > bewerte(best.heizhaus))) {
           best = { heizhaus: r.heizhaus, seite: o.nr, meldungen: [...r.meldungen, 'Maßzahlen per Texterkennung gelesen – bitte prüfen.'] };
+          if (o.v.abgeschnitten) r.heizhaus.hinweise.unshift('Plan sehr groß: nur ein Teil der Linien wurde gelesen – Ergebnis bitte genau prüfen.');
         } else if (!r.heizhaus) meldungen.push(`Seite ${o.nr} mit Texterkennung: ${r.meldungen[r.meldungen.length - 1] ?? 'nichts erkannt'}`);
       }
     }

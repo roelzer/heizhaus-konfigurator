@@ -307,15 +307,24 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   // ---------- Heizhaus aus dem Plan
   const [aufstellText, setAufstellText] = useState<string | null>(null);
   /** Verteiler im Heizhaus an die freie Wand stellen; übernimmt Raumhöhe und freie Wandlänge in die Prüfung */
-  const aufstellen = (h: Heizhaus, k: Kalibrierung, basis: Platzierung): Platzierung => {
+  const aufstellen = (roh: Heizhaus, k: Kalibrierung, basis: Platzierung): Platzierung => {
+    // Raumhöhe nur angenommen: die bisherige Eingabe gilt (sonst bliebe die Warnung „Verteiler höher als der Raum“ zu Unrecht aus)
+    const h: Heizhaus = roh.hoehe_angenommen && v.raum.hoehe_mm > 0
+      ? { ...roh, hoehe_mm: v.raum.hoehe_mm, hinweise: roh.hinweise.map((x) => (/^Raumhöhe nicht im Plan/.test(x) ? `Raumhöhe nicht im Plan – bisherige Raumhöhe ${m2(v.raum.hoehe_mm / 1000)} m beibehalten.` : x)) }
+      : roh;
     const a = stelleVerteilerAuf(h, aufbau);
     const neu: Platzierung = { ...basis, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 };
     if (a) Object.assign(neu, heizhausZuSzene(h, k, a));
     setAufstellText(a ? `${a.text}, freie Wand ${m2(a.wandlaenge_mm / 1000)} m` : null);
     if (!a) notifications.show({ color: 'orange', message: 'Keine freie Wand gefunden, an die der Verteiler passt. Bitte per Klick platzieren.' });
-    if (!nurLesen) setze((w) => ae.aendereRaum(w, { hoehe_mm: h.hoehe_mm, ...(a ? { wandlaenge_mm: a.wandlaenge_mm } : {}) }));
+    if (!nurLesen) setze((w) => ae.aendereRaum(w, { ...(roh.hoehe_angenommen ? {} : { hoehe_mm: h.hoehe_mm }), ...(a ? { wandlaenge_mm: a.wandlaenge_mm } : {}) }));
     return neu;
   };
+  // aktueller Plan und Stand, auch nach langem Warten auf die Erkennung (keine veralteten Werte aus dem Klick-Zeitpunkt)
+  const aktivRef = useRef(aktivId);
+  aktivRef.current = aktivId;
+  const standRef = useRef({ kal, plz });
+  standRef.current = { kal, plz };
   const heizhausErkennen = async () => {
     const eintrag = plaene.find((p) => p.id === aktivId);
     if (!eintrag) return;
@@ -327,6 +336,11 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
         notifications.show({ color: 'orange', title: 'Kein Heizhaus erkannt', autoClose: 12000, message: meldungen.slice(0, 4).join(' ') || 'Im Plan wurden keine Wände oder Raummaße gefunden.' });
         return;
       }
+      if (aktivRef.current !== eintrag.id) {
+        notifications.show({ color: 'orange', message: `Erkennung für „${eintrag.dateiname}“ verworfen: inzwischen ist ein anderer Plan gewählt.` });
+        return;
+      }
+      const { kal, plz } = standRef.current;
       const h = fund.heizhaus;
       // Aus einer Ansicht abgeleitet: Planbild bleibt ausgeblendet, Seite nicht wechseln (spart das Neuzeichnen großer Seiten)
       const bisher = kal.pdf_seite ?? 1;
@@ -365,7 +379,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
           <Stack gap="sm">
             <Text size="xs" fw={600} c="dimmed" tt="uppercase">Kundenplan</Text>
             <Group gap="xs" wrap="nowrap">
-              <Select style={{ flex: 1 }} size="sm" placeholder="Noch kein Plan" value={aktivId} data={plaene.map((p) => ({ value: p.id, label: p.dateiname }))} onChange={setAktivId} allowDeselect={false} />
+              <Select style={{ flex: 1 }} size="sm" placeholder="Noch kein Plan" value={aktivId} data={plaene.map((p) => ({ value: p.id, label: p.dateiname }))} onChange={setAktivId} allowDeselect={false} disabled={!!erkennt} />
               {!nurLesen && aktivId && <Tooltip label="Plan entfernen"><ActionIcon variant="subtle" color="red" aria-label="Plan entfernen" onClick={() => void loeschen()}><IconTrash size={18} /></ActionIcon></Tooltip>}
             </Group>
             {!nurLesen && <FileButton onChange={(f) => void hochladen(f)} accept={akzeptiert}>{(p) => <Button variant="light" leftSection={<IconUpload size={16} />} {...p}>Plan hochladen</Button>}</FileButton>}
@@ -375,7 +389,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
               <HeizhausBereich hh={hh} nurLesen={nurLesen} erkennt={erkennt} aufstellText={aufstellText}
                 istPdf={artVon(plaene.find((p) => p.id === aktivId)?.dateiname ?? '') === 'pdf'}
                 onErkennen={() => void heizhausErkennen()}
-                onAendern={(h) => { setPlz((p) => ({ ...p, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 })); if (!nurLesen && h.hoehe_mm !== v.raum.hoehe_mm) setze((w) => ae.aendereRaum(w, { hoehe_mm: h.hoehe_mm })); }}
+                onAendern={(neu) => { const h: Heizhaus = neu.hoehe_mm !== hh?.hoehe_mm ? { ...neu, hoehe_angenommen: undefined } : neu; setPlz((p) => ({ ...p, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 })); if (!nurLesen && h.hoehe_mm !== v.raum.hoehe_mm) setze((w) => ae.aendereRaum(w, { hoehe_mm: h.hoehe_mm })); }}
                 onAufstellen={() => { if (hh) setPlz(aufstellen(hh, kal, plz)); }}
                 onEntfernen={() => { setPlz((p) => ({ ...p, heizhaus: null })); setAufstellText(null); }} />
             )}

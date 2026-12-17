@@ -8,7 +8,7 @@ import { erkenneHeizhaus, lesewinkel, type PlanText, type PlanVektoren } from '.
 import { liesHeizhaus, type Heizhaus } from '../src/kern/heizhaus';
 import { stelleVerteilerAuf, verteilerHuelle } from '../src/kern/heizhausPlatz';
 import { wandAbschnitte } from '../src/ansicht3d/heizhaus3d';
-import { brauchtTexterkennung, woerterAufSeite } from '../src/plan/planVektor';
+import { brauchtTexterkennung, vektorenAusSeite, woerterAufSeite } from '../src/plan/planVektor';
 import { berechneAufbau } from '../src/kern/aufbau';
 import { VORLAGEN } from '../src/kern/vorlagen';
 
@@ -378,5 +378,89 @@ describe('Texterkennung für gezeichnete Maßzahlen', () => {
     expect(b.x).toBeCloseTo(30); expect(b.y).toBeCloseTo(40); expect(b.winkel_grad).toBe(90);
     // unsichere Wörter fallen weg
     expect(woerterAufSeite([{ ...wort(0, 0, 1, 1), sicherheit: 10 }], 0, 2, 200, 100)).toHaveLength(0);
+  });
+});
+
+describe('Schutz vor Rechenzeit-Bomben (präparierte PDF)', () => {
+  it('sehr dichter Plan mit vielen Linien und Texten endet schnell mit Meldung', () => {
+    let seed = 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pfade: number[][] = [];
+    for (let i = 0; i < 40000; i++) { const y = rnd() * 2000, x = rnd() * 3000; pfade.push([x, y, x + 30 + rnd() * 200, y]); }
+    for (let i = 0; i < 40000; i++) { const x = rnd() * 3000, y = rnd() * 2000; pfade.push([x, y, x, y + 30 + rnd() * 200]); }
+    const texte: PlanText[] = [{ text: '1:100', x: 10, y: 10, winkel_grad: 0, hoehe: 8, breite: 20 }];
+    for (let i = 0; i < 20000; i++) texte.push({ text: '12', x: rnd() * 3000, y: rnd() * 2000, winkel_grad: 0, hoehe: 8, breite: 10 });
+    const t0 = Date.now();
+    const r = erkenneHeizhaus({ breite: 3000, hoehe: 2000, pfade, texte }, 'bombe.pdf');
+    expect(Date.now() - t0).toBeLessThan(5000);
+    expect(r.heizhaus).toBeNull();
+    expect(r.meldungen.length).toBeGreaterThan(0);
+  }, 20000);
+
+  it('zu viele Texte: sofort Abbruch mit Meldung', () => {
+    const texte: PlanText[] = Array.from({ length: 30001 }, (_, i) => ({ text: 'x', x: i % 1000, y: 1, winkel_grad: 0, hoehe: 2, breite: 2 }));
+    const r = erkenneHeizhaus({ breite: 1000, hoehe: 100, pfade: [], texte }, 'viel.pdf');
+    expect(r.heizhaus).toBeNull();
+    expect(r.meldungen[0]).toMatch(/zu dicht/);
+  });
+});
+
+describe('Befunde aus dem Review', () => {
+  it('„Tür 1010x2135“ neben der Innentür ändert nur die Tür, nicht das Tor', () => {
+    const z = beispielGrundriss();
+    z.text('Tür 1010x2135', 4600, 2500);
+    const h = erkenneHeizhaus(z.vektoren(), 't.pdf').heizhaus!;
+    const tor = h.oeffnungen.find((o) => o.breite_mm === 3000)!;
+    expect(tor.art).toBe('tor');
+    expect(tor.hoehe_mm).toBe(3000);
+    const tuer = h.oeffnungen.find((o) => o.art === 'tuer')!;
+    expect(tuer.breite_mm).toBe(1010);
+    expect(tuer.hoehe_mm).toBe(2135);
+    expect(h.oeffnungen.filter((o) => o.art === 'tuer')).toHaveLength(1);
+  });
+
+  it('Angabe in cm („Tür 101x213“) wird als 1010 × 2130 mm gelesen', () => {
+    const z = beispielGrundriss();
+    z.text('Tür 101x213', 4600, 2500);
+    const h = erkenneHeizhaus(z.vektoren(), 't.pdf').heizhaus!;
+    const tuer = h.oeffnungen.find((o) => o.art === 'tuer')!;
+    expect(tuer.breite_mm).toBe(1010);
+    expect(tuer.hoehe_mm).toBe(2130);
+    expect(h.oeffnungen.find((o) => o.art === 'tor')?.breite_mm).toBe(3000);
+  });
+
+  it('ohne Raumhöhe im Plan ist die Höhe als Annahme gekennzeichnet', () => {
+    const z = beispielGrundriss();
+    z.texte = z.texte.filter((t) => !/Raumhöhe/.test(t.text));
+    const h = erkenneHeizhaus(z.vektoren(), 'o.pdf').heizhaus!;
+    expect(h.hoehe_angenommen).toBe(true);
+    expect(liesHeizhaus(JSON.parse(JSON.stringify(h)))!.hoehe_angenommen).toBe(true);
+    expect(erkenneHeizhaus(beispielGrundriss().vektoren(), 'm.pdf').heizhaus!.hoehe_angenommen).toBeUndefined();
+  });
+
+  it('gedrehte PDF-Seite (/Rotate 90): Linien und Texte in Ansichtslage wie das Planbild', async () => {
+    // pdf.js-Ansicht einer 595 × 842 pt Seite mit /Rotate 90: Breite 842, Höhe 595, transform [0, 1, 1, 0, 0, 0]
+    const seite = {
+      getViewport: () => ({ width: 842, height: 595, transform: [0, 1, 1, 0, 0, 0] }),
+      getOperatorList: async () => ({ fnArray: [9], argsArray: [[0, [new Float32Array([0, 0, 0, 1, 100, 0])]]] }),
+      getTextContent: async () => ({ items: [{ str: 'Heizraum', transform: [10, 0, 0, 10, 100, 0], width: 40 }] }),
+    };
+    const v = await vektorenAusSeite(seite, { save: 1, restore: 2, transform: 3, constructPath: 9 });
+    expect([v.breite, v.hoehe]).toEqual([842, 595]);
+    // Seitenpunkt (100, 0) liegt in der Ansicht bei (0, 595 − 100), y nach oben
+    expect(v.pfade[0][0]).toBeCloseTo(0); expect(v.pfade[0][1]).toBeCloseTo(595);
+    expect(v.pfade[0][2]).toBeCloseTo(0); expect(v.pfade[0][3]).toBeCloseTo(495);
+    // Text läuft in der Ansicht senkrecht (−90°)
+    expect(Math.abs(v.texte[0].winkel_grad)).toBeCloseTo(90);
+  });
+
+  it('ungedrehte Seite bleibt unverändert (Seitenkoordinaten, y oben)', async () => {
+    const seite = {
+      getViewport: () => ({ width: 595, height: 842, transform: [1, 0, 0, -1, 0, 842] }),
+      getOperatorList: async () => ({ fnArray: [9], argsArray: [[0, [new Float32Array([0, 10, 20, 1, 110, 20])]]] }),
+      getTextContent: async () => ({ items: [] }),
+    };
+    const v = await vektorenAusSeite(seite, { save: 1, restore: 2, transform: 3, constructPath: 9 });
+    expect(v.pfade[0]).toEqual([10, 20, 110, 20]);
   });
 });
