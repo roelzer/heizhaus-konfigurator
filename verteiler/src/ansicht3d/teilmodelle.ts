@@ -31,9 +31,18 @@ export function modellEndung(daten: ArrayBuffer): 'glb' | 'step' | 'gltf' | null
   return null;
 }
 
+/** GLTF-JSON darf nur eingebettete Daten (data:-Adressen) enthalten – keine Abrufe fremder Adressen beim Anzeigen */
+export function nurEingebettet(json: string): boolean {
+  try {
+    const g = JSON.parse(json) as { buffers?: { uri?: string }[]; images?: { uri?: string }[] };
+    return [...(g.buffers ?? []), ...(g.images ?? [])].every((x) => x.uri === undefined || x.uri.startsWith('data:'));
+  } catch { return false; }
+}
+
 export async function ladeTeilmodell(daten: ArrayBuffer): Promise<THREE.Object3D | null> {
   const endung = modellEndung(daten);
   if (!endung) return null;
+  if (endung === 'gltf' && !nurEingebettet(new TextDecoder().decode(daten))) return null;
   const g = await ladePlan(`modell.${endung}`, daten);
   const box = new THREE.Box3().setFromObject(g.objekt);
   if (box.isEmpty()) return null;

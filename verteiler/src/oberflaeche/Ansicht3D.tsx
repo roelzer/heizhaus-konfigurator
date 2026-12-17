@@ -1,5 +1,6 @@
 import { ActionIcon, Group, Paper, SegmentedControl, Tooltip } from '@mantine/core';
 import { IconFocus2 } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
 import { useEffect, useRef } from 'react';
 import type { Aufbau } from '../kern/aufbau';
 import { VerteilerAnsicht, type Blick } from '../ansicht3d/ansicht';
@@ -33,15 +34,25 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { auf
     (async () => {
       const teile = (await bibliothek.liste()).filter((b) => b.modell_datei && b.aktiv).slice(0, MAX_TEILMODELLE);
       const modelle: TeilModell[] = [];
+      const fehler: string[] = [];
       for (const b of teile) {
         try {
           const objekt = await ladeTeilmodell(await laden(b.id));
           if (objekt) modelle.push({ schluessel: b.schluessel, dn: b.dn, objekt });
-        } catch { /* Modell nicht lesbar: eigene Darstellung bleibt */ }
+          else fehler.push(b.bezeichnung || b.schluessel);
+        } catch {
+          fehler.push(b.bezeichnung || b.schluessel);
+        }
         if (ab) return;
       }
       if (!ab && modelle.length) ansicht.current?.setzeTeilmodelle(modelle);
-    })().catch(() => undefined);
+      // Nicht lesbare Modelle melden, die Standarddarstellung bleibt für diese Teile
+      if (!ab && fehler.length) {
+        notifications.show({ color: 'yellow', title: '3D-Modell nicht lesbar', message: `${fehler.slice(0, 5).join(', ')}${fehler.length > 5 ? ' …' : ''} – es wird die Standarddarstellung gezeigt (nur GLB, GLTF mit eingebetteten Daten oder STEP).` });
+      }
+    })().catch((e: unknown) => {
+      if (!ab) notifications.show({ color: 'yellow', message: `Herstellermodelle aus der Bibliothek konnten nicht geladen werden (${e instanceof Error ? e.message : 'unbekannter Fehler'}).` });
+    });
     return () => { ab = true; };
   }, [bibliothek]);
 

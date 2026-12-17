@@ -98,4 +98,16 @@ ENDSEC;`;
     expect((await textAusDatei('a.xyz', leer)).hinweis).toMatch(/nicht gelesen/);
     expect((await textAusDatei('leer.txt', new ArrayBuffer(0))).hinweis).toMatch(/kein lesbarer Text/);
   });
+
+  it('Schutz vor ZIP-Bomben: zu große Einträge werden abgewiesen (Angabe und echter Datenstrom)', async () => {
+    const xml = '<w:p>' + 'a'.repeat(60 * 1024 * 1024) + '</w:p>';
+    const bombe = await zip({ 'word/document.xml': xml });
+    await expect(zipEintrag(bombe, 'word/document.xml')).rejects.toThrow('zu groß');
+    // Größenangabe im Verzeichnis gefälscht (10 Byte): der Datenstrom wird trotzdem begrenzt
+    const dv = new DataView(bombe);
+    for (let i = bombe.byteLength - 22; i >= 0; i--) {
+      if (dv.getUint32(i, true) === 0x02014b50) { dv.setUint32(i + 24, 10, true); break; }
+    }
+    await expect(zipEintrag(bombe, 'word/document.xml')).rejects.toThrow('zu groß');
+  });
 });

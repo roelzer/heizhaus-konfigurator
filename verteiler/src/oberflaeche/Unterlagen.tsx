@@ -14,6 +14,7 @@ const TYP_NAME: Record<ErkannterAbgang['typ'], string> = {
 };
 const ART_FARBE: Record<string, string> = { erzeuger: 'red', verbraucher: 'blue', puffer: 'green', reserve: 'gray' };
 export const MAX_UNTERLAGEN = 20;
+export const MAX_UNTERLAGEN_BYTES = 200 * 1024 * 1024;
 
 export interface UnterlagenErgebnis { vorschlag: Vorschlag | null; dateien: File[] }
 
@@ -23,7 +24,7 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
   const [dateiHinweise, setDateiHinweise] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [liest, setLiest] = useState(false);
-  const [abgewaehlt, setAbgewaehlt] = useState<Set<number>>(new Set());
+  const [abgewaehlt, setAbgewaehlt] = useState<Set<string>>(new Set());
 
   const dazu = async (neu: File[]) => {
     if (!neu.length) return;
@@ -33,7 +34,10 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
     try {
       const q: Quelltext[] = [];
       const h: string[] = [];
+      let gesamt = dateien.reduce((x, f) => x + f.size, 0);
       for (const f of nurNeu) {
+        gesamt += f.size;
+        if (gesamt > MAX_UNTERLAGEN_BYTES) { h.push(`${f.name}: zusammen mehr als 200 MB, nicht gelesen.`); continue; }
         const r = await textAusDatei(f.name, await f.arrayBuffer());
         if (r.quelle) q.push(r.quelle);
         if (r.hinweis) h.push(r.hinweis);
@@ -42,7 +46,6 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
       setDateien(alle);
       setQuellen((alt) => [...alt, ...q]);
       setDateiHinweise((alt) => [...alt, ...h]);
-      setAbgewaehlt(new Set());
     } finally {
       setLiest(false);
     }
@@ -53,17 +56,26 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
     if (!qs.length) return null;
     return erkenneAusTexten(qs);
   }, [quellen, text]);
-  useEffect(() => setAbgewaehlt(new Set()), [erkennung?.abgaenge.length]);
+  // Abwahl hängt am Abgang (Datei + Fundstelle), nicht an der Position in der Liste
+  const schluessel = useMemo(() => {
+    const zaehler = new Map<string, number>();
+    return (erkennung?.abgaenge ?? []).map((a) => {
+      const k = `${a.datei}|${a.quelle}`;
+      const n = (zaehler.get(k) ?? 0) + 1;
+      zaehler.set(k, n);
+      return `${k}|${n}`;
+    });
+  }, [erkennung]);
 
   const vorschlag = useMemo(() => {
     if (!erkennung) return null;
-    const gewaehlt = { ...erkennung, abgaenge: erkennung.abgaenge.filter((_, i) => !abgewaehlt.has(i)) };
+    const gewaehlt = { ...erkennung, abgaenge: erkennung.abgaenge.filter((_, i) => !abgewaehlt.has(schluessel[i])) };
     if (!gewaehlt.abgaenge.length) return null;
     return verteilerAusErkennung(gewaehlt, name.trim() || 'Verteiler (Vorschlag)');
-  }, [erkennung, abgewaehlt, name]);
+  }, [erkennung, abgewaehlt, name, schluessel]);
   useEffect(() => { aenderung({ vorschlag, dateien }); }, [vorschlag, dateien, aenderung]);
 
-  const umschalten = (i: number) => setAbgewaehlt((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
+  const umschalten = (i: string) => setAbgewaehlt((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
 
   return (
     <Stack gap="sm">
@@ -96,8 +108,8 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
               <Table.Thead><Table.Tr><Table.Th w={36} /><Table.Th>Abgang</Table.Th><Table.Th>Art</Table.Th><Table.Th ta="right">Anzahl</Table.Th><Table.Th ta="right">Leistung</Table.Th><Table.Th>Fundstelle</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {erkennung.abgaenge.map((a, i) => (
-                  <Table.Tr key={i} style={{ opacity: abgewaehlt.has(i) ? 0.45 : 1 }}>
-                    <Table.Td><Checkbox aria-label={`${a.name} übernehmen`} checked={!abgewaehlt.has(i)} onChange={() => umschalten(i)} /></Table.Td>
+                  <Table.Tr key={i} style={{ opacity: abgewaehlt.has(schluessel[i]) ? 0.45 : 1 }}>
+                    <Table.Td><Checkbox aria-label={`${a.name} übernehmen`} checked={!abgewaehlt.has(schluessel[i])} onChange={() => umschalten(schluessel[i])} /></Table.Td>
                     <Table.Td>{a.name}{a.dn ? ` · DN ${a.dn}` : ''}</Table.Td>
                     <Table.Td><Badge size="sm" variant="light" color={ART_FARBE[a.art]}>{TYP_NAME[a.typ]}</Badge></Table.Td>
                     <Table.Td ta="right">{a.anzahl}</Table.Td>

@@ -85,4 +85,16 @@ describe('Erkennung aus Text', () => {
     const z = verteilerAusErkennung(erkenneAusTexten([{ datei: 'b.txt', text: '1x Kessel 200 kW\n1x Netz\n1x Heizkreis Halle' }]));
     expect(z.verteiler.abgaenge.filter((a) => a.art === 'verbraucher').map((a) => a.leistung_kW)).toEqual([0, 0]);
   });
+
+  it('deutsche Zahlen werden ganz gelesen, unlesbare Leistungen landen in „unklar“', () => {
+    const e = erkenneAusTexten([{ datei: 'a.txt', text: 'Kessel 1.000 kW\nHeizkreis Halle 1.250,5 kW\nKessel 1.5 MW\nWärmepumpe 12.5 kW\nKessel 1 400 kW\nKessel 100-150 kW\nKessel 100 – 150 kW\nKessel 100/150 kW' }]);
+    expect(e.abgaenge.map((a) => a.leistung_kW)).toEqual([1000, 1250.5]);
+    expect(e.unklar).toHaveLength(6);
+    expect(e.unklar.filter((u) => u.grund.includes('Leistungsbereich'))).toHaveLength(3);
+  });
+
+  it('zweimal dieselbe Zeile in einer Unterlage sind zwei Abgänge', () => {
+    const e = erkenneAusTexten([{ datei: 'a.txt', text: 'Heizkreis Halle 50 kW\nHeizkreis Halle 50 kW' }, { datei: 'b.txt', text: 'Heizkreis Halle 50 kW' }]);
+    expect(e.abgaenge).toHaveLength(2);
+  });
 });

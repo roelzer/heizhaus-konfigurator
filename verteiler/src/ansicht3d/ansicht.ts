@@ -36,7 +36,7 @@ export class VerteilerAnsicht {
   private materialCache = new Map<string, THREE.Material>();
   private umgebung: THREE.Texture;
   private teilmodelle: TeilModell[] = [];
-  private hervorCache = new WeakMap<THREE.Material, THREE.Material>();
+  private hervorCache = new Map<THREE.Material, THREE.Material>();
   private sonne = new THREE.DirectionalLight(0xffffff, 1.5);
   private schattenBoden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16, depthWrite: false }));
 
@@ -132,6 +132,8 @@ export class VerteilerAnsicht {
   /** Herstellermodelle aus der Bauteilbibliothek; ersetzen die eigene Darstellung passender Teile */
   setzeTeilmodelle(m: TeilModell[]) {
     this.teilmodelle = m;
+    this.hervorCache.forEach((x) => x.dispose());
+    this.hervorCache.clear();
     if (this.aufbau) this.zeige(this.aufbau, this.auswahl);
   }
 
@@ -360,6 +362,13 @@ export class VerteilerAnsicht {
     leere(this.hilfsGruppe);
     this.materialCache.forEach((m) => m.dispose());
     this.umgebung.dispose();
+    this.hervorCache.forEach((m) => m.dispose());
+    for (const t of this.teilmodelle) t.objekt.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
+    });
     this.schattenBoden.geometry.dispose();
     (this.schattenBoden.material as THREE.Material).dispose();
     this.sonne.dispose();

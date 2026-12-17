@@ -80,8 +80,14 @@ function suche(text: string, vorne: string): number | null {
   return w > 0 && w < 100_000 ? w : null;
 }
 
+/** Obergrenzen, damit präparierte Dateien die Erkennung nicht ausbremsen (Regex-Laufzeit wächst mit der Zeilenlänge) */
+export const MAX_TEXT_ZEICHEN = 2_000_000;
+export const MAX_ZEILE_ZEICHEN = 500;
+
 function normalisiere(t: string): string {
-  return t.replace(/\u00a0/g, ' ').replace(/[×✕]/g, 'x').replace(/[–—]/g, '-').replace(/\t/g, ' ');
+  return t.slice(0, MAX_TEXT_ZEICHEN)
+    .replace(/\u00a0/g, ' ').replace(/[×✕]/g, 'x').replace(/[–—]/g, '-').replace(/[ \t]+/g, ' ')
+    .split(/\r?\n/).map((z) => z.slice(0, MAX_ZEILE_ZEICHEN)).join('\n');
 }
 
 /** Zerlegt einen Text in Kandidaten für Abgänge: Zeilen, dann Aufzählungen mit Komma, Semikolon, „und“, „+“. */
@@ -100,7 +106,11 @@ function naechsteDn(n: number): Nennweite | null {
 
 /** Ein Textstück auswerten: Abgang, unklar (mit Grund) oder bedeutungslos (null). */
 function werteAus(s: string, datei: string): { abgang?: ErkannterAbgang; unklar?: string } | null {
-  const leistung = new RegExp(String.raw`${ZAHL}\s*(kW|MW)\b`, 'i').exec(s);
+  // Links darf keine weitere Ziffer, kein Punkt, Komma, Strich oder Schrägstrich stehen: „1.5 MW“, „12.5 kW“,
+  // „1 400 kW“ oder „100-150 kW“ würden sonst nur zum Teil gelesen.
+  const leistung = new RegExp(String.raw`(?<![\d.,/\-–]\s*)${ZAHL}\s*(kW|MW)\b`, 'i').exec(s);
+  if (/\d\s*(?:-|–|\/|bis)\s*\d[\d.,]*\s*(?:kW|MW)\b/i.test(s)) return { unklar: 'Leistungsbereich („100–150 kW“), kein bestimmter Wert' };
+  if (!leistung && /\d\s*(?:kW|MW)\b/i.test(s)) return { unklar: 'Leistungsangabe nicht eindeutig lesbar (z. B. Dezimalpunkt oder Leerzeichen in der Zahl)' };
   const anzahlM = /^(\d{1,2})\s*(?:x|stk\.?|st(ü|ue)ck)\s*/i.exec(s);
   const stich = STICHWORTE.find((w) => w.muster.test(s));
   if (!stich) return leistung || anzahlM ? { unklar: 'kein bekanntes Stichwort (Kessel, Wärmepumpe, Puffer, Netz, Heizkreis …)' } : null;
@@ -132,7 +142,8 @@ function werteAus(s: string, datei: string): { abgang?: ErkannterAbgang; unklar?
 
 export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
   const e: Erkennung = { abgaenge: [], raumhoehe_mm: null, wandlaenge_mm: null, raumbreite_mm: null, vorlauf_C: null, ruecklauf_C: null, unklar: [], hinweise: [] };
-  const gesehen = new Set<string>();
+  /** Angabe → Datei, in der sie zuerst stand */
+  const gesehen = new Map<string, string>();
   for (const q of quellen) {
     const text = normalisiere(q.text);
     e.raumhoehe_mm ??= suche(text, String.raw`decken\s*-?\s*h(?:ö|oe)he|raumh(?:ö|oe)he|lichte\s+(?:raum)?h(?:ö|oe)he|h(?:ö|oe)he\s+(?:des\s+)?raum(?:es|s)?`);
@@ -154,8 +165,10 @@ export function erkenneAusTexten(quellen: Quelltext[]): Erkennung {
       const a = r.abgang!;
       // dieselbe Angabe aus zwei Unterlagen (z. B. Zettel und Schema) nur einmal
       const schluessel = `${a.name.toLowerCase()}|${a.leistung_kW ?? ''}`;
-      if (gesehen.has(schluessel)) continue;
-      gesehen.add(schluessel);
+      // gleiche Zeile in derselben Unterlage sind zwei Abgänge, aus einer anderen Unterlage dieselbe Angabe
+      const frueher = gesehen.get(schluessel);
+      if (frueher !== undefined && frueher !== q.datei) continue;
+      gesehen.set(schluessel, q.datei);
       e.abgaenge.push(a);
       vonDatei++;
     }
