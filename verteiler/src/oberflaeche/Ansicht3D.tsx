@@ -15,7 +15,9 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { auf
   waehleRef.current = waehle;
   const bereitRef = useRef(bereit);
   bereitRef.current = bereit;
-  const [farben, setFarben] = useState<Farbschema>(() => (localStorage.getItem('verteiler.farbschema') === 'medium' ? 'medium' : 'stahl'));
+  const [farben, setFarben] = useState<Farbschema>(() => {
+    try { return localStorage.getItem('verteiler.farbschema') === 'medium' ? 'medium' : 'stahl'; } catch { return 'stahl'; }
+  });
 
   useEffect(() => {
     if (!ref.current) return;

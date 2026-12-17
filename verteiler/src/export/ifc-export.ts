@@ -3,7 +3,7 @@
  * extrudiertem Rechteck- oder Kreisprofil. Einheit mm. Rein (für Einzelplatz ohne Server).
  */
 import type { Aufbau, Koerper } from '../kern/aufbau';
-import { huelle } from '../kern/aufbau';
+import { exportKoerper, huelle } from '../kern/aufbau';
 import type { Verteiler } from '../kern/modell';
 
 const KLASSE: Record<string, string> = {
@@ -85,7 +85,7 @@ export function erzeugeIfc(v: Verteiler, a: Aufbau, projekt: string, zeitpunkt =
   const senkrecht: Record<'x' | 'y' | 'z', string> = { x: '(0.,1.,0.)', y: '(1.,0.,0.)', z: '(1.,0.,0.)' };
 
   const elemente: string[] = [];
-  a.koerper.forEach((k: Koerper) => {
+  exportKoerper(a.koerper).forEach((k: Koerper) => {
     if (k.rolle === 'daemmung') return;
     let profil: string, tiefe: number, achse: 'x' | 'y' | 'z';
     if (k.art === 'zylinder') {

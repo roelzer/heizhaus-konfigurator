@@ -61,7 +61,8 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
     if (a.armaturen.entleerung) add('Armaturen', 'kfe', 'KFE-Hahn (Entleerung)', 'DN 15', 2);
     if (a.armaturen.waermemengenzaehler) add('Messtechnik', 'wmz', 'Wärmemengenzähler', `DN ${dn}`, 1);
     if (a.armaturen.thermometer) add('Messtechnik', 'thermometer', 'Thermometer mit Tauchhülse', '0–120 °C', 2);
-    if (a.armaturen.manometer) add('Messtechnik', 'manometer', 'Manometer mit Absperrhahn', '0–10 bar', 1);
+    // Pumpengruppe am Boden: Manometer vor und hinter den Pumpen
+    if (a.armaturen.manometer) add('Messtechnik', 'manometer', 'Manometer mit Absperrhahn', '0–10 bar', hatBodenGruppe(v, i) ? 2 : 1);
     if (a.pumpe) {
       const p = a.pumpe;
       const name = `${p.hersteller} ${p.modell}`.trim() || 'Pumpe';
@@ -75,6 +76,14 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
         const straenge = p.doppelpumpe ? 2 : 1;
         add('Pumpen', 'grundrahmen', 'Grundrahmen für stehende Pumpe (Pumpengruppe am Boden)', '', straenge);
         if (absperr !== 'keine') add('Armaturen', `${absperr}-pumpenstrang`, absperr === 'klappe' ? 'Absperrklappe im Pumpenstrang' : 'Kugelhahn im Pumpenstrang', `DN ${dn}`, 2 * straenge);
+        // Leitungen und Bögen der Gruppe aus der Zeichnung (Stutzen zählen oben schon mit)
+        const eigene = aufbau.koerper.filter((k) => k.bauteil === a.id && (k.rolle === 'vorlauf' || k.rolle === 'ruecklauf'));
+        const boegen = eigene.filter((k) => k.form === 'bogen').length;
+        const rohrLaenge = eigene.reduce((sum, k) => sum + (k.art === 'zylinder' && !k.form ? k.laenge_mm : 0), 0);
+        const stutzenL = 2 * Math.max(0, a.stutzenhoehe_mm - aufbau.sammlerQuer_mm / 2);
+        if (rohrLaenge > stutzenL) add('Abgänge', 'rohr', 'Stahlrohr (Pumpengruppe, Richtwert aus der Zeichnung)', `DN ${dn}`, round3((rohrLaenge - stutzenL) / 1000), 'm');
+        if (boegen) add('Abgänge', 'bogen', 'Rohrbogen 90° (Bauart 3D)', `DN ${dn}`, boegen);
+        if (v.zubehoer.entluefter) add('Armaturen', 'abscheider', 'Luft- und Schlammabscheider (Entgasung im Netzrücklauf)', `DN ${dn}`, 1);
       }
     }
   });
@@ -94,7 +103,8 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
   }
 
   const z = v.zubehoer;
-  if (z.entluefter) add('Zubehör', 'entluefter', 'Schnellentlüfter mit Absperrung', 'DN 15', 1);
+  // mit Pumpengruppe am Boden sitzt die Entgasung als Abscheider im Netzrücklauf (siehe Abgang), sonst Entlüfter am Sammler
+  if (z.entluefter && !v.abgaenge.some((_, i) => hatBodenGruppe(v, i))) add('Zubehör', 'entluefter', 'Schnellentlüfter mit Absperrung', 'DN 15', 1);
   if (z.entleerung) add('Zubehör', 'kfe', 'KFE-Hahn (Entleerung)', 'DN 15', 2);
   if (z.thermometerSammler) add('Messtechnik', 'thermometer', 'Thermometer mit Tauchhülse', '0–120 °C', 2);
   if (z.manometerSammler) add('Messtechnik', 'manometer', 'Manometer mit Absperrhahn', '0–10 bar', 1);

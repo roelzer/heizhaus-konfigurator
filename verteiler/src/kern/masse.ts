@@ -98,7 +98,7 @@ export const BOGEN_RADIUS_FAKTOR = 1.5;
 /**
  * Pumpengruppe am Boden neben dem Verteiler (Netzpumpen auf Grundrahmen wie in den ENERPIPE-Plänen), A – Richtwerte
  * für die Darstellung, keine Auslegung: Höhe der Pumpenanschlüsse über dem Boden, Grundrahmen, Abstand der
- * parallelen Stränge und Abstand der Gruppe vom Sammleranfang.
+ * parallelen Stränge (Mindestwert; bei großen Flanschen mehr).
  */
 export const PUMPENGRUPPE = {
   anschlusshoehe_mm: 320,
@@ -109,8 +109,6 @@ export const PUMPENGRUPPE = {
   strangabstand_mm: 620,
   /** Höhe der stehenden Pumpe (Gehäuse + Motor) über dem Anschluss */
   pumpe_hoehe_mm: 950,
-  /** Abstand vom Sammleranfang bis zur ersten Pumpe */
-  abstand_mm: 700,
   /** Abstand zwischen Formstücken auf der waagerechten Leitung */
   luft_mm: 120,
 } as const;

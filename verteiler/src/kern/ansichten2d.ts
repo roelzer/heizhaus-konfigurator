@@ -3,7 +3,7 @@
  * Koordinaten in mm: u nach rechts, v nach oben (Blatt).
  */
 import type { Aufbau, Koerper, Rolle } from './aufbau';
-import { huelle } from './aufbau';
+import { exportKoerper, huelle } from './aufbau';
 import type { Verteiler } from './modell';
 
 export type Blickrichtung = 'vorne' | 'seite' | 'oben';
@@ -51,7 +51,7 @@ function element(blick: Blickrichtung, k: Koerper): Element2D {
 const ganz = (x: number) => String(Math.round(x));
 
 export function ansicht2d(v: Verteiler, a: Aufbau, blick: Blickrichtung): Ansicht2D {
-  const elemente = a.koerper.filter((k) => k.rolle !== 'daemmung').map((k) => element(blick, k));
+  const elemente = exportKoerper(a.koerper).filter((k) => k.rolle !== 'daemmung').map((k) => element(blick, k));
   const min: [number, number] = [Infinity, Infinity], max: [number, number] = [-Infinity, -Infinity];
   for (const e of elemente) {
     const hb = e.typ === 'kreis' ? e.d / 2 : e.b / 2, hh = e.typ === 'kreis' ? e.d / 2 : e.h / 2;

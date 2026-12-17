@@ -4,7 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { berechneAufbau, bodenGruppeIndex, huelle, leitung, type Koerper } from '../src/kern/aufbau';
+import { berechneAufbau, bodenGruppeIndex, exportKoerper, huelle, leitung, type Koerper } from '../src/kern/aufbau';
+import { pruefe } from '../src/kern/pruefung';
+import { erzeugeStep } from '../src/export/step-export';
+import { ansicht2d } from '../src/kern/ansichten2d';
 import { erkenneAusTexten, verteilerAusErkennung } from '../src/kern/erkennung';
 import { berechneStueckliste } from '../src/kern/stueckliste';
 import { liesVerteiler } from '../src/kern/speicher';
@@ -125,7 +128,7 @@ describe('Pumpengruppe am Boden', () => {
       const box = new THREE.Box3().setFromObject(g);
       const h = huelle(k).map((x) => x * 0.001);
       const m = k.mitte.map((x) => x * 0.001);
-      const tol = Math.max(0.03, Math.max(...h) * 0.35);
+      const tol = Math.max(0.02, Math.max(...h) * 0.12);
       for (let i = 0; i < 3; i++) {
         expect(box.min.getComponent(i), `${k.form} min ${i}`).toBeGreaterThan(m[i] - h[i] / 2 - tol);
         expect(box.max.getComponent(i), `${k.form} max ${i}`).toBeLessThan(m[i] + h[i] / 2 + tol);
@@ -172,5 +175,124 @@ describe('Aus dem Plan übernommen', () => {
     const st = berechneStueckliste(v, a);
     const menge = st.positionen.filter((x) => x.bezeichnung === 'Absperrklappe am Anschluss').reduce((s, x) => s + x.menge, 0);
     expect(menge).toBe(mitKlappe.length * 2);
+  });
+});
+
+/** Hüllen zweier Körper überschneiden sich um mehr als tol (mm) in allen drei Richtungen */
+function ueberlappt(a: Koerper, b: Koerper, tol = 1): boolean {
+  const ha = huelle(a), hb = huelle(b);
+  for (let i = 0; i < 3; i++) {
+    const lo = Math.max(a.mitte[i] - ha[i] / 2, b.mitte[i] - hb[i] / 2);
+    const hi = Math.min(a.mitte[i] + ha[i] / 2, b.mitte[i] + hb[i] / 2);
+    if (hi - lo <= tol) return false;
+  }
+  return true;
+}
+
+describe('Befunde aus der Prüfung (PR 11)', () => {
+  it('Wandkonsole: kein Hebel ragt in die Wand hinter dem Rücklauf', () => {
+    const v = VORLAGEN.find((x) => x.id === 'heizhaus-400')!.erzeuge();
+    v.sammler.befestigung = 'wandkonsole';
+    const a = berechneAufbau(v);
+    const zWand = v.sammler.achsabstand_mm / 2 + a.sammlerQuer_mm / 2 + 150;
+    const hebel = mitForm(a.koerper, 'hebel');
+    expect(hebel.length).toBeGreaterThan(10);
+    for (const h of hebel) expect(h.mitte[2] + huelle(h)[2] / 2).toBeLessThan(zWand);
+  });
+
+  it('Weiche und Ausdehnungsgefäß auf derselben Seite überschneiden sich nicht', () => {
+    for (const bauart of ['behaelter', 'notweiche'] as const) {
+      const v = bodenVorlage('erster');
+      v.zubehoer = { ...v.zubehoer, hydraulischeWeiche: true, weicheBauart: bauart, druckhaltung: true };
+      v.sammler.befestigung = 'wandkonsole';
+      if (bauart === 'notweiche') v.sammler.achsabstand_mm = 150; // zu eng: Bügel neben dem Sammlerende
+      const a = berechneAufbau(v);
+      const mag = mitForm(a.koerper, 'mag')[0];
+      const weiche = a.koerper.filter((k) => k.bauteil === 'weiche');
+      expect(weiche.length, bauart).toBeGreaterThan(0);
+      for (const w of weiche) expect(ueberlappt(mag, w), `${bauart} ${w.form ?? w.rolle}`).toBe(false);
+    }
+  });
+
+  it('enge Sammler: Notweiche wird als Bügel neben dem Sammlerende gezeichnet, nicht weggelassen', () => {
+    const v = VORLAGEN.find((x) => x.id === 'heizhaus-400')!.erzeuge();
+    v.zubehoer = { ...v.zubehoer, hydraulischeWeiche: true, weicheBauart: 'notweiche' };
+    v.sammler.achsabstand_mm = 150;
+    const a = berechneAufbau(v);
+    const klappe = a.koerper.find((k) => k.bauteil === 'weiche' && k.form === 'klappe')!;
+    expect(klappe).toBeDefined();
+    expect(klappe.mitte[0]).toBeGreaterThan(a.sammlerLaenge_mm);
+    expect(mitForm(a.koerper.filter((k) => k.bauteil === 'weiche'), 'bogen')).toHaveLength(2);
+  });
+
+  it('Doppelpumpe DN 200: kein Hebel ragt in die Klappe des anderen Strangs', () => {
+    const v = bodenVorlage('erster');
+    v.abgaenge[0].dn = 200;
+    const a = berechneAufbau(v);
+    const eigene = a.koerper.filter((k) => k.bauteil === v.abgaenge[0].id);
+    const hebel = mitForm(eigene, 'hebel');
+    const klappen = mitForm(eigene, 'klappe');
+    for (const h of hebel) for (const k of klappen) {
+      // eigene Klappe: gleiche Stelle, Hebel sitzt direkt daneben
+      if (Math.abs(h.mitte[0] - k.mitte[0]) < 1 && Math.abs(h.mitte[1] - k.mitte[1]) < 1 && Math.abs(h.mitte[2] - k.mitte[2]) <= (huelle(k)[2] + huelle(h)[2]) / 2) continue;
+      expect(ueberlappt(h, k)).toBe(false);
+    }
+  });
+
+  it('Mischer an der Bodengruppe reicht nicht in den Bogen (DN 65 bis 150)', () => {
+    for (const dn of [65, 100, 150] as const) {
+      const v = bodenVorlage('erster');
+      v.abgaenge[0].dn = dn;
+      v.abgaenge[0].pumpe!.mischer = '3-wege';
+      const a = berechneAufbau(v);
+      const eigene = a.koerper.filter((k) => k.bauteil === v.abgaenge[0].id);
+      const mischer = mitForm(eigene, 'mischer')[0];
+      const oben = mischer.mitte[1] + huelle(mischer)[1] / 2;
+      const boegenVL = mitForm(eigene, 'bogen').filter((b) => b.rolle === 'vorlauf' && b.mitte[1] > mischer.mitte[1]);
+      expect(boegenVL.length).toBeGreaterThan(0);
+      for (const b of boegenVL) expect(b.mitte[1] - huelle(b)[1] / 2, `DN ${dn}`).toBeGreaterThan(oben);
+    }
+  });
+
+  it('Exporte und 2D-Zeichnung geben Bögen als Rohrstücke aus, nicht als Quader', () => {
+    const v = bodenVorlage('erster');
+    v.zubehoer.druckhaltung = true;
+    const a = berechneAufbau(v);
+    const n = mitForm(a.koerper, 'bogen').length;
+    expect(n).toBeGreaterThan(5);
+    const ex = exportKoerper(a.koerper);
+    expect(ex.some((k) => k.form === 'bogen')).toBe(false);
+    expect(ex.length).toBe(a.koerper.length + n);
+    for (const k of ex.filter((x) => x.art === 'quader')) expect(k.form).not.toBe('bogen');
+    const step = erzeugeStep(v, a, 'Test');
+    expect((step.match(/FACETED_BREP\(/g) ?? []).length).toBe(ex.filter((k) => k.rolle !== 'daemmung').length);
+    const vorne = ansicht2d(v, a, 'vorne');
+    expect(vorne.elemente.length).toBe(ex.filter((k) => k.rolle !== 'daemmung').length);
+  });
+
+  it('Aufstellung „am Boden“ ohne Wirkung meldet einen Hinweis', () => {
+    const v = bodenVorlage('mitte');
+    const h = pruefe(v, berechneAufbau(v));
+    expect(h.some((x) => x.bauteil === v.abgaenge[1].id && /Pumpengruppe am Boden geht nur/.test(x.text))).toBe(true);
+    const ok = bodenVorlage('erster');
+    expect(pruefe(ok, berechneAufbau(ok)).some((x) => /Pumpengruppe am Boden geht nur/.test(x.text))).toBe(false);
+  });
+
+  it('Stückliste passt zum 3D-Bild: Abscheider, zwei Manometer, Rohrbögen und Rohr der Gruppe', () => {
+    const v = bodenVorlage('erster');
+    v.zubehoer.entluefter = true;
+    v.abgaenge[0].armaturen = { ...v.abgaenge[0].armaturen, manometer: true };
+    const a = berechneAufbau(v);
+    const st = berechneStueckliste(v, a);
+    const menge = (b: RegExp) => st.positionen.filter((p) => b.test(p.bezeichnung)).reduce((s, p) => s + p.menge, 0);
+    expect(menge(/Luft- und Schlammabscheider/)).toBe(1);
+    expect(menge(/Schnellentlüfter/)).toBe(0);
+    const id = v.abgaenge[0].id;
+    expect(a.koerper.filter((k) => k.bauteil === id && k.form === 'zeiger' && k.rolle === 'messgeraet' && k.mitte[1] < 1000).length).toBeGreaterThanOrEqual(2);
+    const mitManometer = v.abgaenge.filter((ab) => ab.armaturen.manometer).length;
+    expect(menge(/^Manometer mit Absperrhahn$/)).toBe(mitManometer + 1 + (v.zubehoer.manometerSammler ? 1 : 0));
+    const boegen3d = a.koerper.filter((k) => k.bauteil === id && k.form === 'bogen').length;
+    expect(menge(/Rohrbogen 90/)).toBe(boegen3d);
+    expect(menge(/Stahlrohr \(Pumpengruppe/)).toBeGreaterThan(2);
   });
 });

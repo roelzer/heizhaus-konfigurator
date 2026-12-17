@@ -4,6 +4,7 @@
  * Für exakte Zylinderflächen gibt es zusätzlich den Server-Export über OpenCascade (docs/api.md).
  */
 import type { Aufbau, Koerper } from '../kern/aufbau';
+import { exportKoerper } from '../kern/aufbau';
 import type { Verteiler } from '../kern/modell';
 
 const SEITEN = 24;
@@ -79,7 +80,7 @@ export function erzeugeStep(v: Verteiler, a: Aufbau, projekt: string, zeitpunkt 
   const ex = neu("DIRECTION('',(1.,0.,0.))");
   const achse = neu(`AXIS2_PLACEMENT_3D('',${nullp},${ez},${ex})`);
 
-  const koerper = a.koerper.filter((k) => k.rolle !== 'daemmung');
+  const koerper = exportKoerper(a.koerper).filter((k) => k.rolle !== 'daemmung');
   const breps: string[] = [];
   koerper.forEach((k, i) => {
     const punkte = new Map<string, string>(); // gemeinsame Eckpunkte, damit die Flächen einen geschlossenen Körper bilden

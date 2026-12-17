@@ -30,7 +30,7 @@ export interface Pumpengruppe {
   ruecklaufanhebung: boolean;
   /**
    * Wo die Pumpe sitzt: im Stutzen (Standard) oder als Pumpengruppe am Boden neben dem Verteiler auf Grundrahmen
-   * (stehende Netzpumpen wie in den ENERPIPE-Plänen; nur beim ersten Abgang, sonst im Stutzen). Fehlt = Stutzen.
+   * (stehende Netzpumpen wie in den ENERPIPE-Plänen; nur am ersten oder letzten Abgang mit Anschluss oben, sonst im Stutzen mit Hinweis). Fehlt = Stutzen.
    */
   aufstellung?: 'stutzen' | 'boden';
 }
