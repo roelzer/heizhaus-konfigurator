@@ -1,0 +1,84 @@
+/**
+ * Alle Maße und Kennwerte an einer Stelle.
+ * Quelle je Wert: N = Norm (Rohr EN 10220 Reihe 1 / Flansch EN 1092-1 PN16), A = Annahme (von Simon bzw. Fachprüfer zu bestätigen).
+ */
+import type { Nennweite } from './modell';
+
+export interface RohrMass {
+  /** Außendurchmesser, N: EN 10220 */
+  aussen_mm: number;
+  /** Wanddicke, N: EN 10220 (übliche Reihe für Heizungsrohr) */
+  wand_mm: number;
+  /** Flansch-Außendurchmesser PN16, N: EN 1092-1 */
+  flansch_mm: number;
+}
+
+export const ROHR: Record<Nennweite, RohrMass> = {
+  25: { aussen_mm: 33.7, wand_mm: 2.6, flansch_mm: 115 },
+  32: { aussen_mm: 42.4, wand_mm: 2.6, flansch_mm: 140 },
+  40: { aussen_mm: 48.3, wand_mm: 2.6, flansch_mm: 150 },
+  50: { aussen_mm: 60.3, wand_mm: 2.9, flansch_mm: 165 },
+  65: { aussen_mm: 76.1, wand_mm: 2.9, flansch_mm: 185 },
+  80: { aussen_mm: 88.9, wand_mm: 3.2, flansch_mm: 200 },
+  100: { aussen_mm: 114.3, wand_mm: 3.6, flansch_mm: 220 },
+  125: { aussen_mm: 139.7, wand_mm: 4.0, flansch_mm: 250 },
+  150: { aussen_mm: 168.3, wand_mm: 4.5, flansch_mm: 285 },
+  200: { aussen_mm: 219.1, wand_mm: 6.3, flansch_mm: 340 },
+};
+
+/** Kastenprofil-Kantenlängen (quadratisches Hohlprofil) für Sammler, A */
+export const KASTEN_KANTE_mm = [100, 120, 140, 160, 180, 200, 250, 300] as const;
+
+/** Wasser: ρ·c in kWh/(m³·K) bei ca. 60–80 °C, A (üblicher Planungswert 1,163) */
+export const WASSER_RHO_C_kWh_m3K = 1.163;
+
+/** Höchstgeschwindigkeiten für den DN-Vorschlag, A – Fachregel offen */
+export const V_MAX_ABGANG_m_s = 1.0;
+export const V_MAX_SAMMLER_m_s = 0.5;
+
+/** Montagefreiheit zwischen zwei Flanschen nebeneinander, A */
+export const MONTAGEFREIHEIT_mm = 100;
+/** Mindestabstand Sammler-Unterkante zum Boden (Entleerung, Reinigung), A */
+export const MIN_BODENFREIHEIT_mm = 300;
+/** Mindestabstand Oberkante Bauteil zur Decke (Montage, Entlüften), A */
+export const MIN_DECKENFREIHEIT_mm = 200;
+/** Abstand der Gestellfüße entlang des Sammlers höchstens, A */
+export const MAX_FUSSABSTAND_mm = 1500;
+/** Fußplatte (quadratisch) und Stützen-Kante, A */
+export const FUSSPLATTE_mm = 160;
+export const STUETZE_KANTE_mm = 80;
+/** Annahme: Grundrahmen aus U-Profil 80 mm (Höhe = Breite) */
+export const RAHMEN_PROFIL_mm = 80;
+/** Annahme: Abstand Rücklauf-Außenkante bis Wand bei Wandkonsolen */
+export const KONSOLE_WANDABSTAND_mm = 150;
+export const KONSOLE_PROFIL_mm = 60;
+
+/** Bauhöhen von Armaturen (Länge entlang des Stutzens), A – Richtwerte bis zur Bauteilbibliothek (Phase 3) */
+export const BAULAENGE_mm = {
+  klappe: 50,
+  kugelhahn: 120,
+  waermemengenzaehler: 300,
+  schmutzfaenger: 300,
+  mischer: 200,
+  flanschpaar: 40,
+} as const;
+
+/** Breite einer Pumpe quer zum Stutzen (für Abstand und Platzbedarf), A */
+export const PUMPE_BREITE_mm = { nasslaeufer: 220, inline: 300 } as const;
+/** Versatz der Mischer-Querverbindung VL↔RL über der Sammlerachse, A */
+export const MISCHER_HOEHE_ANTEIL = 0.55;
+
+/** Grenzen der Eingabefelder (Plausibilität, keine Fachregel) */
+export const GRENZEN = {
+  leistung_kW: { min: 0, max: 20000 },
+  spreizung_K: { min: 3, max: 60 },
+  stutzenhoehe_mm: { min: 300, max: 3000 },
+  abstand_mm: { min: 150, max: 3000 },
+  achsabstand_mm: { min: 150, max: 1500 },
+  achshoehe_mm: { min: 200, max: 2500 },
+  ueberstand_mm: { min: 100, max: 1500 },
+  daemmung_mm: { min: 0, max: 200 },
+  raumhoehe_mm: { min: 1500, max: 10000 },
+  wandlaenge_mm: { min: 500, max: 50000 },
+  abgaenge_max: 40,
+} as const;

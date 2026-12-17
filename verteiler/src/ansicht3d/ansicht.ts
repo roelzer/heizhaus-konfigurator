@@ -1,0 +1,302 @@
+/**
+ * 3D-Ansicht (three.js): zeigt einen berechneten Aufbau, Auswahl per Klick, Kameraansichten, Bild-Export
+ * und (Phase 2) Kundenpläne als Hintergrund. Keine Fachlogik hier – alles kommt fertig aus src/kern.
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { Aufbau, Koerper } from '../kern/aufbau';
+import { AUSWAHL_FARBE, BODEN_FARBE, HINTERGRUND, ROLLEN_FARBE } from './farben';
+
+export type Blick = 'iso' | 'vorne' | 'oben' | 'seite';
+const MM = 0.001; // Szene in Metern
+
+export class VerteilerAnsicht {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly szene = new THREE.Scene();
+  readonly kamera: THREE.PerspectiveCamera;
+  readonly steuerung: OrbitControls;
+  private verteilerGruppe = new THREE.Group();
+  private beschriftungGruppe = new THREE.Group();
+  /** Hintergrund-Gruppe für Kundenpläne (Phase 2); Kinder werden von außen gesetzt */
+  readonly planGruppe = new THREE.Group();
+  /** Hilfslinien und Marken (Messen, Kalibrieren, Durchbrüche) */
+  readonly hilfsGruppe = new THREE.Group();
+  private bodenKlick: ((p: THREE.Vector3) => void) | null = null;
+  /** Verteiler-Lage im Plan (Phase 2): Position in m, Drehung um y in Grad */
+  private platzierung = { x: 0, z: 0, drehung_grad: 0 };
+  private auswahl: string | null = null;
+  private aufbau: Aufbau | null = null;
+  private beiAuswahl: (bauteil: string | null) => void = () => {};
+  private beobachter: ResizeObserver;
+  private laeuft = true;
+  private erstesMal = true;
+  private materialCache = new Map<string, THREE.Material>();
+
+  constructor(private behaelter: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setClearColor(HINTERGRUND);
+    behaelter.appendChild(this.renderer.domElement);
+    this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.setAttribute('aria-label', '3D-Ansicht des Verteilers');
+
+    this.kamera = new THREE.PerspectiveCamera(40, 1, 0.01, 500);
+    this.kamera.position.set(4, 3, 5);
+    this.steuerung = new OrbitControls(this.kamera, this.renderer.domElement);
+    this.steuerung.enableDamping = true;
+    this.steuerung.screenSpacePanning = true;
+
+    this.szene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+    const sonne = new THREE.DirectionalLight(0xffffff, 1.6);
+    sonne.position.set(5, 8, 6);
+    this.szene.add(sonne);
+    const boden = new THREE.GridHelper(40, 80, BODEN_FARBE, BODEN_FARBE);
+    (boden.material as THREE.Material).opacity = 0.6;
+    (boden.material as THREE.Material).transparent = true;
+    this.szene.add(boden, this.planGruppe, this.verteilerGruppe, this.beschriftungGruppe, this.hilfsGruppe);
+
+    this.beobachter = new ResizeObserver(() => this.groesse());
+    this.beobachter.observe(behaelter);
+    this.groesse();
+    this.renderer.domElement.addEventListener('pointerdown', this.unten);
+    this.renderer.domElement.addEventListener('pointerup', this.oben);
+    const schleife = () => {
+      if (!this.laeuft) return;
+      this.steuerung.update();
+      this.renderer.render(this.szene, this.kamera);
+      requestAnimationFrame(schleife);
+    };
+    schleife();
+  }
+
+  setzeAuswahlRueckruf(f: (bauteil: string | null) => void) { this.beiAuswahl = f; }
+
+  /** Klickmodus „Punkt im Plan wählen“ (Kalibrieren, Messen, Platzieren); null = normale Auswahl */
+  setzeBodenKlick(f: ((p: THREE.Vector3) => void) | null) {
+    this.bodenKlick = f;
+    this.renderer.domElement.style.cursor = f ? 'crosshair' : '';
+  }
+
+  /** Lage des Verteilers in der Szene (für die Kollisionsprüfung) */
+  verteilerMatrix(): THREE.Matrix4 {
+    this.verteilerGruppe.updateMatrixWorld(true);
+    return this.verteilerGruppe.matrixWorld.clone();
+  }
+
+  zeige(aufbau: Aufbau, auswahl: string | null) {
+    this.aufbau = aufbau;
+    this.auswahl = auswahl;
+    leere(this.verteilerGruppe);
+    leere(this.beschriftungGruppe);
+    for (const k of aufbau.koerper) this.verteilerGruppe.add(this.netz(k));
+    for (const b of aufbau.beschriftungen) {
+      const s = textSprite(b.text, b.bauteil === auswahl);
+      s.position.set(b.pos[0] * MM, b.pos[1] * MM, b.pos[2] * MM);
+      this.beschriftungGruppe.add(s);
+    }
+    this.wendePlatzierungAn();
+    if (this.erstesMal) {
+      this.erstesMal = false;
+      this.blick('iso');
+    }
+  }
+
+  /** Lage des Verteilers im Kundenplan (Meter, Grad). */
+  setzePlatzierung(p: { x: number; z: number; drehung_grad: number }) {
+    this.platzierung = p;
+    this.wendePlatzierungAn();
+  }
+
+  private wendePlatzierungAn() {
+    for (const g of [this.verteilerGruppe, this.beschriftungGruppe]) {
+      g.position.set(this.platzierung.x, 0, this.platzierung.z);
+      g.rotation.y = (this.platzierung.drehung_grad * Math.PI) / 180;
+    }
+  }
+
+  private material(farbe: number, rolle: string, gewaehlt: boolean): THREE.Material {
+    const key = `${farbe}-${rolle}-${gewaehlt}`;
+    let m = this.materialCache.get(key);
+    if (!m) {
+      const daemm = rolle === 'daemmung';
+      m = new THREE.MeshStandardMaterial({
+        color: gewaehlt && !daemm ? AUSWAHL_FARBE : farbe,
+        metalness: daemm ? 0 : 0.35, roughness: daemm ? 0.9 : 0.55,
+        transparent: daemm, opacity: daemm ? 0.35 : 1, depthWrite: !daemm,
+        emissive: gewaehlt && !daemm ? 0x332200 : 0x000000,
+      });
+      this.materialCache.set(key, m);
+    }
+    return m;
+  }
+
+  private netz(k: Koerper): THREE.Mesh {
+    const gewaehlt = this.auswahl !== null && k.bauteil === this.auswahl;
+    const mat = this.material(ROLLEN_FARBE[k.rolle], k.rolle, gewaehlt);
+    let geo: THREE.BufferGeometry;
+    let mesh: THREE.Mesh;
+    if (k.art === 'quader') {
+      geo = new THREE.BoxGeometry(k.groesse[0] * MM, k.groesse[1] * MM, k.groesse[2] * MM);
+      mesh = new THREE.Mesh(geo, mat);
+    } else {
+      geo = new THREE.CylinderGeometry((k.durchmesser_mm / 2) * MM, (k.durchmesser_mm / 2) * MM, k.laenge_mm * MM, 28);
+      mesh = new THREE.Mesh(geo, mat);
+      if (k.achse === 'x') mesh.rotation.z = Math.PI / 2;
+      if (k.achse === 'z') mesh.rotation.x = Math.PI / 2;
+    }
+    mesh.position.set(k.mitte[0] * MM, k.mitte[1] * MM, k.mitte[2] * MM);
+    mesh.userData.bauteil = k.bauteil;
+    if (k.rolle === 'daemmung') mesh.renderOrder = 2;
+    return mesh;
+  }
+
+  blick(b: Blick) {
+    const box = new THREE.Box3().setFromObject(this.verteilerGruppe);
+    if (box.isEmpty()) return;
+    const mitte = box.getCenter(new THREE.Vector3());
+    const groesse = box.getSize(new THREE.Vector3());
+    const r = Math.max(groesse.x, groesse.y, groesse.z) * 1.25 + 0.5;
+    const richtung = {
+      iso: new THREE.Vector3(0.75, 0.6, 1.1), vorne: new THREE.Vector3(0, 0, 1),
+      oben: new THREE.Vector3(0, 1, 0.0001), seite: new THREE.Vector3(1, 0, 0),
+    }[b].normalize();
+    const drehung = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (this.platzierung.drehung_grad * Math.PI) / 180);
+    richtung.applyQuaternion(drehung);
+    this.kamera.position.copy(mitte).addScaledVector(richtung, r / Math.tan((this.kamera.fov * Math.PI) / 360) * 0.6);
+    this.steuerung.target.copy(mitte);
+    this.steuerung.update();
+  }
+
+  /** Ganze Szene inkl. Plan einpassen. linksVerdeckt_px: Breite, die links von einem Bedienfeld überdeckt ist –
+   *  das Bild wird dann in die freie Fläche rechts davon eingepasst. */
+  alles(linksVerdeckt_px = 0) {
+    const box = new THREE.Box3().setFromObject(this.verteilerGruppe).union(new THREE.Box3().setFromObject(this.planGruppe));
+    if (box.isEmpty()) return;
+    const b = Math.max(1, this.behaelter.clientWidth);
+    const h = Math.max(1, this.behaelter.clientHeight);
+    this.linksVerdeckt_px = Math.min(Math.max(0, linksVerdeckt_px), b * 0.6);
+    const mitte = box.getCenter(new THREE.Vector3());
+    const r = box.getSize(new THREE.Vector3()).length();
+    const freiSeitenverhaeltnis = (b - this.linksVerdeckt_px) / h;
+    const abstand = (r / 2 / Math.tan((this.kamera.fov * Math.PI) / 360)) * 1.1 * Math.max(1, 1 / freiSeitenverhaeltnis) + 0.5;
+    // Fernebene mitwachsen lassen, sonst verschwinden große Pläne (Lageplan, falsch skaliertes Modell) ganz
+    this.kamera.far = Math.max(500, (abstand + r) * 2);
+    this.kamera.position.copy(mitte).add(new THREE.Vector3(0.6, 0.9, 0.8).normalize().multiplyScalar(abstand));
+    this.steuerung.target.copy(mitte);
+    this.groesse();
+  }
+
+  private linksVerdeckt_px = 0;
+
+  bildPng(breite = 1600, hoehe = 1000): string {
+    // Für Plan und Datenblatt ohne Auswahl-Hervorhebung zeichnen
+    const auswahl = this.auswahl;
+    if (auswahl !== null && this.aufbau) this.zeige(this.aufbau, null);
+    try { return this.bildOhneAuswahl(breite, hoehe); } finally { if (auswahl !== null && this.aufbau) this.zeige(this.aufbau, auswahl); }
+  }
+
+  private bildOhneAuswahl(breite: number, hoehe: number): string {
+    const alt = this.renderer.getSize(new THREE.Vector2());
+    this.renderer.setSize(breite, hoehe, false);
+    this.kamera.aspect = breite / hoehe;
+    this.kamera.clearViewOffset();
+    this.kamera.updateProjectionMatrix();
+    this.renderer.render(this.szene, this.kamera);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.renderer.setSize(alt.x, alt.y, false);
+    this.groesse();
+    return url;
+  }
+
+  aufbauJetzt() { return this.aufbau; }
+
+  private startPunkt: { x: number; y: number } | null = null;
+  private unten = (e: PointerEvent) => { this.startPunkt = { x: e.clientX, y: e.clientY }; };
+  private oben = (e: PointerEvent) => {
+    if (!this.startPunkt || Math.hypot(e.clientX - this.startPunkt.x, e.clientY - this.startPunkt.y) > 5) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const zeiger = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const strahl = new THREE.Raycaster();
+    strahl.setFromCamera(zeiger, this.kamera);
+    if (this.bodenKlick) {
+      const planTreffer = strahl.intersectObjects(this.planGruppe.children, true).find((t) => t.object.visible && !(t.object instanceof THREE.LineSegments) && !(t.object instanceof THREE.Points));
+      const p = planTreffer?.point ?? strahl.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      if (p) this.bodenKlick(p.clone());
+      return;
+    }
+    const treffer = strahl.intersectObjects(this.verteilerGruppe.children, false).find((t) => {
+      const m = (t.object as THREE.Mesh).material as THREE.Material;
+      return !m.transparent;
+    });
+    const bauteil = (treffer?.object.userData.bauteil as string | undefined) ?? null;
+    this.beiAuswahl(bauteil);
+  };
+
+  private groesse() {
+    const b = Math.max(1, this.behaelter.clientWidth);
+    const h = Math.max(1, this.behaelter.clientHeight);
+    this.renderer.setSize(b, h, false);
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.kamera.aspect = b / h;
+    // Bild um die halbe verdeckte Breite nach rechts schieben (Bildmitte = Mitte der freien Fläche)
+    if (this.linksVerdeckt_px > 0) this.kamera.setViewOffset(b, h, -this.linksVerdeckt_px / 2, 0, b, h);
+    else this.kamera.clearViewOffset();
+    this.kamera.updateProjectionMatrix();
+  }
+
+  entsorge() {
+    this.laeuft = false;
+    this.beobachter.disconnect();
+    this.renderer.domElement.removeEventListener('pointerdown', this.unten);
+    this.renderer.domElement.removeEventListener('pointerup', this.oben);
+    leere(this.verteilerGruppe);
+    leere(this.beschriftungGruppe);
+    leere(this.planGruppe);
+    leere(this.hilfsGruppe);
+    this.materialCache.forEach((m) => m.dispose());
+    this.steuerung.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}
+
+export function leere(g: THREE.Object3D) {
+  for (const c of [...g.children]) {
+    g.remove(c);
+    c.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (o instanceof THREE.Sprite && mat && !Array.isArray(mat)) {
+        (mat as THREE.SpriteMaterial).map?.dispose();
+        mat.dispose();
+      }
+    });
+  }
+}
+
+function textSprite(text: string, hervor: boolean): THREE.Sprite {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  const font = '600 44px "IBM Plex Sans", "Segoe UI", sans-serif';
+  ctx.font = font;
+  const b = Math.ceil(ctx.measureText(text).width) + 40;
+  c.width = b;
+  c.height = 72;
+  ctx.font = font;
+  ctx.fillStyle = hervor ? '#F2B134' : 'rgba(255,255,255,0.92)';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, b, 72, 16);
+  ctx.fill();
+  ctx.fillStyle = '#14212B';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 20, 38);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  const h = 0.11;
+  s.scale.set((h * b) / 72, h, 1);
+  s.renderOrder = 10;
+  return s;
+}

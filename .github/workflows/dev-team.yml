@@ -1,0 +1,75 @@
+# Dev-Team: Prüflauf auf GitHub – der Nachweis, den kein Agent schreiben kann (seit 3.59 Pflicht bei GitHub-Repos)
+#
+# Ablage im Projekt: .github/workflows/dev-team.yml
+# Legt der Projektleiter beim Aufnehmen bzw. Anlegen des Projekts an (projekt-aufnehmen, neues-projekt), in einem
+# eigenen Commit vor der ersten Entwickler-Arbeit. Danach ändert ihn niemand mehr ohne Simons Freigabe (die Schranke
+# zählt .github/workflows zur Testkonfiguration).
+#
+# Wozu: Die Prüfungen laufen auf einem Rechner bei GitHub, an den kein Agent herankommt. Das Ergebnis ist ein
+# Check-Lauf „schranken“ auf dem Commit. Check-Läufe kann nur eine GitHub-App anlegen, nicht die Sitzung mit gh.
+# Darum verlangen Veröffentlichen-Sperre und Merge (scripts/nachweis.py) bei GitHub-Repos genau diesen grünen Lauf
+# für genau diesen Commit; die lokale Datei .dev-team/schranke-ok ist nur noch Vorprüfung.
+# Zweigschutz: scripts/zweigschutz.py richtet für den Hauptzweig einen Regelsatz ein (PR Pflicht, "schranken" als
+# Pflicht-Check, kein Force-Push, kein Löschen). Geht das nicht (Rechte, privates Repo im Gratis-Konto), steht die
+# Anleitung unter „Nur Simon“.
+#
+# Anpassen nur, wenn nötig: Python-/Node-Version an das Projekt (siehe .claude/dev-team.json, Schlüssel setup).
+
+name: dev-team-pruefung
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-team-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  schranken:
+    name: schranken
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # ohne Farbcodes, sonst findet das Zählmuster die Testzahl in der Ausgabe nicht
+      NO_COLOR: "1"
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Dev-Team-Prüfskripte holen (festgenagelter Stand aus plugin_stand, sonst main)
+        run: |
+          stand=$(python3 -c "import json;print(json.load(open('.claude/dev-team.json')).get('plugin_stand') or 'main')")
+          git clone -q https://github.com/roelzer/roelz-plugins.git "$RUNNER_TEMP/roelz-plugins"
+          git -C "$RUNNER_TEMP/roelz-plugins" checkout -q "$stand"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup aus .claude/dev-team.json
+        run: |
+          setup=$(python3 -c "import json;print(json.load(open('.claude/dev-team.json')).get('setup') or '')")
+          if [ -n "$setup" ]; then bash -c "$setup"; fi
+
+      - name: Basis bestimmen (Abzweigpunkt vom Hauptbranch)
+        run: |
+          ziel="${GITHUB_BASE_REF:-main}"
+          git fetch -q origin "$ziel" || true
+          echo "BASIS=$(git merge-base HEAD "origin/$ziel" 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -n 1)" >> "$GITHUB_ENV"
+
+      - name: Test-Schranke (Entwickler-Regeln, alle Tests, Zusatzbefehle)
+        run: python3 -X utf8 "$RUNNER_TEMP/roelz-plugins/plugins/dev-team/scripts/pruefe_tests.py" --basis "$BASIS" --rolle merge
+
+      - name: Abhängigkeits-Schranke
+        run: python3 -X utf8 "$RUNNER_TEMP/roelz-plugins/plugins/dev-team/scripts/pruefe_abhaengigkeiten.py" --basis "$BASIS"
