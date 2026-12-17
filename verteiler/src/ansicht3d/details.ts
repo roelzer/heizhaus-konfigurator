@@ -68,7 +68,7 @@ export function detailForm(k: Koerper, mat: MatWahl): THREE.Group | null {
         const kappe = new THREE.Mesh(new THREE.SphereGeometry(D * 0.22, SEG, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('petrol'));
         kappe.scale.set(1, 0.25, 1);
         g.add(an(kappe, 0, L / 2 - L * 0.02, 0));
-        g.add(an(kasten(D * 0.5, L * 0.26, D * 0.46, mat('schwarz'), 0.006), 0, L / 2 - L * 0.2, -D * 0.28));
+        g.add(an(kasten(D * 0.62, L * 0.3, D * 0.56, mat('schwarz'), 0.006), 0, L / 2 - L * 0.21, -D * 0.24));
         break;
       }
       case 'abscheider': {

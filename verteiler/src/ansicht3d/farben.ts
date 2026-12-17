@@ -31,7 +31,7 @@ export const WERKSTOFF: Record<Exclude<MatArt, 'grund'>, { farbe: number; metall
   akzent: { farbe: 0x17703f, metall: 0.15, rauheit: 0.4 },
   gelb: { farbe: 0xf2c21b, metall: 0.05, rauheit: 0.42 },
   blau: { farbe: 0x1f3fd1, metall: 0.1, rauheit: 0.45 },
-  lila: { farbe: 0x8f96d8, metall: 0.35, rauheit: 0.4 },
+  lila: { farbe: 0x7a80b4, metall: 0.4, rauheit: 0.4 },
   petrol: { farbe: 0x14876e, metall: 0.2, rauheit: 0.38 },
   grau: { farbe: 0x8d9398, metall: 0.3, rauheit: 0.5 },
   stahl: { farbe: 0x3d4045, metall: 0.35, rauheit: 0.5 },

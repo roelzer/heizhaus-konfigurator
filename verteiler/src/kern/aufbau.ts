@@ -466,10 +466,14 @@ function absperrung(k: Koerper[], id: string, art: 'klappe' | 'kugelhahn', dn: N
   const l = BAULAENGE_mm[art];
   k.push({ art: 'zylinder', bauteil: id, rolle: 'armatur', mitte, achse, durchmesser_mm: art === 'klappe' ? rohr.flansch_mm : rohr.aussen_mm * 1.25, laenge_mm: l, form: art, richtung, teil: { schluessel: art, dn } });
   // Hebel: am senkrechten Stutzen seitlich (−x), an waagerechten Leitungen nach oben gedreht zur Seite (+z bzw. −x)
-  const off = rohr.flansch_mm / 2 + 60;
-  if (achse === 'y') k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [mitte[0] - off, mitte[1], mitte[2]], groesse: [160, 20, 30], form: 'hebel', richtung: 1, teil: { schluessel: art, dn, neben: true } });
-  else if (achse === 'x') k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [mitte[0], mitte[1], mitte[2] + off], groesse: [30, 20, 160], form: 'hebel', richtung: 1, teil: { schluessel: art, dn, neben: true } });
-  else k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [mitte[0] - off, mitte[1], mitte[2]], groesse: [160, 20, 30], form: 'hebel', richtung: 1, teil: { schluessel: art, dn, neben: true } });
+  // Hebellänge wie in den Plänen etwa 1,2 × Flansch-Ø (mindestens 160 mm)
+  const lH = Math.max(160, Math.round(rohr.flansch_mm * 1.2));
+  const off = rohr.flansch_mm / 2 + lH / 2 - 20;
+  // Am senkrechten Stutzen zeigt der Hebel quer vom Sammler weg (Vorlauf nach hinten, Rücklauf nach vorne), damit er
+  // nicht in den Nachbarabgang ragt; an waagerechten Leitungen nach vorne
+  const sz = achse === 'y' && mitte[2] < 0 ? -1 : 1;
+  if (achse === 'x' || achse === 'y') k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [mitte[0], mitte[1], mitte[2] + sz * off], groesse: [30, 20, lH], form: 'hebel', richtung: 1, teil: { schluessel: art, dn, neben: true } });
+  else k.push({ art: 'quader', bauteil: id, rolle: 'armatur', mitte: [mitte[0] - off, mitte[1], mitte[2]], groesse: [lH, 20, 30], form: 'hebel', richtung: 1, teil: { schluessel: art, dn, neben: true } });
 }
 
 /** Schmutzfänger (Y-Form) mit Siebstutzen schräg nach unten-außen (seite = Einheitsachse für den Siebstutzen) */
