@@ -570,8 +570,21 @@ const DURCHBRUCH_RE = /(mauer|wand)?durchbruch|kernbohrung|aussparung/i;
  * Lücke, und ein Tor (Lücke ab 2 m) wird nicht durch eine kleinere Tür- oder Durchbruchsangabe ersetzt.
  * Angaben in cm (z. B. „Tür 101x213“) werden erkannt, wenn erst ×10 zur Lücke passt.
  */
+/**
+ * Passt die Angabe aus dem Text zur gemessenen Lücke? Tür: Breite ±15 % (mindestens ±150 mm), Angabe in cm nur bei Türen
+ * (z. B. „101x213“). Durchbruch: nicht breiter als die Lücke und mindestens 40 % davon (eine Kernbohrung ist keine Türlücke).
+ */
+function passendesMass(art: OeffnungArt, b: number, h: number, luecke: number): [number, number] | null {
+  if (art === 'tuer') {
+    const tuerPasst = (x: number) => Math.abs(x - luecke) <= Math.max(150, luecke * 0.15);
+    if (tuerPasst(b)) return [b, h];
+    if (tuerPasst(b * 10)) return [b * 10, h * 10];
+    return null;
+  }
+  return b >= luecke * 0.4 && b <= luecke + 150 ? [b, h] : null;
+}
+
 function oeffnungenAusText(oeffnungen: HhOeffnung[], texte: { text: string; p: Punkt }[]) {
-  const toleranz = 150;
   const zuordnung = new Map<HhOeffnung, { b: number; h: number; art: OeffnungArt; abst: number }>();
   for (const t of texte) {
     const art: OeffnungArt | null = DURCHBRUCH_RE.test(t.text) ? 'durchbruch' : /\btür\b|\btuer\b/i.test(t.text) ? 'tuer' : null;
@@ -584,10 +597,9 @@ function oeffnungenAusText(oeffnungen: HhOeffnung[], texte: { text: string; p: P
     for (const o of oeffnungen) {
       const abst = Math.hypot(t.p[0] - o.mitte[0], t.p[1] - o.mitte[1]);
       if (abst >= bestAbst || o.art === 'tor') continue;
-      let bb = Number(m[1]), hh = Number(m[2]);
-      if (bb > o.breite_mm + toleranz && bb * 10 > o.breite_mm + toleranz) continue;
-      if (bb < 300 && bb * 10 <= o.breite_mm + toleranz) { bb *= 10; hh *= 10; }
-      if (bb < 50 || hh < 50) continue;
+      const mass = passendesMass(art, Number(m[1]), Number(m[2]), o.breite_mm);
+      if (!mass) continue;
+      const [bb, hh] = mass;
       bestO = o; bestAbst = abst; bestMass = [bb, hh];
     }
     if (!bestO || !bestMass) continue;

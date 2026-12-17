@@ -463,4 +463,33 @@ describe('Befunde aus dem Review', () => {
     const v = await vektorenAusSeite(seite, { save: 1, restore: 2, transform: 3, constructPath: 9 });
     expect(v.pfade[0]).toEqual([10, 20, 110, 20]);
   });
+
+  it('„Kernbohrung 200x200“ neben der Innentür macht aus der Tür keinen kleinen Durchbruch', () => {
+    const z = beispielGrundriss();
+    z.text('Kernbohrung 200x200', 4600, 2500);
+    const h = erkenneHeizhaus(z.vektoren(), 'k.pdf').heizhaus!;
+    const tuer = h.oeffnungen.find((o) => o.mitte[1] < 0 && o.richtung[1] === 1)!;
+    expect(tuer.art).toBe('tuer');
+    expect(tuer.breite_mm).toBe(1000);
+    expect(tuer.beschriftet).toBeUndefined();
+  });
+
+  it('„Mauerdurchbruch 100x100“ wird nicht als cm gelesen und nicht auf die Tür übertragen', () => {
+    const z = beispielGrundriss();
+    z.text('Mauerdurchbruch 100x100', 4600, 2500);
+    const h = erkenneHeizhaus(z.vektoren(), 'm.pdf').heizhaus!;
+    expect(h.oeffnungen.some((o) => o.breite_mm === 1000 && o.hoehe_mm === 1000)).toBe(false);
+    expect(h.oeffnungen.find((o) => o.art === 'tuer')?.breite_mm).toBe(1000);
+  });
+
+  it('verschobene Seitenbox: Linien beginnen am Ansichtsursprung wie das Planbild', async () => {
+    // Seitenbox [100 50 695 892]: pdf.js-Ansicht transform [1, 0, 0, −1, −100, 892]
+    const seite = {
+      getViewport: () => ({ width: 595, height: 842, transform: [1, 0, 0, -1, -100, 892] }),
+      getOperatorList: async () => ({ fnArray: [9], argsArray: [[0, [new Float32Array([0, 100, 50, 1, 200, 50])]]] }),
+      getTextContent: async () => ({ items: [] }),
+    };
+    const v = await vektorenAusSeite(seite, { save: 1, restore: 2, transform: 3, constructPath: 9 });
+    expect(v.pfade[0]).toEqual([0, 0, 100, 0]);
+  });
 });

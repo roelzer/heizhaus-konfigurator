@@ -118,3 +118,32 @@ Jeder Befund hat einen Test in `tests/heizhaus-plan.test.ts`; Gegenprobe: alle n
 5. **Abgeschnittener Plan:** Hinweis „Plan sehr groß: nur ein Teil der Linien wurde gelesen – bitte genau prüfen.“; bei mehr als 6 Seiten Meldung „Nur die ersten 6 von N Seiten durchsucht.“
 6. **Rechenzeit-Bombe (S-001):** Gitter-Textsuche und Obergrenzen, siehe `sicherheit-heizhaus-plan-2026-12-17.md`. Test „sehr dichter Plan …“ (unter 5 s, vorher 255 s).
 - Klein: Annahme-Maße zentral in `src/kern/masse.ts` (`HEIZHAUS_ANNAHME`). Durchbrüche am Boden und die leere `catch`-Zeile beim Zurücksetzen der Texterkennung bleiben bewusst (Annahme mit Hinweis bzw. reines Aufräumen).
+
+## Nachprüfung (Reviewer, 2026-12-17)
+Geprüft: `git diff 879df2d..23f7758 -- verteiler/` gegen diesen Bericht (`docs/pruefberichte/review-heizhaus-plan-2026-12-17.md`) und S-001 aus `docs/pruefberichte/sicherheit-heizhaus-plan-2026-12-17.md`.
+
+🔴 **Ein Befund ist nur teilweise behoben, und die Behebung bringt einen neuen Fehler (cm-Erkennung).**
+
+| Befund | Urteil | Beleg |
+|---|---|---|
+| K1 falscher Plan / veraltete Werte | **BEHOBEN** (gelesen) | `Kundenplan.tsx`: Prüfung `aktivRef.current !== eintrag.id` mit Meldung, Stand aus `standRef` erst nach dem `await`, Auswahlfeld `disabled={!!erkennt}`. Löschen und Hochladen wechseln den aktiven Plan, das Ergebnis wird dann verworfen. Kein Unit-Test, Browser-Lauf nicht nachgeprüft. |
+| W1 Beschriftung überschreibt Öffnungen | **NICHT BEHOBEN (teilweise)** (nachgestellt) | Der Tor-Fall und „Tür 101x213“ sind behoben. Verlangt war aber auch: „Übernehmen nur, wenn die Art passt … und \|Textbreite − gemessene Lücke\| ≤ 15 %“. Umgesetzt ist nur die Regel „nicht breiter als die Lücke“ (`heizhausErkennung.ts:588–590`). Nachgestellt am Testgrundriss mit Text neben der 1-m-Innentür: `Kernbohrung 200x200` macht aus der Tür einen „Wanddurchbruch 200 × 200 aus der Beschriftung“. **Neu durch die cm-Regel:** `Mauerdurchbruch 100x100` (100 mm, z. B. für ein Kabel) wird als cm gelesen und ergibt einen „Wanddurchbruch 1000 × 1000“. Die Tür ist in beiden Fällen weg. Ein ausdrückliches „mm“ im Text wird nicht beachtet. Ein Hinweis bei nicht passender Beschriftung fehlt. Sicherheit 90. Fix: Art muss passen (Durchbruch-Text nie auf eine Tür-Lücke), Breite höchstens ±15 % von der Lücke entfernt, ×10 nur ohne „mm“ im Text und nur, wenn der mm-Wert nicht passt. Dazu Tests für genau diese beiden Eingaben. |
+| W2 gedrehte Seiten / verschobene Seitenbox | **BEHOBEN** (nachgestellt) | Mit pdf.js und selbst gebauten PDFs (MediaBox-Versatz 1000/2000; /Rotate 90 und 270; CropBox-Versatz) liegen die Linien genau auf dem Planbild (`convertToViewportPoint`). Die Lage ungedrehter Seiten ohne Versatz ist unverändert. Klein: Der Test deckt eine verschobene Seitenbox nicht ab. |
+| W3 angenommene Raumhöhe | **BEHOBEN** (gelesen + Test) | Neues Feld `hoehe_angenommen` (wird gelesen und gespeichert). `aufstellen` behält die eingetragene Höhe und schreibt keine Höhe in den Verteiler. |
+| W4 abgeschnittener Plan / Klein 4 | **BEHOBEN** (gelesen) | Hinweis bei `abgeschnitten` und Meldung bei mehr als 6 Seiten. `destroy()` fehlt weiterhin (Klein). |
+| W5 / S-001 Rechenzeit-Bombe | **BEHOBEN** (nachgestellt) | Der Test „sehr dichter Plan“ ist grün. Eigene Probe mit 30.000 Maßzahlen plus 20.000 Linien: 2,6 s. Echter großer CAD-Plan (428.647 Pfade, 1,3 Mio. Punkte, nur lokal): 8.471 Achslinien und 24 Wandkandidaten, weit unter den Grenzen (400.000 / 6.000). Das Ergebnis ist mit und ohne Grenzen gleich, Laufzeit 0,34 s. Ein großer echter **Grundriss** mit Schraffur war nicht vorhanden: nicht geprüft. |
+| Klein 1 Maße zentral | **teilweise** | Die Annahmen stehen jetzt in `masse.ts` (`HEIZHAUS_ANNAHME`). Rechengrößen wie `600 / s` und `4500` stehen weiter im Code. |
+| Klein 2 / 3 / 5 | Klein 2 teilweise (`vektorenAusSeite` hat jetzt Tests, `if (l)` unverändert); 3 und 5 bewusst belassen | – |
+
+**Unsichere Beobachtungen**
+- (65) `heizhausErkennen` ruft `aufstellen` aus der Darstellung zum Klick-Zeitpunkt auf. Deshalb sind `v.raum.hoehe_mm` und `aufbau` nach langer Erkennung möglicherweise veraltet. Kalibrierung und Platzierung werden dagegen frisch gelesen.
+- (60) Bricht der Grundriss wegen „zu dicht“ ab, kann der Rückfall „Ansicht“ trotzdem einen Rechteckraum liefern. Die Meldung „zu dicht“ geht dabei verloren.
+- (55) Eine Öffnungslücke ab 2 m gilt immer als Tor und bekommt nie eine Tür-Beschriftung, zum Beispiel bei einer zweiflügeligen Tür.
+
+**Ausgeführt:** `npx vitest run tests/heizhaus-plan.test.ts`: 30 bestanden. `npx tsc -b --noEmit`: Exit 0. Proben mit esbuild und Node (pdf.js legacy) im Scratch-Ordner, ohne Änderung am Code.
+
+**Urteil:** 🔴 Nachbesserung nötig (W1)
+
+## Behebung nach der Nachprüfung (Projektleiter, 2026-12-17)
+- **W1:** Neue Prüfung `passendesMass`: Tür-Angabe nur bei Breite ±15 % (mindestens ±150 mm) zur gemessenen Lücke, cm-Lesart nur bei Türen; Durchbruch-Angabe nur, wenn sie höchstens so breit wie die Lücke und mindestens 40 % davon ist (keine cm-Lesart). Tests „Kernbohrung 200x200 …“, „Mauerdurchbruch 100x100 …“. Echter Plan unverändert (Durchbruch 650 in Lücke 1090).
+- **W2 klein:** Test „verschobene Seitenbox“ ergänzt.
