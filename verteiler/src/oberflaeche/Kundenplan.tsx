@@ -303,7 +303,17 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
       notifications.show({ color: 'orange', message: 'Im Reiter „Heizhaus“ ist noch kein Heizhaus angelegt. Bitte dort erst Bodenplatte und Wände setzen.' });
       return;
     }
-    await hochladen(new File([u.text], uebergabeDateiname(u.uebergabe), { type: 'application/json' }));
+    // gleiches Heizhaus schon im Projekt? Dann diesen Plan wählen statt einen zweiten anzulegen
+    const name = uebergabeDateiname(u.uebergabe);
+    for (const p of plaene.filter((x) => x.dateiname === name)) {
+      const vorhanden = await ablage.datei(projektId, p.id).then((d) => new TextDecoder().decode(d)).catch(() => null);
+      if (vorhanden === u.text) {
+        setAktivId(p.id);
+        notifications.show({ message: `Dieses Heizhaus ist schon im Projekt: „${name}“ ist gewählt.` });
+        return;
+      }
+    }
+    await hochladen(new File([u.text], name, { type: 'application/json' }));
   };
 
   const loeschen = async () => {

@@ -23,7 +23,8 @@ export function App() {
     setProjektIdRoh(id);
     window.history.replaceState(null, '', id ? `#projekt=${id}` : window.location.pathname + window.location.search);
   }, []);
-  // für den Reiter „Verteiler“ im Heizhaus-Konfigurator: dorthin zurück, wo man war
+  // für den Reiter „Verteiler“ im Heizhaus-Konfigurator: zurück ins zuletzt offene Projekt
+  // (bleibt auch nach „Zur Projektliste“ stehen, damit „Verteiler planen“ es zum Verknüpfen vorschlägt)
   useEffect(() => { const sp = lokalerSpeicher(); if (sp && projektId) merkeProjekt(sp, projektId); }, [projektId]);
   const [seite, setSeite] = useState<'projekte' | 'bibliothek' | 'benutzer'>('projekte');
 
