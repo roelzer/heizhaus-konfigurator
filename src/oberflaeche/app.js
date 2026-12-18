@@ -38,6 +38,7 @@ import { erzeugeSchema } from './schema-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
 import { erzeugeVerteilerUebergabe } from './verteiler-knopf.js';
+import { erzeugeAppReiter } from './reiter.js';
 import { erzeugeMeldungsplatz } from './meldung.js';
 import { erzeugeHilfe } from './hilfe.js';
 import { setzeTokenVariablen } from './tokens-css.js';
@@ -97,6 +98,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   }
 
   const kopfleiste = element('header', { class: 'kopfleiste' }, [
+    erzeugeAppReiter({ holeKonfig: () => konfig }),
     element('h1', { class: 'titel', text: TEXT.titel }),
     element('p', { class: 'untertitel', text: untertitel() }),
     hilfeKnopf('nur-handy'),

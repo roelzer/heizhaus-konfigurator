@@ -1,7 +1,7 @@
 /** Phase 2: Kundenplan laden, Maßstab kalibrieren, Verteiler platzieren, messen, Durchbrüche, Raumhöhe, Kollision. */
 import { ActionIcon, Alert, Badge, Button, Card, Checkbox, Divider, FileButton, Group, Loader, Modal, NumberInput, ScrollArea, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconRuler2, IconTarget, IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconBuildingFactory2, IconRuler2, IconTarget, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { VerteilerAnsicht, leere } from '../ansicht3d/ansicht';
@@ -11,7 +11,8 @@ import type { Verteiler } from '../kern/modell';
 import { kalibrierFaktor, liesZahl } from '../plan/kalibrierung';
 import { liesHeizhaus, type Heizhaus } from '../kern/heizhaus';
 import { stelleVerteilerAnPlatz, stelleVerteilerAuf } from '../kern/heizhausPlatz';
-import { rueckweg, type HeizhausUebergabe, type VerteilerPlatz } from '../kern/heizhausUebergabe';
+import { rueckweg, uebergabeDateiname, type HeizhausUebergabe, type VerteilerPlatz } from '../kern/heizhausUebergabe';
+import { istGekoppelt, liesAktuellesHeizhaus, lokalerSpeicher, liesStartPlan, sitzungsSpeicher, vergissStartPlan } from '../kern/kopplung';
 import { heizhausObjekt } from '../ansicht3d/heizhaus3d';
 import { HeizhausBereich } from './HeizhausBereich';
 import { pruefeKollision, type Kollision } from '../plan/kollision';
@@ -92,6 +93,10 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   const hh = useMemo(() => (plz.heizhaus ? liesHeizhaus(plz.heizhaus) : null), [plz.heizhaus]);
   /** Plan-Id, deren Heizhaus-Datei nach dem Laden automatisch übernommen wird */
   const uebernehmenFuer = useRef<string | null>(null);
+  /** vom Heizhaus-Konfigurator angehängter Plan: beim Öffnen gleich wählen */
+  const [startPlanId] = useState<string | null>(() => { const ss = sitzungsSpeicher(); return ss ? liesStartPlan(ss) : null; });
+  const startPlan = useRef(startPlanId);
+  useEffect(() => { const ss = sitzungsSpeicher(); if (ss && startPlanId) vergissStartPlan(ss); }, [startPlanId]);
   const bereit = useRef(false);
 
   // 3D-Ansicht einmal anlegen
@@ -123,7 +128,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     try {
       const l = await ablage.liste(projektId);
       setPlaene(l);
-      setAktivId((alt) => alt ?? l[0]?.id ?? null);
+      const start = startPlan.current;
+      setAktivId((alt) => alt ?? (start && l.some((p) => p.id === start) ? start : null) ?? l[0]?.id ?? null);
     } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
   }, [ablage, projektId]);
   useEffect(() => { void neuLaden(); }, [neuLaden]);
@@ -288,6 +294,18 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     } catch (err) { notifications.show({ color: 'red', message: (err as Error).message }); }
   };
 
+  /** Läuft unter /verteiler/ neben dem Heizhaus-Konfigurator (ein Link, zwei Reiter)? */
+  const gekoppelt = istGekoppelt(window.location.pathname);
+  const heizhausHolen = async () => {
+    const sp = lokalerSpeicher();
+    const u = sp ? liesAktuellesHeizhaus(sp) : null;
+    if (!u) {
+      notifications.show({ color: 'orange', message: 'Im Reiter „Heizhaus“ ist noch kein Heizhaus angelegt. Bitte dort erst Bodenplatte und Wände setzen.' });
+      return;
+    }
+    await hochladen(new File([u.text], uebergabeDateiname(u.uebergabe), { type: 'application/json' }));
+  };
+
   const loeschen = async () => {
     const e = plaene.find((p) => p.id === aktivId);
     if (!e || !window.confirm(`Plan „${e.dateiname}“ aus dem Projekt entfernen?`)) return;
@@ -408,6 +426,11 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
               {!nurLesen && aktivId && <Tooltip label="Plan entfernen"><ActionIcon variant="subtle" color="red" aria-label="Plan entfernen" onClick={() => void loeschen()}><IconTrash size={18} /></ActionIcon></Tooltip>}
             </Group>
             {!nurLesen && <FileButton onChange={(f) => void hochladen(f)} accept={akzeptiert}>{(p) => <Button variant="light" leftSection={<IconUpload size={16} />} {...p}>Plan hochladen</Button>}</FileButton>}
+            {!nurLesen && gekoppelt && (
+              <Tooltip label="Holt das Heizhaus, das zuletzt im Reiter „Heizhaus“ bearbeitet wurde, und stellt den Verteiler hinein" multiline w={260}>
+                <Button variant="light" leftSection={<IconBuildingFactory2 size={16} />} data-test="heizhaus-holen" onClick={() => void heizhausHolen()}>Heizhaus aus Reiter „Heizhaus“</Button>
+              </Tooltip>
+            )}
             <Text size="xs" c="dimmed">DXF, DWG*, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS (Punktwolke), Heizhaus-Datei (.heizhaus.json). *DWG nur mit Server-Konverter.</Text>
             {geladen?.hinweis && !hh && <Alert color="orange" p="xs"><Text size="xs">{geladen.hinweis}</Text></Alert>}
             {aktivId && (

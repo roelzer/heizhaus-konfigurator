@@ -2,7 +2,7 @@ import { ActionIcon, Alert, AppShell, Badge, Button, Card, FileButton, Group, Me
 import { notifications } from '@mantine/notifications';
 import { IconBooks, IconDots, IconFileImport, IconLogout, IconPlus, IconSearch, IconUsers } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { nimmUebergabe, START_REITER_SCHLUESSEL, uebergabeDateiname, type HeizhausUebergabe } from '../kern/heizhausUebergabe';
+import { nimmUebergabe, type HeizhausUebergabe } from '../kern/heizhausUebergabe';
 import type { EigeneVorlage } from '../daten/bibliothek';
 import type { ProjektKopf } from '../daten/ablage';
 import { liesVerteiler } from '../kern/speicher';
@@ -12,13 +12,15 @@ import { tokens } from '../theme';
 import { Unterlagen, type UnterlagenErgebnis } from './Unterlagen';
 import { artVon } from '../plan/laden';
 import { lokalePlanAblage, serverPlanAblage } from '../plan/planablage';
+import { AppReiter, HeizhausZuordnen, legeHeizhausAb } from './Kopplung';
+import { LETZTES_PROJEKT_SCHLUESSEL, lokalerSpeicher, merkeProjekt } from '../kern/kopplung';
 
 export const ROLLE: Record<string, string> = { admin: 'Admin', konstruktion: 'Konstruktion', vertrieb: 'Vertrieb' };
 
 export function Kopfzeile({ sitzung, children }: { sitzung: Sitzung; children?: React.ReactNode }) {
   return (
     <Group h="100%" px="lg" justify="space-between" wrap="nowrap">
-      <Group gap="md" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>{children}</Group>
+      <Group gap="md" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}><AppReiter />{children}</Group>
       <Group gap="xs" wrap="nowrap">
         {sitzung.benutzer ? (
           <>
@@ -41,11 +43,14 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
   const bearbeiten = darfBearbeiten(sitzung.benutzer);
   /** Heizhaus aus dem Heizhaus-Konfigurator (Knopf dort, gleiche Adresse): einmal abholen und ein Projekt dazu anlegen */
   const [uebergabe, setUebergabe] = useState<{ text: string; uebergabe: HeizhausUebergabe } | null>(null);
+  /** erst fragen: neues Projekt oder mit einem vorhandenen verknüpfen (ohne Projekte gleich „neu“) */
+  const [zuordnenOffen, setZuordnenOffen] = useState(false);
+  useEffect(() => { if (zuordnenOffen && liste && liste.length === 0) { setZuordnenOffen(false); setNeuOffen(true); } }, [zuordnenOffen, liste]);
   useEffect(() => {
     if (!bearbeiten) return;
     let u: ReturnType<typeof nimmUebergabe> = null;
     try { u = nimmUebergabe(window.localStorage); } catch { u = null; }
-    if (u) { setUebergabe(u); setNeuOffen(true); }
+    if (u) { setUebergabe(u); setZuordnenOffen(true); }
   }, [bearbeiten]);
 
   const laden = async () => {
@@ -67,7 +72,12 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
 
   const loeschen = async (k: ProjektKopf) => {
     if (!window.confirm(`Projekt „${k.name}“ endgültig löschen?`)) return;
-    try { await sitzung.ablage.loesche(k.id); void laden(); } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
+    try {
+      await sitzung.ablage.loesche(k.id);
+      const sp = lokalerSpeicher();
+      if (sp && sp.getItem(LETZTES_PROJEKT_SCHLUESSEL) === k.id) merkeProjekt(sp, null);
+      void laden();
+    } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
   };
 
   return (
@@ -118,6 +128,11 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
             ))}
           </SimpleGrid>
         </Stack>
+        {zuordnenOffen && liste && liste.length > 0 && (
+          <HeizhausZuordnen uebergabe={uebergabe} liste={liste} sitzung={sitzung} oeffne={oeffne}
+            neuesProjekt={() => { setZuordnenOffen(false); setNeuOffen(true); }}
+            schliessen={() => { setZuordnenOffen(false); setUebergabe(null); }} />
+        )}
         <NeuesProjekt offen={neuOffen} schliessen={() => { setNeuOffen(false); setUebergabe(null); }} sitzung={sitzung} fertig={oeffne} uebergabe={uebergabe} />
       </AppShell.Main>
     </AppShell>
@@ -158,12 +173,7 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig, uebergabe = null }: 
       }
       if (uebergabe) {
         // Heizhaus als Kundenplan ablegen; der Kundenplan übernimmt es beim ersten Öffnen und stellt den Verteiler auf
-        const planAblage = sitzung.ablage.art === 'server' ? serverPlanAblage : lokalePlanAblage;
-        const datei = new File([uebergabe.text], uebergabeDateiname(uebergabe.uebergabe), { type: 'application/json' });
-        try {
-          await planAblage.hochladen(p.id, datei);
-          try { sessionStorage.setItem(START_REITER_SCHLUESSEL, 'plan'); } catch { /* egal: startet dann in 3D */ }
-        } catch (e) {
+        try { await legeHeizhausAb(sitzung, p.id, uebergabe); } catch (e) {
           notifications.show({ color: 'yellow', message: `Heizhaus nicht in den Kundenplan übernommen: ${(e as Error).message}` });
         }
       }

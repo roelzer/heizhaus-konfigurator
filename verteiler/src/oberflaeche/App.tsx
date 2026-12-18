@@ -9,6 +9,7 @@ import { BibliothekSeite } from './Bibliothek';
 import { Anmeldung } from './Anmeldung';
 import { Editor } from './Editor';
 import { Projektliste } from './Projektliste';
+import { lokalerSpeicher, merkeProjekt } from '../kern/kopplung';
 
 export interface Sitzung { ablage: Ablage; bibliothek: Bibliothek; benutzer: Benutzer | null; abmelden: () => void }
 
@@ -22,6 +23,8 @@ export function App() {
     setProjektIdRoh(id);
     window.history.replaceState(null, '', id ? `#projekt=${id}` : window.location.pathname + window.location.search);
   }, []);
+  // für den Reiter „Verteiler“ im Heizhaus-Konfigurator: dorthin zurück, wo man war
+  useEffect(() => { const sp = lokalerSpeicher(); if (sp && projektId) merkeProjekt(sp, projektId); }, [projektId]);
   const [seite, setSeite] = useState<'projekte' | 'bibliothek' | 'benutzer'>('projekte');
 
   const starte = useCallback(async () => {
