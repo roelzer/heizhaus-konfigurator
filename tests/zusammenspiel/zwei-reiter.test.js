@@ -72,8 +72,10 @@ describe('Zwei Reiter unter einem Link', () => {
     const oeffne = vi.fn();
     const k = setzeAlleWaende(erzeugeKonfiguration(3, 1));
     const nav = erzeugeAppReiter({ holeKonfig: () => k, speicher: s, oeffne });
-    const reiter = nav.querySelector('[data-test="reiter-verteiler"]');
-    expect(nav.querySelector('[data-test="reiter-heizhaus"]').getAttribute('aria-selected')).toBe('true');
+    const [heizhausReiter, reiter] = nav.querySelectorAll('[role=tab]');
+    expect(heizhausReiter.textContent).toBe('Heizhaus');
+    expect(heizhausReiter.getAttribute('aria-selected')).toBe('true');
+    expect(reiter.textContent).toBe('Verteiler');
     reiter.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
     expect(oeffne).not.toHaveBeenCalled();
     expect(s.getItem(AKTUELL_SCHLUESSEL)).toBeNull();
