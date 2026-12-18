@@ -9,8 +9,13 @@ import * as ae from '../kern/aenderungen';
 import type { Aufbau } from '../kern/aufbau';
 import type { Verteiler } from '../kern/modell';
 import { kalibrierFaktor, liesZahl } from '../plan/kalibrierung';
+import { liesHeizhaus, type Heizhaus } from '../kern/heizhaus';
+import { stelleVerteilerAuf } from '../kern/heizhausPlatz';
+import { heizhausObjekt } from '../ansicht3d/heizhaus3d';
+import { HeizhausBereich } from './HeizhausBereich';
 import { pruefeKollision, type Kollision } from '../plan/kollision';
-import { ENDUNGEN, ladePlan, MAX_PLAN_BYTES, type GeladenerPlan } from '../plan/laden';
+import { artVon, ENDUNGEN, ladePlan, MAX_PLAN_BYTES, type GeladenerPlan } from '../plan/laden';
+import { heizhausAusPdf } from '../plan/heizhausAusPdf';
 import {
   dwgZuDxfServer, lokalePlanAblage, serverPlanAblage, STANDARD_KALIBRIERUNG, STANDARD_PLATZIERUNG,
   type Durchbruch, type Kalibrierung, type PlanEintrag, type Platzierung,
@@ -24,6 +29,33 @@ const MODUS_TEXT: Record<Exclude<Modus, null>, string> = {
   platzieren: 'Stelle für den Verteiler (Mitte vorne) anklicken …', durchbruch: 'Stelle des Wanddurchbruchs anklicken …',
 };
 const m2 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Heizhaus-Modell in seiner Lage auf der Planseite (ohne Kalibrier-Drehung und Versatz, die setzt die äußere Gruppe) */
+function heizhausInnen(hh: Heizhaus): THREE.Group {
+  const innen = new THREE.Group();
+  innen.add(heizhausObjekt(hh));
+  if (hh.seite_pt && !hh.ansicht) {
+    innen.rotation.y = (hh.lesewinkel_grad * Math.PI) / 180;
+    innen.position.set((hh.mm_je_pt * hh.seite_pt[0]) / 2000, 0, (hh.mm_je_pt * hh.seite_pt[1]) / 2000);
+  }
+  return innen;
+}
+
+/** Drehung um die Hochachse (wie three.js rotation.y) */
+const drehY = (x: number, z: number, grad: number): [number, number] => {
+  const t = (grad * Math.PI) / 180;
+  return [x * Math.cos(t) + z * Math.sin(t), -x * Math.sin(t) + z * Math.cos(t)];
+};
+
+/** Punkt (m) und Drehung aus dem Heizhaus-System in die Szene (wie heizhausInnen + Kalibrier-Drehung und Versatz) */
+export function heizhausZuSzene(hh: Heizhaus, kal: Kalibrierung, p: { x_m: number; z_m: number; drehung_grad: number }) {
+  const aufSeite = !!hh.seite_pt && !hh.ansicht;
+  let [x, z] = aufSeite ? drehY(p.x_m, p.z_m, hh.lesewinkel_grad) : [p.x_m, p.z_m];
+  if (aufSeite) { x += (hh.mm_je_pt * hh.seite_pt![0]) / 2000; z += (hh.mm_je_pt * hh.seite_pt![1]) / 2000; }
+  [x, z] = drehY(x, z, kal.drehung_grad);
+  const grad = p.drehung_grad + (aufSeite ? hh.lesewinkel_grad : 0) + kal.drehung_grad;
+  return { x: Math.round((x + kal.versatz_x) * 100) / 100, z: Math.round((z + kal.versatz_z) * 100) / 100, drehung_grad: ((Math.round(grad) % 360) + 540) % 360 - 180 };
+}
 
 function linie(a: THREE.Vector3, b: THREE.Vector3, farbe: number) {
   const g = new THREE.BufferGeometry().setFromPoints([a.clone().setY(a.y + 0.01), b.clone().setY(b.y + 0.01)]);
@@ -53,6 +85,10 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   const [kalFrage, setKalFrage] = useState<{ a: THREE.Vector3; b: THREE.Vector3 } | null>(null);
   const [kalText, setKalText] = useState('');
   const [kollisionen, setKollisionen] = useState<Kollision[] | null>(null);
+  /** Plan neu laden (die Heizhaus-Erkennung kann eine andere PDF-Seite wählen) */
+  const [ladeZaehler, setLadeZaehler] = useState(0);
+  const [erkennt, setErkennt] = useState<string | null>(null);
+  const hh = useMemo(() => (plz.heizhaus ? liesHeizhaus(plz.heizhaus) : null), [plz.heizhaus]);
   const bereit = useRef(false);
 
   // 3D-Ansicht einmal anlegen
@@ -75,6 +111,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   const einpassen = () => ansicht.current?.alles(panelRef.current ? 354 : 0);
   useEffect(() => { einpassen(); }, [panelOffen]); // eslint-disable-line react-hooks/exhaustive-deps
   const letzte = useRef<Record<string, { kal: Kalibrierung; plz: Platzierung }>>({});
+  /** nach der Erkennung gewählte PDF-Seite je Plan (bis sie gespeichert ist) */
+  const seiteFuer = useRef<Record<string, number>>({});
   const ausstehend = useRef<{ id: string; kal: Kalibrierung; plz: Platzierung } | null>(null);
 
   // Planliste
@@ -102,7 +140,9 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     (async () => {
       try {
         const daten = await ablage.datei(projektId, eintrag.id);
-        const g = await ladePlan(eintrag.dateiname, daten, sitzung.ablage.art === 'server' ? dwgZuDxfServer : undefined);
+        const zuletztKal = letzte.current[eintrag.id]?.kal ?? eintrag.kalibrierung;
+        const seite = seiteFuer.current[eintrag.id] ?? zuletztKal?.pdf_seite ?? 1;
+        const g = await ladePlan(eintrag.dateiname, daten, sitzung.ablage.art === 'server' ? dwgZuDxfServer : undefined, seite);
         if (ab) return;
         a.planGruppe.add(g.objekt);
         setGeladen(g);
@@ -128,7 +168,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
       }
     })();
     return () => { ab = true; };
-  }, [aktivId, plaene, ablage, projektId, sitzung.ablage.art]);
+  }, [aktivId, plaene, ablage, projektId, sitzung.ablage.art, ladeZaehler]);
 
   // Kalibrierung auf den Plan, Platzierung auf den Verteiler anwenden
   useEffect(() => {
@@ -140,7 +180,20 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     // CAD-Modell mit Z oben aufrichten (Kind des Plans, damit Maßstab und Drehung weiter gelten)
     for (const kind of a.planGruppe.children) kind.rotation.x = kal.z_oben ? -Math.PI / 2 : 0;
     a.setzePlatzierung({ x: plz.x, z: plz.z, drehung_grad: plz.drehung_grad });
+    a.heizhausGruppe.rotation.y = (kal.drehung_grad * Math.PI) / 180;
+    a.heizhausGruppe.position.set(kal.versatz_x, 0, kal.versatz_z);
   }, [kal, plz]);
+
+  // Heizhaus zeichnen: inneres Objekt liegt so, dass es deckungsgleich auf der Planseite sitzt (Seitenmitte, Leserichtung)
+  useEffect(() => {
+    const a = ansicht.current;
+    if (!a) return;
+    leere(a.heizhausGruppe);
+    if (!hh) { a.planGruppe.visible = true; return; }
+    a.heizhausGruppe.add(heizhausInnen(hh));
+    // Aus einer Ansicht abgeleitet: Raum liegt nicht auf dem Planbild – Planbild ausblenden
+    a.planGruppe.visible = !hh.ansicht;
+  }, [hh, geladen]);
 
   // Ebenen ein-/ausblenden
   useEffect(() => { geladen?.ebenen.forEach((e) => { e.gruppe.visible = sichtbar[e.name] !== false; }); }, [sichtbar, geladen]);
@@ -251,6 +304,64 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     setKollisionen(pruefeKollision(aufbau, a.verteilerMatrix(), a.planGruppe));
   };
 
+  // ---------- Heizhaus aus dem Plan
+  const [aufstellText, setAufstellText] = useState<string | null>(null);
+  /** Verteiler im Heizhaus an die freie Wand stellen; übernimmt Raumhöhe und freie Wandlänge in die Prüfung */
+  const aufstellen = (roh: Heizhaus, k: Kalibrierung, basis: Platzierung): Platzierung => {
+    // Raumhöhe nur angenommen: die bisherige Eingabe gilt (sonst bliebe die Warnung „Verteiler höher als der Raum“ zu Unrecht aus)
+    const h: Heizhaus = roh.hoehe_angenommen && v.raum.hoehe_mm > 0
+      ? { ...roh, hoehe_mm: v.raum.hoehe_mm, hinweise: roh.hinweise.map((x) => (/^Raumhöhe nicht im Plan/.test(x) ? `Raumhöhe nicht im Plan – bisherige Raumhöhe ${m2(v.raum.hoehe_mm / 1000)} m beibehalten.` : x)) }
+      : roh;
+    const a = stelleVerteilerAuf(h, aufbau);
+    const neu: Platzierung = { ...basis, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 };
+    if (a) Object.assign(neu, heizhausZuSzene(h, k, a));
+    setAufstellText(a ? `${a.text}, freie Wand ${m2(a.wandlaenge_mm / 1000)} m` : null);
+    if (!a) notifications.show({ color: 'orange', message: 'Keine freie Wand gefunden, an die der Verteiler passt. Bitte per Klick platzieren.' });
+    if (!nurLesen) setze((w) => ae.aendereRaum(w, { ...(roh.hoehe_angenommen ? {} : { hoehe_mm: h.hoehe_mm }), ...(a ? { wandlaenge_mm: a.wandlaenge_mm } : {}) }));
+    return neu;
+  };
+  // aktueller Plan und Stand, auch nach langem Warten auf die Erkennung (keine veralteten Werte aus dem Klick-Zeitpunkt)
+  const aktivRef = useRef(aktivId);
+  aktivRef.current = aktivId;
+  const standRef = useRef({ kal, plz });
+  standRef.current = { kal, plz };
+  const heizhausErkennen = async () => {
+    const eintrag = plaene.find((p) => p.id === aktivId);
+    if (!eintrag) return;
+    setErkennt('Plan wird gelesen …');
+    try {
+      const daten = await ablage.datei(projektId, eintrag.id);
+      const { fund, meldungen } = await heizhausAusPdf(eintrag.dateiname, daten, (a, t) => setErkennt(`${t} … ${Math.round(Math.min(1, a) * 100)} %`));
+      if (!fund) {
+        notifications.show({ color: 'orange', title: 'Kein Heizhaus erkannt', autoClose: 12000, message: meldungen.slice(0, 4).join(' ') || 'Im Plan wurden keine Wände oder Raummaße gefunden.' });
+        return;
+      }
+      if (aktivRef.current !== eintrag.id) {
+        notifications.show({ color: 'orange', message: `Erkennung für „${eintrag.dateiname}“ verworfen: inzwischen ist ein anderer Plan gewählt.` });
+        return;
+      }
+      const { kal, plz } = standRef.current;
+      const h = fund.heizhaus;
+      // Aus einer Ansicht abgeleitet: Planbild bleibt ausgeblendet, Seite nicht wechseln (spart das Neuzeichnen großer Seiten)
+      const bisher = kal.pdf_seite ?? 1;
+      const seite = h.ansicht ? bisher : fund.seite;
+      const neuKal: Kalibrierung = { ...STANDARD_KALIBRIERUNG, massstab: h.mm_je_pt / 35.28, drehung_grad: h.ansicht ? 0 : -h.lesewinkel_grad, pdf_seite: seite };
+      const neuPlz = aufstellen(h, neuKal, plz);
+      // sofort merken und speichern: beim Seitenwechsel wird der Plan neu geladen und liest diesen Stand
+      letzte.current[eintrag.id] = { kal: neuKal, plz: neuPlz };
+      speichereJetzt(eintrag.id, neuKal, neuPlz);
+      setKal(neuKal);
+      setPlz(neuPlz);
+      if (seite !== bisher) { seiteFuer.current[eintrag.id] = seite; setLadeZaehler((n) => n + 1); }
+      setTimeout(() => einpassen(), 120);
+      notifications.show({ color: 'green', message: `Heizhaus erkannt (Seite ${fund.seite}): ${h.raeume.map((r) => `${r.name} ${m2((r.max[0] - r.min[0]) / 1000)} × ${m2((r.max[1] - r.min[1]) / 1000)} m`).join(', ')}, Raumhöhe ${m2(h.hoehe_mm / 1000)} m.` });
+    } catch (e) {
+      notifications.show({ color: 'red', message: `Erkennung fehlgeschlagen: ${(e as Error).message}` });
+    } finally {
+      setErkennt(null);
+    }
+  };
+
   const akzeptiert = useMemo(() => Object.keys(ENDUNGEN).map((e) => `.${e}`).join(','), []);
   const name = (id: string) => (id.startsWith('sammler') ? 'Sammler' : id === 'gestell' ? 'Gestell' : v.abgaenge.find((x) => x.id === id)?.name ?? id);
 
@@ -268,12 +379,20 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
           <Stack gap="sm">
             <Text size="xs" fw={600} c="dimmed" tt="uppercase">Kundenplan</Text>
             <Group gap="xs" wrap="nowrap">
-              <Select style={{ flex: 1 }} size="sm" placeholder="Noch kein Plan" value={aktivId} data={plaene.map((p) => ({ value: p.id, label: p.dateiname }))} onChange={setAktivId} allowDeselect={false} />
+              <Select style={{ flex: 1 }} size="sm" placeholder="Noch kein Plan" value={aktivId} data={plaene.map((p) => ({ value: p.id, label: p.dateiname }))} onChange={setAktivId} allowDeselect={false} disabled={!!erkennt} />
               {!nurLesen && aktivId && <Tooltip label="Plan entfernen"><ActionIcon variant="subtle" color="red" aria-label="Plan entfernen" onClick={() => void loeschen()}><IconTrash size={18} /></ActionIcon></Tooltip>}
             </Group>
             {!nurLesen && <FileButton onChange={(f) => void hochladen(f)} accept={akzeptiert}>{(p) => <Button variant="light" leftSection={<IconUpload size={16} />} {...p}>Plan hochladen</Button>}</FileButton>}
             <Text size="xs" c="dimmed">DXF, DWG*, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS (Punktwolke). *DWG nur mit Server-Konverter.</Text>
-            {geladen?.hinweis && <Alert color="orange" p="xs"><Text size="xs">{geladen.hinweis}</Text></Alert>}
+            {geladen?.hinweis && !hh && <Alert color="orange" p="xs"><Text size="xs">{geladen.hinweis}</Text></Alert>}
+            {aktivId && (
+              <HeizhausBereich hh={hh} nurLesen={nurLesen} erkennt={erkennt} aufstellText={aufstellText}
+                istPdf={artVon(plaene.find((p) => p.id === aktivId)?.dateiname ?? '') === 'pdf'}
+                onErkennen={() => void heizhausErkennen()}
+                onAendern={(neu) => { const h: Heizhaus = neu.hoehe_mm !== hh?.hoehe_mm ? { ...neu, hoehe_angenommen: undefined } : neu; setPlz((p) => ({ ...p, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 })); if (!nurLesen && h.hoehe_mm !== v.raum.hoehe_mm) setze((w) => ae.aendereRaum(w, { hoehe_mm: h.hoehe_mm })); }}
+                onAufstellen={() => { if (hh) setPlz(aufstellen(hh, kal, plz)); }}
+                onEntfernen={() => { setPlz((p) => ({ ...p, heizhaus: null })); setAufstellText(null); }} />
+            )}
 
             {geladen && (
               <>

@@ -114,3 +114,20 @@ export const PUMPENGRUPPE = {
 } as const;
 /** Abscheider (Schlamm/Luft) im Netzrücklauf: Durchmesser-Faktor zum Rohr und Bauhöhe, A */
 export const ABSCHEIDER = { faktor: 2.4, hoehe_mm: 380 } as const;
+
+/** Heizhaus aus dem Plan: angenommene Maße, wenn der Plan nichts angibt (A, jeweils als Hinweis „bitte prüfen“ angezeigt) */
+export const HEIZHAUS_ANNAHME = {
+  /** Türhöhe: Rohbau-Richtmaß 2010 mm nach DIN 18100 */
+  tuer_hoehe_mm: 2010,
+  tor_hoehe_mm: 3000,
+  durchbruch_hoehe_mm: 650,
+  kessel_hoehe_mm: 2000,
+  puffer_hoehe_mm: 2500,
+  raum_hoehe_mm: 3500,
+  /** Raumtiefe, wenn eine Ansicht keine Seitenansicht hat */
+  raum_tiefe_mm: 4000,
+  /** Aufstellung des Verteilers: Luft zur Wand, seitlich und Bedienraum davor */
+  wandabstand_mm: 100,
+  seitenluft_mm: 300,
+  bedienraum_mm: 800,
+} as const;

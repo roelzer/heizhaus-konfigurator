@@ -24,6 +24,8 @@ export class VerteilerAnsicht {
   readonly planGruppe = new THREE.Group();
   /** Hilfslinien und Marken (Messen, Kalibrieren, Durchbrüche) */
   readonly hilfsGruppe = new THREE.Group();
+  /** aus dem Plan erkanntes Heizhaus (eigene Gruppe: nicht mit dem Planmaßstab skaliert) */
+  readonly heizhausGruppe = new THREE.Group();
   private bodenKlick: ((p: THREE.Vector3) => void) | null = null;
   /** Verteiler-Lage im Plan (Phase 2): Position in m, Drehung um y in Grad */
   private platzierung = { x: 0, z: 0, drehung_grad: 0 };
@@ -81,7 +83,7 @@ export class VerteilerAnsicht {
     const boden = new THREE.GridHelper(40, 80, BODEN_FARBE, BODEN_FARBE);
     (boden.material as THREE.Material).opacity = 0.6;
     (boden.material as THREE.Material).transparent = true;
-    this.szene.add(boden, this.planGruppe, this.verteilerGruppe, this.beschriftungGruppe, this.hilfsGruppe);
+    this.szene.add(boden, this.planGruppe, this.heizhausGruppe, this.verteilerGruppe, this.beschriftungGruppe, this.hilfsGruppe);
 
     this.beobachter = new ResizeObserver(() => this.groesse());
     this.beobachter.observe(behaelter);
@@ -285,7 +287,7 @@ export class VerteilerAnsicht {
   /** Ganze Szene inkl. Plan einpassen. linksVerdeckt_px: Breite, die links von einem Bedienfeld überdeckt ist –
    *  das Bild wird dann in die freie Fläche rechts davon eingepasst. */
   alles(linksVerdeckt_px = 0) {
-    const box = new THREE.Box3().setFromObject(this.verteilerGruppe).union(new THREE.Box3().setFromObject(this.planGruppe));
+    const box = new THREE.Box3().setFromObject(this.verteilerGruppe).union(new THREE.Box3().setFromObject(this.planGruppe)).union(new THREE.Box3().setFromObject(this.heizhausGruppe));
     if (box.isEmpty()) return;
     const b = Math.max(1, this.behaelter.clientWidth);
     const h = Math.max(1, this.behaelter.clientHeight);
@@ -369,6 +371,7 @@ export class VerteilerAnsicht {
     leere(this.beschriftungGruppe);
     leere(this.planGruppe);
     leere(this.hilfsGruppe);
+    leere(this.heizhausGruppe);
     this.materialCache.forEach((m) => m.dispose());
     this.umgebung.dispose();
     this.hervorCache.forEach((m) => m.dispose());

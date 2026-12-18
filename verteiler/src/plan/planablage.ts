@@ -1,9 +1,10 @@
 /** Ablage der Kundenpläne: Einzelplatz in IndexedDB (Browser), sonst Server (/projekte/{id}/plaene). */
 import { anfrage } from '../daten/api';
+import type { Heizhaus } from '../kern/heizhaus';
 
-export interface Kalibrierung { massstab: number; versatz_x: number; versatz_z: number; drehung_grad: number; /** Modell mit Z-Achse oben (CAD) statt Y oben – wird aufgerichtet */ z_oben?: boolean }
+export interface Kalibrierung { massstab: number; versatz_x: number; versatz_z: number; drehung_grad: number; /** Modell mit Z-Achse oben (CAD) statt Y oben – wird aufgerichtet */ z_oben?: boolean; /** angezeigte PDF-Seite (Standard 1) */ pdf_seite?: number }
 export interface Durchbruch { x: number; y: number; z: number; breite_m: number; hoehe_m: number; text: string }
-export interface Platzierung { x: number; z: number; drehung_grad: number; durchbrueche: Durchbruch[]; raumhoehe_m: number | null }
+export interface Platzierung { x: number; z: number; drehung_grad: number; durchbrueche: Durchbruch[]; raumhoehe_m: number | null; /** aus dem Plan erkanntes Heizhaus (roh gespeichert, beim Laden mit liesHeizhaus prüfen) */ heizhaus?: Heizhaus | null }
 export interface PlanEintrag { id: string; dateiname: string; groesse_bytes: number; hochgeladen_am: string; kalibrierung: Kalibrierung | null; platzierung: Platzierung | null }
 
 export const STANDARD_KALIBRIERUNG: Kalibrierung = { massstab: 1, versatz_x: 0, versatz_z: 0, drehung_grad: 0 };
