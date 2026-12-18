@@ -155,7 +155,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
         setKal(zuletzt?.kal ?? eintrag.kalibrierung ?? { ...STANDARD_KALIBRIERUNG, massstab: g.massstabVorschlag ?? STANDARD_KALIBRIERUNG.massstab, ...(g.zObenVorschlag ? { z_oben: true } : {}) });
         setPlz(zuletzt?.plz ?? eintrag.platzierung ?? STANDARD_PLATZIERUNG);
         // frische Heizhaus-Datei: Heizhaus gleich übernehmen und den Verteiler aufstellen (einmal je Plan)
-        if (g.uebergabe && !zuletzt && !eintrag.platzierung?.heizhaus) uebernehmenFuer.current = eintrag.id;
+        if (g.uebergabe && !zuletzt && !eintrag.platzierung) uebernehmenFuer.current = eintrag.id;
         bereit.current = true;
         if (frisch.current === eintrag.id) frisch.current = null;
         setTimeout(() => einpassen(), 50);

@@ -154,3 +154,18 @@ describe('Verteiler auf den Platz aus dem Heizhaus-Konfigurator', () => {
     expect(r[1]).toBeCloseTo(0, -1);
   });
 });
+
+describe('Platzhalter frei im Raum', () => {
+  it('weit weg von jeder Wand: Verteiler bleibt mittig auf dem Platz, kein Ranrücken an die Wand', () => {
+    const aufbau = berechneAufbau(VORLAGEN[0].erzeuge());
+    const h = verteilerHuelle(aufbau);
+    const hh = liesUebergabe(beispiel())!.heizhaus;
+    const a = stelleVerteilerAnPlatz(hh, aufbau, { mitte_mm: [0, 0], drehung_grad: 0, laenge_mm: 2000 });
+    expect(a.text).not.toMatch(/Wand/);
+    const t = 0;
+    const mx = a.x_m * 1000 + ((h.x0 + h.x1) / 2) * Math.cos(t) + ((h.z0 + h.z1) / 2) * Math.sin(t);
+    const mz = a.z_m * 1000 + ((h.z0 + h.z1) / 2) * Math.cos(t);
+    expect(mx).toBeCloseTo(0, -1);
+    expect(mz).toBeCloseTo(0, -1);
+  });
+});

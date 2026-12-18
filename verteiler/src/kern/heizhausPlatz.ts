@@ -117,6 +117,9 @@ export function stelleVerteilerAuf(hh: Heizhaus, aufbau: Aufbau): Aufstellung | 
   };
 }
 
+/** so weit (zusätzlich zur Verteilertiefe) darf der Platzhalter von der Wand weg sein, damit der Verteiler an die Wand rückt */
+const PLATZ_WANDNAEHE_mm = 1000;
+
 /**
  * Verteiler an einen vorgegebenen Platz stellen (aus dem Heizhaus-Konfigurator: dort gesetzter Verteiler-Platzhalter).
  * Längs bleibt die Mitte des Platzhalters, gedreht wie vorgegeben. Steht dahinter eine Raumwand, kommt die Wandseite
@@ -132,7 +135,9 @@ export function stelleVerteilerAnPlatz(
   const raum = hh.raeume[hh.verteilerRaum];
   // Wandseite (+z) des Verteilers zeigt im Grundriss nach (sin, −cos)
   const n: [number, number] = [Math.sin(th), -Math.cos(th)];
-  const seite = raum ? seitenVon(raum).find((x) => x.n[0] * n[0] + x.n[1] * n[1] > 0.9) : undefined;
+  // nur eine Wand in der Nähe zählt: steht der Platzhalter frei im Raum, bleibt der Verteiler dort
+  const nah = (x: Seite) => Math.abs((x.waag ? platz.mitte_mm[1] : platz.mitte_mm[0]) - x.fest) <= h.z1 - h.z0 + PLATZ_WANDNAEHE_mm;
+  const seite = raum ? seitenVon(raum).find((x) => x.n[0] * n[0] + x.n[1] * n[1] > 0.9 && nah(x)) : undefined;
   let lokal: [number, number] = [cx, (h.z0 + h.z1) / 2];
   let ziel: [number, number] = [platz.mitte_mm[0], -platz.mitte_mm[1]];
   let wandlaenge = Math.round(Math.max(platz.laenge_mm, h.x1 - h.x0));
