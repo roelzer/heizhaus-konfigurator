@@ -4,6 +4,7 @@
 import { heizhausFuerVerteiler, uebergabeDateiname } from '../logik/verteiler-uebergabe.js';
 import { dateiHerunterladen } from '../export/download.js';
 import { element } from './dom.js';
+import { merkeHeizhaus } from './reiter.js';
 
 /** Schlüssel im Browser-Speicher; der Verteiler-Konfigurator liest ihn einmal und löscht ihn dann. */
 export const UEBERGABE_SCHLUESSEL = 'heizhaus-konfigurator:uebergabe';
@@ -38,7 +39,9 @@ export function erzeugeVerteilerUebergabe({ holeKonfig, speicher = null, oeffne 
       return;
     }
     hinweis.textContent = '';
-    (oeffne ?? ((adresse) => window.open(adresse, '_blank', 'noopener')))(VERTEILER_ADRESSE);
+    merkeHeizhaus(holeKonfig(), speicher ?? window.localStorage); // für den Reiter „Heizhaus“ drüben
+    // gleiches Fenster: Heizhaus und Verteiler sind zwei Reiter unter einem Link (Simon, 18.12.2026)
+    (oeffne ?? ((adresse) => window.location.assign(adresse)))(VERTEILER_ADRESSE);
   });
   dateiKnopf.addEventListener('click', () => {
     const konfig = holeKonfig();

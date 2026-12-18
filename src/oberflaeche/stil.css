@@ -63,6 +63,29 @@ body {
   z-index: var(--ebene-kopfleiste);
 }
 
+/* Ein Link, zwei Reiter: Heizhaus | Verteiler */
+.app-reiter {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--abstand-xxs);
+  gap: var(--abstand-xxs);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+  border-radius: var(--radius-klein);
+}
+
+.app-reiter-knopf {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--abstand-xxs) var(--abstand-s);
+  border-radius: var(--radius-klein);
+  font-weight: var(--schrift-schnitt-kraeftig);
+  color: var(--farbe-text);
+  text-decoration: none;
+}
+
+.app-reiter-knopf.aktiv { background: var(--farbe-text); color: var(--farbe-weiss); }
+a.app-reiter-knopf:hover { background: var(--farbe-linie); }
+
 .titel {
   margin: 0;
   font-size: var(--schrift-titel-px);

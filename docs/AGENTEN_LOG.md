@@ -440,3 +440,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 
 | 2026-12-18 | sicherheitspruefer | PR 13 Kopplung Heizhaus/Verteiler | 🟢 keine Befunde; Preview-URLs nicht durch Access geschützt (Cloudflare-Abfrage: previews_enabled=true, Access nur Hauptadresse) |
 | 2026-12-18 | reviewer (leicht) | PR 13 Kopplung Heizhaus/Verteiler | 🟡 keine blockierenden Befunde; behoben: erneutes Auto-Übernehmen nach „Heizhaus entfernen“, Platzhalter frei im Raum rückt nicht mehr an ferne Wand (Test) |
+| 2026-12-18 09:35 | reviewer (leicht, sonnet) | PR 14 zwei Reiter | 🟡 | 3 kleine Punkte: doppeltes Holen behoben (gleichen Plan wählen), leeres Heizhaus geprüft (kein Fehler, Test zwei-reiter-leer), letztes Projekt bleibt bewusst stehen (Kommentar) |
