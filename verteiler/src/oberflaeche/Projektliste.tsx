@@ -1,7 +1,8 @@
-import { ActionIcon, AppShell, Badge, Button, Card, FileButton, Group, Menu, Modal, Radio, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { ActionIcon, Alert, AppShell, Badge, Button, Card, FileButton, Group, Menu, Modal, Radio, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconBooks, IconDots, IconFileImport, IconLogout, IconPlus, IconSearch, IconUsers } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { nimmUebergabe, START_REITER_SCHLUESSEL, uebergabeDateiname, type HeizhausUebergabe } from '../kern/heizhausUebergabe';
 import type { EigeneVorlage } from '../daten/bibliothek';
 import type { ProjektKopf } from '../daten/ablage';
 import { liesVerteiler } from '../kern/speicher';
@@ -38,6 +39,14 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
   const [suche, setSuche] = useState('');
   const [neuOffen, setNeuOffen] = useState(false);
   const bearbeiten = darfBearbeiten(sitzung.benutzer);
+  /** Heizhaus aus dem Heizhaus-Konfigurator (Knopf dort, gleiche Adresse): einmal abholen und ein Projekt dazu anlegen */
+  const [uebergabe, setUebergabe] = useState<{ text: string; uebergabe: HeizhausUebergabe } | null>(null);
+  useEffect(() => {
+    if (!bearbeiten) return;
+    let u: ReturnType<typeof nimmUebergabe> = null;
+    try { u = nimmUebergabe(window.localStorage); } catch { u = null; }
+    if (u) { setUebergabe(u); setNeuOffen(true); }
+  }, [bearbeiten]);
 
   const laden = async () => {
     try { setListe(await sitzung.ablage.liste(suche)); } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); setListe([]); }
@@ -109,14 +118,15 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
             ))}
           </SimpleGrid>
         </Stack>
-        <NeuesProjekt offen={neuOffen} schliessen={() => setNeuOffen(false)} sitzung={sitzung} fertig={oeffne} />
+        <NeuesProjekt offen={neuOffen} schliessen={() => { setNeuOffen(false); setUebergabe(null); }} sitzung={sitzung} fertig={oeffne} uebergabe={uebergabe} />
       </AppShell.Main>
     </AppShell>
   );
 }
 
-function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; schliessen: () => void; sitzung: Sitzung; fertig: (id: string) => void }) {
+function NeuesProjekt({ offen, schliessen, sitzung, fertig, uebergabe = null }: { offen: boolean; schliessen: () => void; sitzung: Sitzung; fertig: (id: string) => void; uebergabe?: { text: string; uebergabe: HeizhausUebergabe } | null }) {
   const [name, setName] = useState('');
+  useEffect(() => { if (uebergabe) setName(uebergabe.uebergabe.name); }, [uebergabe]);
   const [kunde, setKunde] = useState('');
   const [ort, setOrt] = useState('');
   const [vorlage, setVorlage] = useState('heizhaus-400');
@@ -135,7 +145,7 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
     try {
       if (ausUnterlagen && !unterlagen.vorschlag) throw new Error('Noch kein Abgang erkannt – bitte Unterlagen oder Angaben ergänzen.');
       const v = ausUnterlagen && unterlagen.vorschlag ? unterlagen.vorschlag.verteiler : (alle.find((x) => x.id === vorlage) ?? alle[0]).erzeuge();
-      const notiz = ausUnterlagen ? `Vorschlag aus Unterlagen: ${unterlagen.dateien.map((f) => f.name).join(', ') || 'Textangaben'}`.slice(0, 200) : '';
+      const notiz = uebergabe ? `Heizhaus aus dem Heizhaus-Konfigurator: ${uebergabe.uebergabe.name}`.slice(0, 200) : ausUnterlagen ? `Vorschlag aus Unterlagen: ${unterlagen.dateien.map((f) => f.name).join(', ') || 'Textangaben'}`.slice(0, 200) : '';
       const p = await sitzung.ablage.neu({ name: name.trim() || v.name, kunde: kunde.trim(), ort: ort.trim(), notiz, verteiler: v });
       if (ausUnterlagen) {
         // Pläne gleich in den Kundenplan legen, damit der Konstrukteur den Platz prüfen kann
@@ -145,6 +155,17 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
         for (const f of plaene) await planAblage.hochladen(p.id, f).catch(() => fehler.push(f.name));
         if (fehler.length) notifications.show({ color: 'yellow', message: `Nicht in den Kundenplan übernommen: ${fehler.join(', ')}` });
         else if (plaene.length) notifications.show({ message: `${plaene.length} Plan${plaene.length === 1 ? '' : 'dateien'} im Reiter Kundenplan abgelegt.` });
+      }
+      if (uebergabe) {
+        // Heizhaus als Kundenplan ablegen; der Kundenplan übernimmt es beim ersten Öffnen und stellt den Verteiler auf
+        const planAblage = sitzung.ablage.art === 'server' ? serverPlanAblage : lokalePlanAblage;
+        const datei = new File([uebergabe.text], uebergabeDateiname(uebergabe.uebergabe), { type: 'application/json' });
+        try {
+          await planAblage.hochladen(p.id, datei);
+          try { sessionStorage.setItem(START_REITER_SCHLUESSEL, 'plan'); } catch { /* egal: startet dann in 3D */ }
+        } catch (e) {
+          notifications.show({ color: 'yellow', message: `Heizhaus nicht in den Kundenplan übernommen: ${(e as Error).message}` });
+        }
       }
       schliessen();
       fertig(p.id);
@@ -157,6 +178,11 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
   return (
     <Modal opened={offen} onClose={schliessen} title="Neues Projekt" size={ausUnterlagen ? "xl" : "lg"}>
       <Stack>
+        {uebergabe && (
+          <Alert color="blue" title={`${uebergabe.uebergabe.name} aus dem Heizhaus-Konfigurator`}>
+            <Text size="sm">{heizhausText(uebergabe.uebergabe)} Es kommt in den Reiter „Kundenplan“, der Verteiler wird {uebergabe.uebergabe.verteilerPlatz ? 'an den Platz des Verteilers aus dem Heizhaus' : 'an die längste freie Wand'} gestellt.</Text>
+          </Alert>
+        )}
         <TextInput label="Projektname" placeholder="z. B. 12345 Musterort – Heizhaus" value={name} maxLength={120} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
         <Group grow>
           <TextInput label="Kunde" value={kunde} maxLength={120} onChange={(e) => setKunde(e.currentTarget.value)} />
@@ -179,4 +205,16 @@ function NeuesProjekt({ offen, schliessen, sitzung, fertig }: { offen: boolean; 
       </Stack>
     </Modal>
   );
+}
+
+function heizhausText(u: HeizhausUebergabe): string {
+  const r = u.heizhaus.raeume[0];
+  const m = (x: number) => (x / 1000).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const zahl = (n: number, ein: string, mehr: string) => `${n} ${n === 1 ? ein : mehr}`;
+  const teile = [
+    r ? `Innen ${m(r.max[0] - r.min[0])} × ${m(r.max[1] - r.min[1])} m, Raumhöhe ${m(u.heizhaus.hoehe_mm)} m` : '',
+    zahl(u.heizhaus.oeffnungen.length, 'Öffnung', 'Öffnungen'),
+    zahl(u.heizhaus.objekte.length, 'Einbau', 'Einbauten'),
+  ].filter(Boolean);
+  return `${teile.join(', ')}.`;
 }

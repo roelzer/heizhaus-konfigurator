@@ -1,5 +1,6 @@
 /** Editor eines Projekts: Bauteilbaum, 3D/Stückliste/Prüfung/Kundenplan, Eigenschaften, Rückgängig, automatisches Speichern. */
 import { ActionIcon, AppShell, Badge, Button, Group, Loader, Menu, Modal, Stack, Table, Tabs, Text, TextInput, Tooltip } from '@mantine/core';
+import { START_REITER_SCHLUESSEL } from '../kern/heizhausUebergabe';
 import { notifications } from '@mantine/notifications';
 import { IconArrowBackUp, IconArrowForwardUp, IconChevronLeft, IconDownload, IconHistory } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -32,7 +33,15 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const [projekt, setProjekt] = useState<Projekt | null>(null);
   const [verlauf, setVerlauf] = useState<Verlauf<Verteiler> | null>(null);
   const [auswahl, setAuswahl] = useState<string | null>(null);
-  const [tab, setTab] = useState<string | null>('3d');
+  const [tab, setTab] = useState<string | null>(() => {
+    // nach dem Anlegen aus dem Heizhaus-Konfigurator gleich das Heizhaus im Kundenplan zeigen (einmalig)
+    try {
+      const t = sessionStorage.getItem(START_REITER_SCHLUESSEL);
+      sessionStorage.removeItem(START_REITER_SCHLUESSEL);
+      if (t === 'plan') return 'plan';
+    } catch { /* Sitzungsspeicher gesperrt */ }
+    return '3d';
+  });
   const [speicher, setSpeicher] = useState<Speicherzustand>('gespeichert');
   const [staendeOffen, setStaendeOffen] = useState(false);
   const [schriftfeldOffen, setSchriftfeldOffen] = useState(false);

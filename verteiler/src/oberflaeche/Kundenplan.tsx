@@ -10,7 +10,8 @@ import type { Aufbau } from '../kern/aufbau';
 import type { Verteiler } from '../kern/modell';
 import { kalibrierFaktor, liesZahl } from '../plan/kalibrierung';
 import { liesHeizhaus, type Heizhaus } from '../kern/heizhaus';
-import { stelleVerteilerAuf } from '../kern/heizhausPlatz';
+import { stelleVerteilerAnPlatz, stelleVerteilerAuf } from '../kern/heizhausPlatz';
+import { rueckweg, type HeizhausUebergabe, type VerteilerPlatz } from '../kern/heizhausUebergabe';
 import { heizhausObjekt } from '../ansicht3d/heizhaus3d';
 import { HeizhausBereich } from './HeizhausBereich';
 import { pruefeKollision, type Kollision } from '../plan/kollision';
@@ -89,6 +90,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   const [ladeZaehler, setLadeZaehler] = useState(0);
   const [erkennt, setErkennt] = useState<string | null>(null);
   const hh = useMemo(() => (plz.heizhaus ? liesHeizhaus(plz.heizhaus) : null), [plz.heizhaus]);
+  /** Plan-Id, deren Heizhaus-Datei nach dem Laden automatisch übernommen wird */
+  const uebernehmenFuer = useRef<string | null>(null);
   const bereit = useRef(false);
 
   // 3D-Ansicht einmal anlegen
@@ -151,6 +154,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
         const zuletzt = letzte.current[eintrag.id];
         setKal(zuletzt?.kal ?? eintrag.kalibrierung ?? { ...STANDARD_KALIBRIERUNG, massstab: g.massstabVorschlag ?? STANDARD_KALIBRIERUNG.massstab, ...(g.zObenVorschlag ? { z_oben: true } : {}) });
         setPlz(zuletzt?.plz ?? eintrag.platzierung ?? STANDARD_PLATZIERUNG);
+        // frische Heizhaus-Datei: Heizhaus gleich übernehmen und den Verteiler aufstellen (einmal je Plan)
+        if (g.uebergabe && !zuletzt && !eintrag.platzierung?.heizhaus) uebernehmenFuer.current = eintrag.id;
         bereit.current = true;
         if (frisch.current === eintrag.id) frisch.current = null;
         setTimeout(() => einpassen(), 50);
@@ -307,12 +312,12 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
   // ---------- Heizhaus aus dem Plan
   const [aufstellText, setAufstellText] = useState<string | null>(null);
   /** Verteiler im Heizhaus an die freie Wand stellen; übernimmt Raumhöhe und freie Wandlänge in die Prüfung */
-  const aufstellen = (roh: Heizhaus, k: Kalibrierung, basis: Platzierung): Platzierung => {
+  const aufstellen = (roh: Heizhaus, k: Kalibrierung, basis: Platzierung, platz: VerteilerPlatz | null = null): Platzierung => {
     // Raumhöhe nur angenommen: die bisherige Eingabe gilt (sonst bliebe die Warnung „Verteiler höher als der Raum“ zu Unrecht aus)
     const h: Heizhaus = roh.hoehe_angenommen && v.raum.hoehe_mm > 0
       ? { ...roh, hoehe_mm: v.raum.hoehe_mm, hinweise: roh.hinweise.map((x) => (/^Raumhöhe nicht im Plan/.test(x) ? `Raumhöhe nicht im Plan – bisherige Raumhöhe ${m2(v.raum.hoehe_mm / 1000)} m beibehalten.` : x)) }
       : roh;
-    const a = stelleVerteilerAuf(h, aufbau);
+    const a = platz ? stelleVerteilerAnPlatz(h, aufbau, platz) : stelleVerteilerAuf(h, aufbau);
     const neu: Platzierung = { ...basis, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 };
     if (a) Object.assign(neu, heizhausZuSzene(h, k, a));
     setAufstellText(a ? `${a.text}, freie Wand ${m2(a.wandlaenge_mm / 1000)} m` : null);
@@ -362,6 +367,26 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     }
   };
 
+  /** Heizhaus aus dem Heizhaus-Konfigurator übernehmen: Maßstab 1:1, Verteiler auf den dort gesetzten Platz */
+  const uebernehmen = (u: HeizhausUebergabe) => {
+    const eintrag = plaene.find((p) => p.id === aktivId);
+    if (!eintrag || nurLesen) return;
+    const neuKal: Kalibrierung = { ...STANDARD_KALIBRIERUNG };
+    const neuPlz = aufstellen(u.heizhaus, neuKal, { ...STANDARD_PLATZIERUNG, durchbrueche: plz.durchbrueche }, u.verteilerPlatz);
+    letzte.current[eintrag.id] = { kal: neuKal, plz: neuPlz };
+    speichereJetzt(eintrag.id, neuKal, neuPlz);
+    setKal(neuKal);
+    setPlz(neuPlz);
+    setTimeout(() => einpassen(), 120);
+    const r = u.heizhaus.raeume[0];
+    notifications.show({ color: 'green', message: `${u.name} übernommen: ${m2((r.max[0] - r.min[0]) / 1000)} × ${m2((r.max[1] - r.min[1]) / 1000)} m innen, Raumhöhe ${m2(u.heizhaus.hoehe_mm / 1000)} m.` });
+  };
+  useEffect(() => {
+    if (!geladen?.uebergabe || uebernehmenFuer.current !== aktivId) return;
+    uebernehmenFuer.current = null;
+    uebernehmen(geladen.uebergabe);
+  }, [geladen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const akzeptiert = useMemo(() => Object.keys(ENDUNGEN).map((e) => `.${e}`).join(','), []);
   const name = (id: string) => (id.startsWith('sammler') ? 'Sammler' : id === 'gestell' ? 'Gestell' : v.abgaenge.find((x) => x.id === id)?.name ?? id);
 
@@ -383,12 +408,13 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
               {!nurLesen && aktivId && <Tooltip label="Plan entfernen"><ActionIcon variant="subtle" color="red" aria-label="Plan entfernen" onClick={() => void loeschen()}><IconTrash size={18} /></ActionIcon></Tooltip>}
             </Group>
             {!nurLesen && <FileButton onChange={(f) => void hochladen(f)} accept={akzeptiert}>{(p) => <Button variant="light" leftSection={<IconUpload size={16} />} {...p}>Plan hochladen</Button>}</FileButton>}
-            <Text size="xs" c="dimmed">DXF, DWG*, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS (Punktwolke). *DWG nur mit Server-Konverter.</Text>
+            <Text size="xs" c="dimmed">DXF, DWG*, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS (Punktwolke), Heizhaus-Datei (.heizhaus.json). *DWG nur mit Server-Konverter.</Text>
             {geladen?.hinweis && !hh && <Alert color="orange" p="xs"><Text size="xs">{geladen.hinweis}</Text></Alert>}
             {aktivId && (
               <HeizhausBereich hh={hh} nurLesen={nurLesen} erkennt={erkennt} aufstellText={aufstellText}
                 istPdf={artVon(plaene.find((p) => p.id === aktivId)?.dateiname ?? '') === 'pdf'}
-                onErkennen={() => void heizhausErkennen()}
+                ausDatei={!!geladen?.uebergabe} rueckweg={geladen?.uebergabe ? rueckweg(geladen.uebergabe, window.location.pathname) : null}
+                onErkennen={() => { if (geladen?.uebergabe) uebernehmen(geladen.uebergabe); else void heizhausErkennen(); }}
                 onAendern={(neu) => { const h: Heizhaus = neu.hoehe_mm !== hh?.hoehe_mm ? { ...neu, hoehe_angenommen: undefined } : neu; setPlz((p) => ({ ...p, heizhaus: h, raumhoehe_m: h.hoehe_mm / 1000 })); if (!nurLesen && h.hoehe_mm !== v.raum.hoehe_mm) setze((w) => ae.aendereRaum(w, { hoehe_mm: h.hoehe_mm })); }}
                 onAufstellen={() => { if (hh) setPlz(aufstellen(hh, kal, plz)); }}
                 onEntfernen={() => { setPlz((p) => ({ ...p, heizhaus: null })); setAufstellText(null); }} />

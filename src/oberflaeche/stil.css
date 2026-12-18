@@ -911,3 +911,13 @@ body {
 .rauchrohr-zeile[aria-selected="true"] { border-left-color: var(--farbe-fokus); }
 .rauchrohr-zeile:focus-visible { outline: var(--masse-fokusRing_px) solid var(--farbe-fokus); outline-offset: calc(-1 * var(--masse-fokusRing_px)); }
 .rauchrohr-masse { color: var(--farbe-textLeise); font-size: var(--schrift-textKlein-px); font-variant-numeric: var(--schrift-zahlenTabellarisch); }
+
+/* ---------- Übergabe an den Verteiler-Konfigurator (in „3 Speichern“) ---------- */
+.verteiler-uebergabe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-xs);
+  margin-top: var(--abstand-m);
+}
+.verteiler-uebergabe h3 { margin: 0; }
+.verteiler-uebergabe p { margin: 0; }

@@ -1,24 +1,29 @@
 /** Bedienfeld „Heizhaus aus dem Plan“ im Kundenplan: erkennen, prüfen, korrigieren, Verteiler aufstellen. */
-import { ActionIcon, Alert, Button, Divider, Group, Loader, NumberInput, Stack, Text } from '@mantine/core';
-import { IconBuildingFactory2, IconTrash } from '@tabler/icons-react';
+import { ActionIcon, Alert, Anchor, Button, Divider, Group, Loader, NumberInput, Stack, Text } from '@mantine/core';
+import { IconArrowBackUp, IconBuildingFactory2, IconTrash } from '@tabler/icons-react';
 import type { Heizhaus } from '../kern/heizhaus';
 
 const m = (mm: number) => (mm / 1000).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const OEFFNUNG_NAME = { tor: 'Tor', tuer: 'Tür', durchbruch: 'Durchbruch' } as const;
 
-export function HeizhausBereich({ hh, istPdf, nurLesen, erkennt, aufstellText, onErkennen, onAendern, onAufstellen, onEntfernen }: {
+export function HeizhausBereich({ hh, istPdf, ausDatei = false, rueckweg = null, nurLesen, erkennt, aufstellText, onErkennen, onAendern, onAufstellen, onEntfernen }: {
   hh: Heizhaus | null; istPdf: boolean; nurLesen: boolean; erkennt: string | null; aufstellText: string | null;
+  /** Plan ist eine Heizhaus-Datei aus dem Heizhaus-Konfigurator: übernehmen statt erkennen */
+  ausDatei?: boolean;
+  /** Link zurück zum Heizhaus-Konfigurator (gleiche Adresse) */
+  rueckweg?: string | null;
   onErkennen: () => void; onAendern: (h: Heizhaus) => void; onAufstellen: () => void; onEntfernen: () => void;
 }) {
   const mm = (x: number | string) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 1000) : null);
   return (
     <>
-      <Divider label="Heizhaus aus dem Plan" labelPosition="left" />
-      {!hh && <Text size="xs" c="dimmed">Liest Wände, Maße, Raumhöhe, Tore, Kessel und Puffer aus dem PDF und baut das Heizhaus in 3D. Der Verteiler wird an eine freie Wand gestellt.</Text>}
-      <Button variant={hh ? 'default' : 'light'} leftSection={<IconBuildingFactory2 size={16} />} disabled={nurLesen || !istPdf || !!erkennt} onClick={onErkennen}>
-        {hh ? 'Neu erkennen' : 'Heizhaus erkennen'}
+      <Divider label={ausDatei ? 'Heizhaus aus dem Heizhaus-Konfigurator' : 'Heizhaus aus dem Plan'} labelPosition="left" />
+      {!hh && !ausDatei && <Text size="xs" c="dimmed">Liest Wände, Maße, Raumhöhe, Tore, Kessel und Puffer aus dem PDF und baut das Heizhaus in 3D. Der Verteiler wird an eine freie Wand gestellt.</Text>}
+      <Button variant={hh ? 'default' : 'light'} leftSection={<IconBuildingFactory2 size={16} />} disabled={nurLesen || !(istPdf || ausDatei) || !!erkennt} onClick={onErkennen}>
+        {ausDatei ? (hh ? 'Neu übernehmen' : 'Heizhaus übernehmen') : hh ? 'Neu erkennen' : 'Heizhaus erkennen'}
       </Button>
-      {!istPdf && <Text size="xs" c="dimmed">Geht mit PDF-Plänen (Grundriss oder Werkstattplan mit Raumansicht).</Text>}
+      {!istPdf && !ausDatei && <Text size="xs" c="dimmed">Geht mit PDF-Plänen (Grundriss oder Werkstattplan mit Raumansicht) und Heizhaus-Dateien aus dem Heizhaus-Konfigurator.</Text>}
+      {rueckweg && <Anchor size="sm" href={rueckweg} target="_blank" rel="noopener noreferrer"><Group gap={4}><IconArrowBackUp size={16} />Heizhaus im Heizhaus-Konfigurator öffnen</Group></Anchor>}
       {erkennt && <Group gap="xs"><Loader size="xs" /><Text size="xs">{erkennt}</Text></Group>}
       {hh && (
         <Stack gap={6}>

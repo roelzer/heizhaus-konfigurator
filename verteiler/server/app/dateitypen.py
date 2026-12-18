@@ -11,7 +11,7 @@ import unicodedata
 PLAN_ENDUNGEN = {
     "dxf": "dxf", "dwg": "dwg", "pdf": "pdf", "png": "png", "jpg": "jpeg", "jpeg": "jpeg",
     "ifc": "iso10303", "step": "iso10303", "stp": "iso10303", "obj": "text", "gltf": "json", "glb": "glb",
-    "las": "las",
+    "las": "las", "json": "json",  # json: Heizhaus-Datei aus dem Heizhaus-Konfigurator (*.heizhaus.json)
 }
 MODELL_ENDUNGEN = {"glb": "glb", "gltf": "json", "step": "iso10303", "stp": "iso10303"}
 
