@@ -437,3 +437,6 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-03 08:56 | ▶ | sicherheitspruefer | Sicherheit: Plan Auftrag 2 [opus] |
 | 2026-12-03 08:56 | ■  | ? | main ist übernommen  ([Bericht](docs/pruefberichte/20261203-085643--a01ed92ccf3e080e4.md)) |
 | 2026-12-03 08:58 | ■  | designer |  ([Bericht](docs/pruefberichte/20261203-085804-designer-af7db40af8d1de140.md)) |
+
+| 2026-12-18 | sicherheitspruefer | PR 13 Kopplung Heizhaus/Verteiler | 🟢 keine Befunde; Preview-URLs nicht durch Access geschützt (Cloudflare-Abfrage: previews_enabled=true, Access nur Hauptadresse) |
+| 2026-12-18 | reviewer (leicht) | PR 13 Kopplung Heizhaus/Verteiler | 🟡 keine blockierenden Befunde; behoben: erneutes Auto-Übernehmen nach „Heizhaus entfernen“, Platzhalter frei im Raum rückt nicht mehr an ferne Wand (Test) |
