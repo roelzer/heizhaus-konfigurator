@@ -21,6 +21,13 @@ Der Server läuft auf `http://127.0.0.1:8090`. Im Entwicklungsbetrieb leitet `np
 
 Für den Betrieb im Firmennetz: `npm run build` erzeugt `verteiler/dist`; der Server liefert diese Oberfläche im Produktionsbetrieb selbst aus (eine Adresse für alles).
 
+## Mit dem Heizhaus-Konfigurator koppeln
+
+- Online liegt der Verteiler-Konfigurator unter `/verteiler/` derselben Adresse wie der Heizhaus-Konfigurator (der Cloudflare-Build baut beide).
+- Im Heizhaus-Konfigurator unter „3 Speichern“ → „Verteiler planen“: Es öffnet sich der Verteiler-Konfigurator mit „Neues Projekt“. Das Heizhaus (Wände, Tore, Türen, Kessel, Puffer, Raumhöhe) kommt als Kundenplan mit, der Verteiler steht an der Stelle des dort gesetzten Verteilers bzw. an der längsten freien Wand.
+- Lokal oder auf einem anderen Rechner: „Heizhaus-Datei speichern“ und die Datei `*.heizhaus.json` im Reiter „Kundenplan“ hochladen.
+- Zurück: Im Kundenplan „Heizhaus im Heizhaus-Konfigurator öffnen“ (nur online unter `/verteiler/`).
+
 ## Befehle
 | Befehl | Wirkung |
 |---|---|

@@ -37,6 +37,7 @@ import { liesAdresse, schreibeAdresse } from './adresszeile.js';
 import { erzeugeSchema } from './schema-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
+import { erzeugeVerteilerUebergabe } from './verteiler-knopf.js';
 import { erzeugeMeldungsplatz } from './meldung.js';
 import { erzeugeHilfe } from './hilfe.js';
 import { setzeTokenVariablen } from './tokens-css.js';
@@ -218,6 +219,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const pngKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'png-knopf' });
   const pdfKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'pdf-knopf' });
   const exportHinweis = element('p', { class: 'hilfetext' });
+  const verteilerUebergabe = erzeugeVerteilerUebergabe({ holeKonfig: () => konfig });
   const speichernAbschnitt = element('section', { class: 'abschnitt' }, [
     element('h2', { class: 'abschnitt-titel', text: TEXT.abschnittSpeichern }),
     element('label', { class: 'feld-beschriftung' }, [
@@ -230,6 +232,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     ]),
     element('div', { class: 'export-knoepfe' }, [pngKnopf, pdfKnopf]),
     exportHinweis,
+    verteilerUebergabe.element,
   ]);
 
   const heiztechnik = erzeugeHeiztechnik(idPraefix, {

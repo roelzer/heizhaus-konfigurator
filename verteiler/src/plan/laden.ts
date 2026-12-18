@@ -8,8 +8,9 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { liesDxf } from './dxf';
 import { liesLas } from './las';
 import type { WorkerAntwort, WorkerNetz } from './cad-worker';
+import { liesUebergabeText, type HeizhausUebergabe } from '../kern/heizhausUebergabe';
 
-export type PlanArt = 'bild' | 'pdf' | 'dxf' | 'dwg' | 'gltf' | 'obj' | 'ifc' | 'step' | 'las';
+export type PlanArt = 'bild' | 'pdf' | 'dxf' | 'dwg' | 'gltf' | 'obj' | 'ifc' | 'step' | 'las' | 'heizhaus';
 export interface GeladenerPlan {
   objekt: THREE.Group;
   art: PlanArt;
@@ -22,6 +23,8 @@ export interface GeladenerPlan {
   massstabVorschlag?: number;
   /** Vorschlag „Z-Achse oben“ (nur OBJ, aus der Form geraten) */
   zObenVorschlag?: boolean;
+  /** Heizhaus aus dem Heizhaus-Konfigurator (Datei *.heizhaus.json) */
+  uebergabe?: HeizhausUebergabe;
 }
 
 /** OBJ hat keine feste Hochachse. Ein Raum ist meist breiter und tiefer als hoch: Ist die Y-Ausdehnung
@@ -46,7 +49,7 @@ export function einheitAusGroesse(groesse: [number, number, number]): { faktor: 
 
 export const ENDUNGEN: Record<string, PlanArt> = {
   png: 'bild', jpg: 'bild', jpeg: 'bild', pdf: 'pdf', dxf: 'dxf', dwg: 'dwg', gltf: 'gltf', glb: 'gltf',
-  obj: 'obj', ifc: 'ifc', step: 'step', stp: 'step', las: 'las',
+  obj: 'obj', ifc: 'ifc', step: 'step', stp: 'step', las: 'las', json: 'heizhaus',
 };
 export const MAX_PLAN_BYTES = 100 * 1024 * 1024;
 
@@ -63,7 +66,7 @@ export function dekodiere(daten: ArrayBuffer): string {
 export async function ladePlan(dateiname: string, daten: ArrayBuffer, dwgZuDxf?: (d: ArrayBuffer) => Promise<string>, pdfSeite = 1): Promise<GeladenerPlan> {
   if (daten.byteLength > MAX_PLAN_BYTES) throw new Error('Datei ist größer als 100 MB.');
   const art = artVon(dateiname);
-  if (!art) throw new Error('Dateiformat wird nicht unterstützt. Möglich: DXF, DWG, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS.');
+  if (!art) throw new Error('Dateiformat wird nicht unterstützt. Möglich: DXF, DWG, PDF, PNG, JPG, IFC, STEP, OBJ, GLTF/GLB, LAS und Heizhaus-Dateien (.heizhaus.json).');
   switch (art) {
     case 'bild': return ladeBild(daten);
     case 'pdf': return ladePdf(daten, pdfSeite);
@@ -77,7 +80,15 @@ export async function ladePlan(dateiname: string, daten: ArrayBuffer, dwgZuDxf?:
     case 'ifc': return ladeIfc(daten);
     case 'step': return ladeStep(daten);
     case 'las': return ladeLasObjekt(daten);
+    case 'heizhaus': return ladeHeizhausDatei(daten);
   }
+}
+
+/** Heizhaus-Datei: kein Planbild, das Heizhaus selbst zeichnet der Kundenplan aus der Übergabe */
+function ladeHeizhausDatei(daten: ArrayBuffer): GeladenerPlan {
+  const u = liesUebergabeText(dekodiere(daten));
+  if (!u) throw new Error('Das ist keine Heizhaus-Datei aus dem Heizhaus-Konfigurator (oder sie ist beschädigt).');
+  return { objekt: gruppe('Plan'), art: 'heizhaus', dimension: '2d', ebenen: [], hinweis: '', uebergabe: u };
 }
 
 function gruppe(name: string) { const g = new THREE.Group(); g.name = name; return g; }

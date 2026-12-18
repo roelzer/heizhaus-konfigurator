@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm --prefix verteiler ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund && npm --prefix verteiler run build -- --outDir ../dist/verteiler --emptyOutDir",
     "preview": "vite preview",
     "test": "vitest run"
   },
