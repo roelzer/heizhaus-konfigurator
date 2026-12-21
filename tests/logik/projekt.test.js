@@ -12,7 +12,7 @@ import {
 const JETZT = new Date(2026, 11, 21, 14, 5);
 const HAUS = setzeDach(setzeAlleWaende(erzeugeKonfiguration(2, 1)), true);
 const KOPF = { kunde: 'Nahwärme Musterdorf eG', ort: 'Musterdorf', projektNr: '26-104', bearbeiter: 'SR', planstand: 'B', datum: '2026-12-21' };
-const VERTEILER = { id: 'pabc123', name: 'Verteiler 400 kW', kunde: 'Musterkunde', ort: 'Musterdorf', notiz: '', version: 3, verteiler: { abgaenge: [] } };
+const VERTEILER = { id: 'pabc123', name: 'Verteiler 400 kW', kunde: 'Musterkunde', ort: 'Musterdorf', notiz: '', version: 3, verteiler: { version: 1, abgaenge: [] } };
 
 const datei = (inhalt) => JSON.stringify(inhalt);
 const gueltig = (zusatz = {}) => ({ art: PROJEKT_ART, version: 1, projekt: 'Heizhaus Nord', kopf: KOPF, heizhaus: 'v=1&r=1x1&w=&d=0', verteiler: null, ...zusatz });
@@ -82,6 +82,7 @@ describe('Projektdatei speichern und öffnen', () => {
     ['Heizhaus fehlt', datei(gueltig({ heizhaus: undefined }))],
     ['Verteiler ohne Inhalt', datei(gueltig({ verteiler: { name: 'x' } }))],
     ['Verteiler als Text', datei(gueltig({ verteiler: 'x' }))],
+    ['Verteiler in fremdem Format', datei(gueltig({ verteiler: { name: 'x', verteiler: { version: 2 } } }))],
   ])('keine lesbare Projektdatei (%s) → verständlicher Fehler, keine Ausnahme anderer Art', (_, text) => {
     expect(() => liesProjektDatei(text)).toThrow(ProjektDateiFehler);
   });
@@ -118,7 +119,8 @@ describe('Dateiname der Projektdatei', () => {
   it('Projekt-Nr. und Planstand, sonst Raster; nur sichere Zeichen', () => {
     expect(projektDateiname(KOPF, HAUS, JETZT)).toBe('heizhausprojekt_26-104_B_2026-12-21.json');
     expect(projektDateiname({}, HAUS, JETZT)).toBe('heizhausprojekt_2x1_2026-12-21.json');
-    expect(projektDateiname({ projektNr: '../../etc/passwd', planstand: 'Ä 1' }, HAUS, JETZT)).toBe('heizhausprojekt_etc-passwd_A-1_2026-12-21.json');
+    expect(projektDateiname({ projektNr: '../../etc/passwd', planstand: 'Ä 1' }, HAUS, JETZT)).toBe('heizhausprojekt_etc-passwd_Ae-1_2026-12-21.json');
+    expect(projektDateiname({ projektNr: 'Müller Straße' }, HAUS, JETZT)).toBe('heizhausprojekt_Mueller-Strasse_2026-12-21.json');
     expect(projektDateiname({ projektNr: '///' }, HAUS, JETZT)).toBe('heizhausprojekt_2x1_2026-12-21.json');
   });
 });

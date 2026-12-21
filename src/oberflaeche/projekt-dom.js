@@ -19,6 +19,7 @@ const TEXT = Object.freeze({
   dateiHilfe: 'Die Projektdatei enthält Heizhaus, Projektangaben und den zuletzt geöffneten Verteiler.',
   gespeichert: (name, mitVerteiler) => `Gespeichert als „${name}“${mitVerteiler ? ' (mit Verteiler)' : ''}.`,
   geoeffnet: 'Projekt geöffnet.',
+  heizhausKaputt: 'Projekt geöffnet, aber das Heizhaus in der Datei war beschädigt: Es wurde die Startkonfiguration geladen.',
   verteilerDa: ' Der Verteiler liegt im Reiter „Verteiler“ bereit.',
   verteilerKopie: ' Im Reiter „Verteiler“ gab es dieses Projekt schon mit anderem Stand; die Datei liegt dort als Kopie „(aus Datei)“.',
   verteilerFehler: ' Der Verteiler konnte nicht abgelegt werden (Browser-Speicher gesperrt, voll oder beschädigt).',
@@ -107,7 +108,7 @@ export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, 
       return;
     }
     setzeKopf(projekt.kopf);
-    let text = TEXT.geoeffnet;
+    let text = projekt.adresse.status === 'ungueltig' ? TEXT.heizhausKaputt : TEXT.geoeffnet;
     if (projekt.verteiler !== null) {
       const ablage = legeVerteilerAb(projekt.verteiler, sp(), jetzt());
       if (!ablage.ok) text += TEXT.verteilerFehler;

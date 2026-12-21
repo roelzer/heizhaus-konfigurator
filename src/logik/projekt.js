@@ -103,6 +103,10 @@ function verteilerAusRoh(roh) {
   if (v.verteiler === null || typeof v.verteiler !== 'object' || Array.isArray(v.verteiler)) {
     throw new ProjektDateiFehler('Der Verteiler-Teil der Projektdatei ist beschädigt.');
   }
+  // Gleiche Vorbedingung wie liesVerteiler im Verteiler-Konfigurator: sonst läge er dort nur als „unlesbar“.
+  if (/** @type {Record<string, unknown>} */ (v.verteiler).version !== 1) {
+    throw new ProjektDateiFehler('Der Verteiler in der Projektdatei hat ein unbekanntes Format.');
+  }
   const id = typeof v.id === 'string' && VERTEILER_ID.test(v.id) ? v.id : null;
   const texte = {};
   for (const [feld, max] of Object.entries(VERTEILER_TEXT_MAX)) texte[feld] = bereinigeText(v[feld], max);
@@ -174,7 +178,9 @@ const zweistellig = (zahl) => String(zahl).padStart(2, '0');
  * @returns {string}
  */
 export function projektDateiname(kopf, konfig, datum) {
-  const sicher = (t, max) => t.normalize('NFKD').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max);
+  const UMLAUTE = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+  const sicher = (t, max) => t.replace(/[äöüÄÖÜß]/g, (z) => UMLAUTE[z]).normalize('NFKD').replace(/\p{M}/gu, '')
+    .replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max);
   const k = normiereKopf(kopf);
   const nummer = sicher(k.projektNr, 30) || `${konfig.rasterX}x${konfig.rasterZ}`;
   const stand = sicher(k.planstand, 12);

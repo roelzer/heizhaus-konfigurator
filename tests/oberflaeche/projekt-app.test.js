@@ -83,12 +83,19 @@ describe('Projektbereich in der App', () => {
     await warte();
     const inhalt = erzeugeProjektDatei({
       projektname: '', kopf: {}, konfig: haus(1, 1, []), jetzt: new Date(),
-      verteiler: { id: 'pv1', name: 'Verteiler', verteiler: { abgaenge: [] } },
+      verteiler: { id: 'pv1', name: 'Verteiler', verteiler: { version: 1, abgaenge: [] } },
     });
     await oeffneDatei(JSON.stringify(inhalt));
     expect(localStorage.getItem('verteiler-konfigurator:letztes-projekt')).toBe('pv1');
     expect(JSON.parse(localStorage.getItem('verteiler-konfigurator:projekte:v1')).projekte.pv1.name).toBe('Verteiler');
     expect($('projekt-hinweis').textContent).toContain('Reiter „Verteiler“');
+  });
+
+  it('beschädigtes Heizhaus in der Datei → Startkonfiguration mit ehrlichem Hinweis', async () => {
+    starte();
+    await warte();
+    await oeffneDatei(JSON.stringify({ art: 'heizhaus-projekt', version: 1, projekt: 'X', kopf: {}, heizhaus: 'quatsch', verteiler: null }));
+    expect($('projekt-hinweis').textContent).toContain('Heizhaus in der Datei war beschädigt');
   });
 
   it('fremde Datei: nichts ändert sich, verständlicher Hinweis', async () => {
@@ -104,7 +111,7 @@ describe('Projektbereich in der App', () => {
 
   it('Projekt speichern: Datei mit Heizhaus, Angaben und zuletzt geöffnetem Verteiler', async () => {
     localStorage.setItem('verteiler-konfigurator:letztes-projekt', 'pv7');
-    localStorage.setItem('verteiler-konfigurator:projekte:v1', JSON.stringify({ projekte: { pv7: { name: 'V7', verteiler: { a: 1 } } } }));
+    localStorage.setItem('verteiler-konfigurator:projekte:v1', JSON.stringify({ projekte: { pv7: { name: 'V7', verteiler: { version: 1, a: 1 } } } }));
     starte(setzeAlleWaende(haus(2, 1, [])));
     await warte();
     tippe($('kopf-projektNr'), '26-104');

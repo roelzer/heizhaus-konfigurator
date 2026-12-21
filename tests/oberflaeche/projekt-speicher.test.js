@@ -65,6 +65,14 @@ describe('legeVerteilerAb', () => {
     expect(sp.getItem(LETZTES_PROJEKT_SCHLUESSEL)).toBe(e.id);
   });
 
+  it('dieselbe Datei mehrmals geöffnet → nur eine Kopie', () => {
+    const sp = speicher({ [VERTEILER_PROJEKTE_SCHLUESSEL]: JSON.stringify({ projekte: { p1: { name: 'Lokal', verteiler: { neuer: true } } } }) });
+    const erste = legeVerteilerAb(V, sp, JETZT);
+    const zweite = legeVerteilerAb(V, sp, new Date(JETZT.getTime() + 60000));
+    expect(zweite).toEqual({ ok: true, id: erste.id, kopie: true });
+    expect(Object.keys(ablage(sp).projekte)).toHaveLength(2);
+  });
+
   it('beschädigter Speicher wird nicht überschrieben', () => {
     const sp = speicher({ [VERTEILER_PROJEKTE_SCHLUESSEL]: '{kaputt' });
     expect(legeVerteilerAb(V, sp, JETZT)).toEqual({ ok: false });

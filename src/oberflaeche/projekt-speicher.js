@@ -63,6 +63,13 @@ export function legeVerteilerAb(v, speicher, jetzt) {
       return { ok: true, id, kopie: false };
     }
     if (vorhanden) {
+      // Dieselbe Datei schon einmal als Kopie geöffnet? Dann diese Kopie nehmen statt einer weiteren.
+      const gleicheKopie = Object.keys(projekte).find((k) => k.startsWith(`${id.slice(0, 50)}-d`)
+        && JSON.stringify(projekte[k]?.verteiler) === JSON.stringify(v.verteiler));
+      if (gleicheKopie !== undefined) {
+        speicher.setItem(LETZTES_PROJEKT_SCHLUESSEL, gleicheKopie);
+        return { ok: true, id: gleicheKopie, kopie: true };
+      }
       id = `${id.slice(0, 50)}-d${jetzt.getTime().toString(36)}`;
       eintrag.name = `${eintrag.name} (aus Datei)`.slice(0, 120);
       kopie = true;
