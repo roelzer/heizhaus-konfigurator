@@ -42,14 +42,15 @@ function mitWaenden(x, z, ids) {
 function vollMitDach(x, z) {
   return setzeDach(setzeAlleWaende(erzeugeKonfiguration(x, z)), true);
 }
-// Gefällevolumen je Plattengröße (rasterX x rasterZ), von Hand nach AE-33: je Feld
-// 0,01·(c₁² + c₂²)/2·(a + b) + 0,02·(a² + b²)/2·(c₁ + c₂); c = Ablauf–Feldrand in x, a/b = Kehle–Reihenrand in z
-// (3,029 m, am Außenrand 3,029 − 0,15 = 2,879 m).
+// Gefällevolumen je Plattengröße (rasterX x rasterZ) beim echten Flachdach (Umbau 2026-12-21), von Hand:
+// je Zone (Gully-Streifen, Zonenränder in der Mitte zwischen Gullys bzw. an der Innenecke) 0,01·D·(x₁² + x₂²)/2 + 0,02·(x₁ + x₂)·D²/2;
+// D = Tiefe quer zur Traufe (Pult: ganze Innenbreite, Grat: halbe), x₁/x₂ = Abstand Gully–Zonenrand.
+// Gully-Lagen je Modulzahl n: 1: ±2,379 · 2: ±5,408 · 3: −8,437, 3,029, 8,437 · 4: −11,466, 0, 11,466; Innenmaß n·3,029 − 0,15.
 const GEFAELLE_M3 = {
-  '1x1': 1.431779846340, '1x2': 2.990480407680, '1x3': 4.549180969020, '1x4': 6.107881530360,
-  '2x1': 2.964318934680, '2x2': 6.190455099360, '2x3': 9.416591264040, '2x4': 12.642727428720,
-  '3x1': 4.496858023020, '3x2': 9.390429791040, '3x3': 14.284001559060, '3x4': 19.177573327080,
-  '4x1': 6.029397111360, '4x2': 12.590404482720, '4x3': 19.151411854080, '4x4': 25.712419225440,
+  '1x1': 2.249316923900, '1x2': 5.615949679360, '1x3': 8.253943119260, '1x4': 11.733942257720,
+  '2x1': 5.615949679360, '2x2': 11.733925118720, '2x3': 17.254727205520, '2x4': 24.503410385440,
+  '3x1': 8.253943119260, '3x2': 17.254727205520, '3x3': 35.778178997820, '3x4': 50.023045433880,
+  '4x1': 11.733942257720, '4x2': 24.503410385440, '4x3': 50.023045433880, '4x4': 84.325572274800,
 };
 /** '1.361,25' → 1361.25 (unabhängiger Rückleser für deutsche Zahlen) */
 function liesDeutsch(text) {
@@ -112,10 +113,11 @@ describe('A6 Stückliste (Zahlen)', () => {
 
   it('test_a6_stueckliste_mit_dach_3x2_4x1_1x3_3x4', () => {
     const faelle = [
-      [3, 2, 220.196184, 690.016834535, 485.758123200, 10],
-      [4, 1, 146.797456, 459.780333607, 316.941048800, 10],
-      [1, 3, 110.098092, 344.862383341, 236.712531600, 8],
-      [3, 4, 440.392368, 1380.430382815, 983.849306400, 14],
+      // Umbauter Raum = Fläche · 3,091 + Gefällevolumen (Tabelle GEFAELLE_M3), z. B. 3×2: 220,196184 · 3,091 = 680,626405 + 17,254727 = 697,881132
+      [3, 2, 220.196184, 697.881131950, 485.758123200, 10],
+      [4, 1, 146.797456, 465.484878754, 316.941048800, 10],
+      [1, 3, 110.098092, 348.567145491, 236.712531600, 8],
+      [3, 4, 440.392368, 1411.275854922, 983.849306400, 14],
     ];
     for (const [x, z, a, v, i, n] of faelle) {
       const s = berechneStueckliste(vollMitDach(x, z));
@@ -138,7 +140,7 @@ describe('A6 Stückliste (Zahlen)', () => {
     expect(berechneStueckliste(k).anzahlWaende).toBe(8);
     expect(berechneStueckliste(k).umbauterRaum_m3).toBeNull();
     k = setzeDach(k, true);
-    expect(berechneStueckliste(k).umbauterRaum_m3).toBeCloseTo(344.862383341, 6);
+    expect(berechneStueckliste(k).umbauterRaum_m3).toBeCloseTo(348.567145491, 6);
     k = schalteWand(k, 'vorne-0');
     expect(berechneStueckliste(k).umbauterRaum_m3).toBeNull();
     expect(berechneStueckliste(k).innenraum_m3).toBeNull();
@@ -163,7 +165,7 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
     expect(nach.waende.wert).toBe('8 / 8');
     expect(nach.grundflaeche.wert).toBe(`110,10${S}m²`);
     expect(nach.dachflaeche.wert).toBe(`110,10${S}m²`);
-    expect(nach.umbauterRaum.wert).toBe(`344,86${S}m³`);
+    expect(nach.umbauterRaum.wert).toBe(`348,57${S}m³`);
     expect(nach.innenraum.wert).toBe(`236,71${S}m³`);
     expect(nach.flachdach.wert).toBe('ja');
   });
@@ -187,7 +189,7 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
   it('test_a6_zeilen_3x4_tausenderpunkt', () => {
     const nach = Object.fromEntries(stuecklistenZeilen(berechneStueckliste(vollMitDach(3, 4)))
       .map((r) => [r.schluessel, r]));
-    expect(nach.umbauterRaum.wert).toBe(`1.380,43${S}m³`);
+    expect(nach.umbauterRaum.wert).toBe(`1.411,28${S}m³`);
     expect(nach.innenraum.wert).toBe(`983,85${S}m³`);
     expect(nach.grundflaeche.wert).toBe(`440,39${S}m²`);
   });

@@ -84,7 +84,7 @@ describe('A11 Adresszeile', () => {
     expect(gedrueckt(a.qa)).toHaveLength(8);
     expect(text(a.q('dach-knopf'))).toContain('Flachdach abnehmen');
     expect(text(a.q('zeile-flachdach'))).toContain('ja');
-    expect(text(a.q('zeile-umbauterRaum'))).toContain(`344,86${S}m³`);
+    expect(text(a.q('zeile-umbauterRaum'))).toContain(`348,57${S}m³`);
     expect(aktiveMeldung(a.q)).toBeNull();
     const k = a.app.holeKonfiguration();
     expect([k.rasterX, k.rasterZ, anzahlWaende(k), k.dach]).toEqual([1, 3, 8, true]);
@@ -267,7 +267,7 @@ describe('A7 Speichern über die Oberfläche', () => {
     expect(kopf).toEqual({ projekt: 'Ölkessel Süd', datum: '09.03.2027', kennung: `3${MAL}2`, fusszeile: FUSS });
     expect(zeilen.map((z) => z.schluessel)).toEqual(['plattenmass', 'waende', 'grundflaeche', 'dachflaeche',
       'umbauterRaum', 'innenraum', 'flachdach']);
-    expect(zeilen.find((z) => z.schluessel === 'umbauterRaum').wert).toBe(`690,02${S}m³`);
+    expect(zeilen.find((z) => z.schluessel === 'umbauterRaum').wert).toBe(`697,88${S}m³`);
     expect(zeilen.find((z) => z.schluessel === 'waende').wert).toBe('10 / 10');
     expect(dateiname).toBe('heizhaus_3x2_2027-03-09-0805.pdf');
     const m = aktiveMeldung(a.q);

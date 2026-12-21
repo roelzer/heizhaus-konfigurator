@@ -250,7 +250,7 @@ describe('A10 / A4 / A9 Alle Wände, Dach aufsetzen und abnehmen', () => {
     expect(gesperrt(a.q('dach-knopf'))).toBe(false);
     expect(text(a.q('zeile-flachdach'))).toContain('ja');
     expect(text(a.q('zeile-dachflaeche'))).toContain(`220,20${S}m²`);
-    expect(text(a.q('zeile-umbauterRaum'))).toContain(`690,02${S}m³`);
+    expect(text(a.q('zeile-umbauterRaum'))).toContain(`697,88${S}m³`);
     expect(text(a.q('zeile-innenraum'))).toContain(`485,76${S}m³`);
     expect(text(a.q('naechster-schritt'))).toBe('Fertig. Speichern Sie die Ansicht als PNG oder PDF.');
     expect(a.letzteKonfig().dach).toBe(true);

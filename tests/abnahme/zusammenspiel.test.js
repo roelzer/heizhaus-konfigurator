@@ -86,12 +86,12 @@ describe('Zusammenspiel Logik → Stückliste → Kopf → Dateiname → Export'
     const dateiname = exportDateiname('pdf', k.rasterX, k.rasterZ, datum);
     expect(dateiname).toBe('heizhaus_4x2_2027-11-30-1745.pdf');
     expect(dateiname.toLowerCase()).not.toContain('fernw');
-    // 4×2: 24,232 × 12,116 m; A = 293,594912; V = A·3,091 + Gefälle 12,590404 = 920,092277...; I = 23,932·11,816·2,30 = 650,3951...
+    // 4×2: 24,232 × 12,116 m; A = 293,594912; V = A·3,091 + Gefälle 24,503410 = 932,005283; I = 23,932·11,816·2,30 = 650,3951...
     const nach = Object.fromEntries(zeilen.map((z) => [z.schluessel, z.wert]));
     expect(nach.plattenmass).toBe(`24,232${MAL}12,116${S}m`);
     expect(nach.waende).toBe('12 / 12');
     expect(nach.grundflaeche).toBe(`293,59${S}m²`);
-    expect(nach.umbauterRaum).toBe(`920,09${S}m³`);
+    expect(nach.umbauterRaum).toBe(`932,01${S}m³`);
     expect(nach.innenraum).toBe(`650,40${S}m³`);
     const { hilfen, p } = attrappenHilfen();
     await exportiere('pdf', { dataUrl: 'data:image/png;base64,AAAA', breite_px: 1600, hoehe_px: 1000 }, kopf, zeilen, dateiname, hilfen);
@@ -102,7 +102,7 @@ describe('Zusammenspiel Logik → Stückliste → Kopf → Dateiname → Export'
     for (const muss of ['Fernwärme <Süd> & Co  KG', '30.11.2027', `4${MAL}2`, kopf.fusszeile, 'Innenraum (lichte Maße)']) {
       expect(p.texte, muss).toContain(muss);
     }
-    expect(p.texte.some((t) => t.includes('920,09'))).toBe(true);
+    expect(p.texte.some((t) => t.includes('932,01'))).toBe(true);
     expect(p.texte.some((t) => t.includes('650,40'))).toBe(true);
   });
 

@@ -29,10 +29,15 @@ describe('Stückliste (src/logik/stueckliste.js)', () => {
   });
 
   it('test_a6_stueckliste: 1×1, 2×1 und 4×4 voll mit Dach', () => {
+    // Umbauter Raum = Fläche · (0,25 + 2,591 + 0,25) + Gefällevolumen. Gefällevolumen von Hand (je Zone
+    // 0,01 · D · (x1² + x2²) / 2 + 0,02 · (x1 + x2) · D² / 2, siehe test_a21_gefaellevolumen):
+    //  1×1: 36,699364 · 3,091 = 113,437735 + 2,249317 = 115,687051
+    //  2×1: 73,398728 · 3,091 = 226,875467 + 5,615950 = 232,491418
+    //  4×4: 587,189824 · 3,091 = 1815,003746 + 84,325572 = 1899,329318
     const faelle = [
-      [1, 1, 36.699364, 114.869514, 76.255497, 4],
-      [2, 1, 73.398728, 229.839787, 156.484014, 6],
-      [4, 4, 587.189824, 1840.716165, 1317.303435, 16],
+      [1, 1, 36.699364, 115.687051, 76.255497, 4],
+      [2, 1, 73.398728, 232.491418, 156.484014, 6],
+      [4, 4, 587.189824, 1899.329318, 1317.303435, 16],
     ];
     for (const [x, z, flaeche, raum, innen, waende] of faelle) {
       const s = berechneStueckliste(voll(x, z, true));
@@ -72,7 +77,7 @@ describe('Stückliste (src/logik/stueckliste.js)', () => {
     expect(z.waende).toMatchObject({ zahl: '6 / 6', einheit: '', wert: '6 / 6' });
     expect(z.grundflaeche).toMatchObject({ zahl: '73,40', einheit: 'm²', wert: '73,40\u202Fm²' });
     expect(z.dachflaeche).toMatchObject({ zahl: '73,40', einheit: 'm²', wert: '73,40\u202Fm²' });
-    expect(z.umbauterRaum).toMatchObject({ zahl: '229,84', einheit: 'm³', wert: '229,84\u202Fm³' });
+    expect(z.umbauterRaum).toMatchObject({ zahl: '232,49', einheit: 'm³', wert: '232,49\u202Fm³' });
     expect(z.innenraum).toMatchObject({ zahl: '156,48', einheit: 'm³', wert: '156,48\u202Fm³' });
     expect(z.flachdach).toMatchObject({ zahl: 'ja', einheit: '', wert: 'ja' });
     expect(Object.isFrozen(zeilen)).toBe(true);
@@ -97,8 +102,8 @@ describe('Stückliste (src/logik/stueckliste.js)', () => {
     expect(zeilenVon(voll(1, 1, true)).innenraum.zahl).toBe('76,26');
     const gross = zeilenVon(voll(4, 4, true));
     expect(gross.innenraum.zahl).toBe('1.317,30');
-    expect(gross.umbauterRaum.zahl).toBe('1.840,72');
-    expect(gross.umbauterRaum.wert).toBe('1.840,72\u202Fm³');
+    expect(gross.umbauterRaum.zahl).toBe('1.899,33');
+    expect(gross.umbauterRaum.wert).toBe('1.899,33\u202Fm³');
   });
 
   it('test_a12_schriftfeldkopf: Standardtitel, Datum, Kennung, Fußzeile', () => {
