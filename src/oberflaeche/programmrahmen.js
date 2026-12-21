@@ -100,20 +100,25 @@ export function erzeugeProgrammkopf({ titel, appReiter, hilfeKnopf, beiProjekt, 
   ausgabeKnopf.addEventListener('click', () => (menue.hidden ? oeffne() : schliesse(false)));
   menue.addEventListener('keydown', (ereignis) => {
     const i = menuEintraege.indexOf(/** @type {HTMLElement} */ (document.activeElement));
-    if (ereignis.key === 'Escape') { ereignis.preventDefault(); schliesse(true); }
+    if (ereignis.key === 'Escape') { ereignis.preventDefault(); ereignis.stopPropagation(); schliesse(true); }
     else if (ereignis.key === 'ArrowDown' || ereignis.key === 'ArrowUp') {
       ereignis.preventDefault();
       const n = menuEintraege.length;
       menuEintraege.at((i + (ereignis.key === 'ArrowDown' ? 1 : n - 1)) % n)?.focus();
     }
   });
+  // Fokus verlässt das Menü (Tab) → zu, wie in jedem Programm-Menü
+  menue.addEventListener('focusout', (ereignis) => {
+    if (!menue.contains(/** @type {Node} */ (ereignis.relatedTarget))) schliesse(false);
+  });
   document.addEventListener('pointerdown', (ereignis) => {
+    if (!kopf.isConnected) return;
     if (!menue.hidden && !menue.contains(/** @type {Node} */ (ereignis.target)) && !ausgabeKnopf.contains(/** @type {Node} */ (ereignis.target))) schliesse(false);
   });
 
   // Strg+S / Strg+O wie in jedem Programm; der Browser-Standard (Seite speichern, Datei öffnen) wird abgefangen.
   document.addEventListener('keydown', (ereignis) => {
-    if (!kopf.isConnected || !(ereignis.ctrlKey || ereignis.metaKey) || ereignis.altKey) return;
+    if (!kopf.isConnected || ereignis.repeat || !(ereignis.ctrlKey || ereignis.metaKey) || ereignis.altKey) return;
     const taste = ereignis.key.toLowerCase();
     if (taste !== 's' && taste !== 'o') return;
     ereignis.preventDefault();

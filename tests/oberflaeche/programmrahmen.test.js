@@ -184,3 +184,29 @@ describe('Statusleiste und Schriftfeld-Dock (Desktop)', () => {
     expect($('schriftfeld').parentElement.classList.contains('bedienleiste')).toBe(true);
   });
 });
+
+describe('Befunde aus dem Review', () => {
+  it('gehaltene Strg+S-Taste (Wiederholung) lädt nicht mehrfach herunter', async () => {
+    starte(setzeAlleWaende(haus(1, 1, [])));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, repeat: true, cancelable: true }));
+    await warte();
+    expect(dateiHerunterladen).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc im Ausgabe-Menü erreicht das Dokument nicht; Tab aus dem Menü schließt es', async () => {
+    starte(setzeAlleWaende(haus(1, 1, [])));
+    await warte();
+    let amDokument = 0;
+    const zaehle = (e) => { if (e.key === 'Escape') amDokument += 1; };
+    document.addEventListener('keydown', zaehle);
+    $('kopf-ausgabe').click();
+    $('ausgabe-pdf').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.removeEventListener('keydown', zaehle);
+    expect(amDokument).toBe(0);
+    $('kopf-ausgabe').click();
+    const menue = $('kopf-ausgabe').parentElement.querySelector('[role="menu"]');
+    $('ausgabe-pdf').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(menue.hidden).toBe(true);
+  });
+});
