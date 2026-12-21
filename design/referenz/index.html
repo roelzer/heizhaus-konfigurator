@@ -201,7 +201,7 @@
     <div class="panel-inhalt" data-nur="leer">
       <div class="panel-kopf"><h2>Hülle</h2><span class="leise zahl">Bodenplatte · Wände · Dach</span></div>
       <section class="gruppe" aria-labelledby="l-platte">
-        <h3 id="l-platte">Plattenmaß <span class="leise">in Wandlängen à 6,058 m</span></h3>
+        <h3 id="l-platte">1 Bodenplatte <span class="leise">in Wandlängen à 6,058 m</span></h3>
         <div class="stepper-paar">
           <div class="stepper"><label class="feld" for="s1">Länge</label><div class="stepper-zeile"><button aria-label="Länge verkleinern">–</button><output id="s1">2</output><button aria-label="Länge vergrößern">+</button></div><span class="hilfe zahl">12,116 m</span></div>
           <div class="stepper"><label class="feld" for="s2">Breite</label><div class="stepper-zeile"><button aria-label="Breite verkleinern" disabled style="color:var(--farbe-linieStark)">–</button><output id="s2">1</output><button aria-label="Breite vergrößern">+</button></div><span class="hilfe zahl">6,058 m</span></div>
@@ -212,19 +212,23 @@
         <div class="umschalter" role="radiogroup" aria-labelledby="l-lagen"><button role="radio" aria-checked="true">1 Lage</button><button role="radio" aria-checked="false">2 Lagen</button></div>
       </section>
       <section class="gruppe" aria-labelledby="l-waende">
-        <h3 id="l-waende">Wände <span class="leise zahl">0 von 6</span></h3>
+        <h3 id="l-waende">2 Wände <span class="leise zahl">0 von 6</span></h3>
         <div class="grundriss" role="group" aria-label="Grundriss: Abschnitt wählen = Wand setzen oder entfernen">
           <button class="kante h1">H1</button><button class="kante h2">H2</button>
           <button class="kante l1">L1</button><div class="innen">12,116 × 6,058 m</div><button class="kante r1">R1</button>
           <button class="kante v1">V1</button><button class="kante v2">V2</button>
         </div>
-        <p class="hilfe">Kante anklicken – im Grundriss oder in der 3D-Ansicht – setzt oder entfernt eine Wand.</p>
+        <p class="hilfe">Abschnitt wählen = Wand setzen oder entfernen – im Grundriss oder in der 3D-Ansicht.</p>
         <button class="knopf sekundaer breit" type="button">Alle Wände setzen</button>
       </section>
       <section class="gruppe" aria-labelledby="l-dach">
         <h3 id="l-dach">Flachdach <span class="leise">nein</span></h3>
         <button class="knopf sekundaer breit" type="button" disabled aria-describedby="l-dach-grund" style="background:var(--farbe-gesperrt);color:var(--farbe-textLeise);border-color:transparent;cursor:not-allowed">Flachdach aufsetzen</button>
         <p class="hilfe" id="l-dach-grund">Noch 6 Kanten ohne Wand.</p>
+      </section>
+      <section class="gruppe" aria-labelledby="l-speichern">
+        <h3 id="l-speichern">3 Speichern <span class="leise">auch über „Ausgabe“ oben</span></h3>
+        <div class="knopfreihe"><button class="knopf sekundaer" type="button"><svg class="sym"><use href="#i-pdf"/></svg>PDF speichern</button><button class="knopf sekundaer" type="button"><svg class="sym"><use href="#i-bild"/></svg>PNG speichern</button></div>
       </section>
     </div>
 
@@ -259,7 +263,7 @@
     <span data-nur="gefuellt dialog menue fehler">Geräte <b>1</b></span>
     <span data-nur="gefuellt dialog menue fehler"><button class="warn" type="button"><svg class="sym" style="width:14px;height:14px"><use href="#i-warn"/></svg>3 Prüfhinweise</button></span>
     <span class="rechts">Linke Maustaste drehen · Rechte verschieben · Rad zoomen</span>
-    <span>Maße in m</span>
+    <span>Container-Wandmodule 6,058 × 2,591 m (ISO 20′)</span>
   </footer>
 </div>
 
