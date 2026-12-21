@@ -1,4 +1,4 @@
-// Auswahl der PV-Module auf dem Flachdach (2026-12-21): drei Knöpfe als Optionsgruppe (keine / Ost-West / Süd)
+// Auswahl der PV-Module auf dem Dach (2026-12-21): drei Knöpfe als Optionsgruppe (keine / Parallel / Ost-West)
 // mit Hilfetext. Nur sichtbar, wenn das Dach drauf ist; geändert wird über den Rückruf der Oberfläche.
 import { pvArt } from '../logik/pv-daten.js';
 import { TEXT, PV_WAHL, pvHilfeText } from './oberflaechen-texte.js';

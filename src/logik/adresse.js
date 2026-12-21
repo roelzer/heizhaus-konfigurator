@@ -37,7 +37,7 @@ const SCHLUESSEL = {
   3: ['v', 'r', 'w', 'd', 'l', 'g', 'i', 'o'],
 };
 const ALLE_SCHLUESSEL = SCHLUESSEL[3];
-/** Dach-Angabe `d`: 0 kein Dach, 1 Flachdach, 2 mit PV Ost-West, 3 mit PV Süd (2026-12-21, alle Versionen). */
+/** Dach-Angabe `d`: 0 kein Dach, 1 Dach, 2 mit PV dachparallel, 3 mit PV Ost-West (2026-12-21, alle Versionen). */
 const DACH_WERTE = Object.freeze({ 0: null, 1: 'dach', 2: 'parallel', 3: 'ostwest' });
 
 function dachText(konfig) {

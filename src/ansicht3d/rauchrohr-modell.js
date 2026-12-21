@@ -120,7 +120,7 @@ function kaminGruppe(fuehrung, kante, gewaehlt) {
   return gruppe;
 }
 
-/** Kragen auf der Dachfläche; steht der Kamin nicht über einer Dach-Teilfläche (z. B. in der Attika), entfällt er. */
+/** Kragen auf der Dachfläche; steht der Kamin nicht über einer Dach-Teilfläche (z. B. außerhalb des Dachs), entfällt er. */
 function dachkragen(aufbau, fuehrung) {
   const { x_m, z_m } = fuehrung.kamin;
   const ueberDach = aufbau.teilflaechen.some((t) => x_m >= t.minX_m && x_m <= t.maxX_m && z_m >= t.minZ_m && z_m <= t.maxZ_m);
