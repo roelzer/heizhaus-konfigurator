@@ -34,6 +34,8 @@ import { erzeugeHeiztechnik } from './heiztechnik-dom.js';
 import { erzeugeAusbauSteuerung } from './ausbau-steuerung.js';
 import { element, symbol } from './dom.js';
 import { liesAdresse, schreibeAdresse } from './adresszeile.js';
+import { erzeugeProjektBereich } from './projekt-dom.js';
+import { projektZeilen } from '../logik/projekt.js';
 import { erzeugeSchema } from './schema-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
@@ -222,6 +224,9 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const pdfKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'pdf-knopf' });
   const exportHinweis = element('p', { class: 'hilfetext' });
   const verteilerUebergabe = erzeugeVerteilerUebergabe({ holeKonfig: () => konfig });
+  const projektBereich = erzeugeProjektBereich({
+    idPraefix, holeKonfig: () => konfig, holeProjektname: () => projektname, beiOeffnen: (p) => oeffneProjekt(p),
+  });
   const speichernAbschnitt = element('section', { class: 'abschnitt' }, [
     element('h2', { class: 'abschnitt-titel', text: TEXT.abschnittSpeichern }),
     element('label', { class: 'feld-beschriftung' }, [
@@ -234,6 +239,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     ]),
     element('div', { class: 'export-knoepfe' }, [pngKnopf, pdfKnopf]),
     exportHinweis,
+    projektBereich.element,
     verteilerUebergabe.element,
   ]);
 
@@ -739,7 +745,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     const datum = new Date();
     try {
       const dateiname = exportDateiname(art, konfig.rasterX, konfig.rasterZ, datum);
-      const zusatz = exportZusatz(konfig, TEXT.pruefgrenzen);
+      const zusatz = exportZusatz(konfig, TEXT.pruefgrenzen, projektZeilen(projektBereich.holeKopf()));
       await exportiere(
         art,
         ansicht.bildAufnehmen(exportAufnahmeVorgabe(inhaltAusZusatz(zusatz))),
@@ -859,6 +865,14 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     zeigeAlles();
     const meldung = meldungNachAdresse(status, entfallen);
     if (meldung !== null) meldungen.zeige(meldung);
+  }
+
+  /** Projektdatei geöffnet: Projektname setzen, Heizhaus wie einen Link übernehmen (gleiche Prüfung, gleiche Meldung). */
+  function oeffneProjekt({ projektname: name, adresse }) {
+    projektEingabe.value = name;
+    projektname = normiereProjektname(name);
+    projektZaehlerEl.textContent = projektZaehler(name.length);
+    uebernimmAdresse(adresse);
   }
 
   // Eine Oberfläche, deren Wurzel nicht mehr im Dokument hängt, darf die Adresse nicht mehr umschreiben.
