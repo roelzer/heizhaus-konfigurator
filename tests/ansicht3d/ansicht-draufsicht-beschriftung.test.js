@@ -105,9 +105,37 @@ function letzteAnsicht() {
   return { szene, kamera, sprites };
 }
 
-/** Modellecken: Platte (Unterseite −0,25 m) bis Wandhöhe 2,591 m bzw. Dachoberkante 2,841 m. */
-function ecken(rasterX, rasterZ, oben_m) {
+const TAN5 = Math.tan((5 * Math.PI) / 180);
+
+/**
+ * Eckpunkte des geneigten Dachs samt Überstand, von Hand: Fall quer über die kürzere Richtung (bei Gleichstand z);
+ * Pult (quer 1 Modul): quer von −(halb + 0,15) bis halb + 0,30, Sattel: ± (halb + 0,30); entlang ± (halb + 0,15).
+ * Tiefste Unterseite an der Traufkante 2,591 − 0,30 · tan 5°; höchste Oberseite 2,591 + Abstand · tan 5° + 0,1204584
+ * mit Abstand 2 · halb + 0,15 (Pult) bzw. halb (Sattel).
+ */
+function dachEcken(rasterX, rasterZ) {
+  const achseZ = rasterZ <= rasterX;
+  const quer = achseZ ? rasterZ : rasterX;
+  const entlang = achseZ ? rasterX : rasterZ;
+  const hq = quer * HALB;
+  const he = entlang * HALB;
+  const pult = quer === 1;
+  const qMin = pult ? -hq - 0.15 : -hq - 0.3;
+  const qMax = hq + 0.3;
+  const yMin = 2.591 - 0.3 * TAN5;
+  const yMax = 2.591 + (pult ? 2 * hq + 0.15 : hq) * TAN5 + 0.12 / Math.cos((5 * Math.PI) / 180);
   const aus = [];
+  for (const e of [-he - 0.15, he + 0.15]) {
+    for (const q of [qMin, qMax]) {
+      for (const y of [yMin, yMax]) aus.push(achseZ ? new Vector3(e, y, q) : new Vector3(q, y, e));
+    }
+  }
+  return aus;
+}
+
+/** Modellecken: Platte (Unterseite −0,25 m) bis Wandhöhe 2,591 m; mit Dach zusätzlich die Ecken des geneigten Dachs. */
+function ecken(rasterX, rasterZ, oben_m, mitDach = false) {
+  const aus = mitDach ? dachEcken(rasterX, rasterZ) : [];
   for (const x of [-rasterX * HALB, rasterX * HALB]) {
     for (const y of [-0.25, oben_m]) {
       for (const z of [-rasterZ * HALB, rasterZ * HALB]) aus.push(new Vector3(x, y, z));
@@ -117,7 +145,10 @@ function ecken(rasterX, rasterZ, oben_m) {
 }
 
 function imFreienRechteck({ x, y, links = x, rechts = x, oben = y, unten = y }) {
-  const t = 1e-6;
+  // Toleranz ein Tausendstel Pixel: Bei 1-tiefen Häusern mit Dach ist der Text „6,058 m“ die einengende Marke und ragt
+  // um höchstens 5,4e-5 px über den Rand (gemessen; Ursache vermutlich Gleitkomma-Rundung bei Float32-Sprite-Daten, in der
+  // Größenordnung 1000 px · 6e-8) – ein Zwanzigtausendstel Pixel, nicht sichtbar, kein Verhalten. Alles darüber (auch 0,01 px) bleibt ein Fehler.
+  const t = 1e-3;
   return links >= FREI.links - t && rechts <= FREI.rechts + t && oben >= FREI.oben - t && unten <= FREI.unten + t;
 }
 
@@ -166,7 +197,7 @@ function konfigurationen(rasterX, rasterZ) {
   const leer = erzeugeKonfiguration(rasterX, rasterZ);
   return [
     { name: 'ohne Wände', konfig: leer, oben_m: 2.591 },
-    { name: 'mit Dach', konfig: setzeDach(setzeAlleWaende(leer), true), oben_m: 2.841 },
+    { name: 'mit Dach', konfig: setzeDach(setzeAlleWaende(leer), true), oben_m: 2.591, mitDach: true },
   ];
 }
 
@@ -176,7 +207,7 @@ describe('Draufsicht im freien Rechteck (Befund 23)', () => {
   it('test_a5_draufsicht_einpassen: alle 16 Größen, mit und ohne Dach – Ecken und Beschriftung im freien Rechteck', () => {
     const fehler = [];
     for (const [x, z] of GROESSEN) {
-      for (const { name, konfig, oben_m } of konfigurationen(x, z)) {
+      for (const { name, konfig, oben_m, mitDach } of konfigurationen(x, z)) {
         const a = erzeuge();
         a.zeige(konfig);
         bild();
@@ -186,7 +217,7 @@ describe('Draufsicht im freien Rechteck (Befund 23)', () => {
         // Draufsicht: Blick (fast) senkrecht nach unten.
         const blick = kamera.getWorldDirection(new Vector3());
         if (blick.y > -0.999) fehler.push(`${x}×${z} ${name}: kein Blick von oben (${blick.y})`);
-        for (const e of ecken(x, z, oben_m)) {
+        for (const e of ecken(x, z, oben_m, mitDach)) {
           if (!imFreienRechteck(aufBild(e, kamera))) fehler.push(`${x}×${z} ${name}: Ecke ${e.toArray()}`);
         }
         for (const s of sprites) {

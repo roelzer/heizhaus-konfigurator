@@ -1,15 +1,20 @@
-// Dachaufbau in 3D (A21, F6; DESIGN.md §15). Läuft in Node ohne WebGL: geprüft werden Namen, Hüllquader
-// und Eckpunkte. Erwartete Werte von Hand aus den Maßen hergeleitet (Wandlänge 6,058 m, Wanddicke 0,15 m,
-// Wandhöhe 2,591 m, Dach 0,25 m, Gefälle 2 %, Kehle 1 %). Umbau 2026-12-21 „echtes Flachdach“: Gullys mit
-// Rinnenkessel und Fallrohr außen, Bahnnähte, keine Planzeichen mehr. Tokens: Gullyrost 0,20 m, Rohr 0,14 × 0,10 m,
-// Kessel 0,22 × 0,25 × 0,18 m, Fallrohr Ø 0,10 m, Wandabstand 0,04 m, Speier 0,15 × 0,10 m, 0,25 m Auskragung.
+// Geneigtes Dach in 3D (A21, F6; Umbau 2026-12-21: Pult-/Satteldach 5° aus Sandwich-Trapezblech statt Attika-Flachdach).
+// Läuft in Node ohne WebGL: geprüft werden Namen, Hüllquader und Eckpunkte. Erwartete Werte von Hand hergeleitet:
+// Wandlänge 6,058 (halbe 3,029), Wanddicke 0,15, Wandhöhe 2,591, Platte 0,25, tan 5° = 0,0874887, Paneel senkrecht
+// 0,12 / cos 5° = 0,1204584, Überstand 0,30 Traufe / 0,15 Ortgang. Oberseite = Wandoberkante + tan 5° · Abstand von der
+// Traufwand-Außenseite + 0,1204584; Unterseite = Oberseite − 0,1204584. Darstellungsmaße aus design/tokens.json
+// (Rippe 0,04 breit / 0,035 hoch, Rinne Ø 0,15, Fallrohr Ø 0,10, Wandabstand 0,04, Ortgangblech 0,03).
 import { describe, it, expect } from 'vitest';
-import { Box3, Mesh } from 'three';
+import { Box3, Mesh, Vector3 } from 'three';
 import {
   erzeugeKonfiguration, setzeAlleWaende, setzeDach, setzeLagen,
 } from '../../src/logik/konfiguration.js';
-import { dachAufbau, dachflaecheHoehe_m } from '../../src/logik/dach.js';
+import { dachAufbau } from '../../src/logik/dach.js';
 import { baueDachaufbau } from '../../src/ansicht3d/dach-modell.js';
+
+const TAN5 = Math.tan((5 * Math.PI) / 180);
+const PANEEL = 0.12 / Math.cos((5 * Math.PI) / 180);
+const WAND = 2.591;
 
 const mitDach = (x, z, lagen = 1) => setzeDach(setzeLagen(setzeAlleWaende(erzeugeKonfiguration(x, z)), lagen), true);
 
@@ -21,6 +26,8 @@ function modell(x, z, lagen = 1) {
 
 const kinder = (gruppe, name) => gruppe.children.filter((o) => o.name === name);
 const box = (objekt) => new Box3().setFromObject(objekt, true);
+const vereint = (liste) => liste.map(box).reduce((a, b) => a.union(b), new Box3());
+const mitte = (b) => b.getCenter(new Vector3());
 
 function eckpunkte(mesh) {
   const p = mesh.geometry.getAttribute('position');
@@ -29,175 +36,236 @@ function eckpunkte(mesh) {
   return aus;
 }
 
-const hoch = (gruppe, name) => kinder(gruppe, name).map(box);
+const GENAU = 4; // Float32 in den Eckpunkten: vier Nachkommastellen genügen
 
 describe('baueDachaufbau', () => {
-  it('test_a21_dachaufbau: 2×1 → Attika bis 3,17, zwei Gullys mit Kessel und Fallrohr, zwei Speier, Abdeckblech je Seite', () => {
-    const { gruppe } = modell(2, 1);
-    const attika = new Box3();
-    kinder(gruppe, 'attika').forEach((a) => attika.union(box(a)));
-    // Höchster Punkt 3,01024 + 0,15 + 0,0078612 = 3,16810 → 3,17.
-    expect(attika.max.y).toBeCloseTo(3.17, 6);
-    expect(attika.min.y).toBeCloseTo(2.841, 6);
-    expect(attika.min.x).toBeCloseTo(-6.058, 6);
-    expect(attika.max.z).toBeCloseTo(3.029, 6);
-    expect(kinder(gruppe, 'gully')).toHaveLength(4); // je Gully Rost und Rohr
-    expect(kinder(gruppe, 'rinnenkessel')).toHaveLength(2);
-    expect(kinder(gruppe, 'fallrohr')).toHaveLength(2);
-    expect(kinder(gruppe, 'speier')).toHaveLength(2);
-    expect(kinder(gruppe, 'abdeckblech')).toHaveLength(4);
-    expect(kinder(gruppe, 'dachgefaelle')).toHaveLength(2);
-    expect(kinder(gruppe, 'bahnnaht')).toHaveLength(1);
-  });
-
-  it('test_a21_dachaufbau_2_lagen: der Aufbau sitzt 2,591 m höher', () => {
-    const { gruppe } = modell(2, 1, 2);
-    const attika = new Box3();
-    kinder(gruppe, 'attika').forEach((a) => attika.union(box(a)));
-    // 5,432 + 0,05408 + 0,11516 = 5,60124; + 0,1578612 = 5,75910 → 5,76 (nicht einfach 3,17 + 2,591).
-    expect(attika.max.y).toBeCloseTo(5.76, 6);
-    expect(attika.min.y).toBeCloseTo(5.432, 6);
-    // Fallrohr geht trotzdem bis Unterkante Bodenplatte.
-    const rohr = box(kinder(gruppe, 'fallrohr')[0]);
-    expect(rohr.min.y).toBeCloseTo(-0.25, 6);
-  });
-
-  it('test_a21_abdeckblech: Oberkante außen 3,17, Tropfkante 3 cm tiefer, 2 cm vor der Wand', () => {
-    const { gruppe } = modell(2, 1);
-    const blech = new Box3();
-    kinder(gruppe, 'abdeckblech').forEach((b) => blech.union(box(b)));
-    expect(blech.max.y).toBeCloseTo(3.17, 6);
-    expect(blech.min.y).toBeCloseTo(3.14, 6);
-    expect(blech.max.z).toBeCloseTo(3.029 + 0.02, 6);
-    expect(blech.max.x).toBeCloseTo(6.058 + 0.02, 6);
-  });
-
-  it('test_a21_speier: Rechteckrohr 0,15 × 0,10 m durch die hintere Attika, 0,25 m nach außen, Unterkante 0,05 m über der Dachfläche', () => {
-    const { gruppe } = modell(2, 1);
-    const [links, rechts] = hoch(gruppe, 'speier');
-    // Speier links: Gully x = −5,408, 0,60 m zur Zonenmitte → x = −4,808; Dachfläche an der Attika-Innenseite
-    // (z = −2,879): 2,841 + 0,01 · 0,6 = 2,847; Unterkante + 0,05 = 2,897, Oberkante 2,997.
-    expect(links.min.y).toBeCloseTo(2.897, 6);
-    expect(links.max.y).toBeCloseTo(2.997, 6);
-    expect(links.min.x).toBeCloseTo(-4.883, 6);
-    expect(links.max.x).toBeCloseTo(-4.733, 6);
-    // Innenseite der Attika z = −2,879 bis 0,25 m außerhalb der Außenseite: −3,029 − 0,25 = −3,279.
-    expect(links.min.z).toBeCloseTo(-3.279, 6);
-    expect(links.max.z).toBeCloseTo(-2.879, 6);
-    expect(rechts.min.x).toBeCloseTo(4.733, 6);
-    expect(rechts.max.x).toBeCloseTo(4.883, 6);
-    expect(rechts.min.y).toBeCloseTo(2.897, 6);
-  });
-
-  it('test_a21_gully: Rost auf der Dachfläche vor der Attika, Rohr durch die Attika bis zum Kessel (Gully links bei x = −5,408)', () => {
-    const { gruppe } = modell(2, 1);
-    const alle = hoch(gruppe, 'gully').filter((b) => b.max.x < 0);
-    expect(alle).toHaveLength(2);
-    const rost = alle.find((b) => b.max.y - b.min.y < 0.05);
-    const rohr = alle.find((b) => b.max.y - b.min.y > 0.05);
-    // Rost 0,20 m: x −5,508…−5,308, z −2,879…−2,679, Höhe 2,841 + 0,001 ± 0,01.
-    expect(rost.min.x).toBeCloseTo(-5.508, 6);
-    expect(rost.max.x).toBeCloseTo(-5.308, 6);
-    expect(rost.min.z).toBeCloseTo(-2.879, 6);
-    expect(rost.max.z).toBeCloseTo(-2.679, 6);
-    expect(rost.min.y).toBeCloseTo(2.832, 6);
-    expect(rost.max.y).toBeCloseTo(2.852, 6);
-    // Rohr 0,14 × 0,10: von der Attika-Innenseite −2,879 durch die Wand (−3,029) bis zur Kesselmitte
-    // −3,029 − (0,04 + 0,09) = −3,159; Unterkante 2,841 + 0,005 = 2,846.
-    expect(rohr.min.x).toBeCloseTo(-5.478, 6);
-    expect(rohr.max.x).toBeCloseTo(-5.338, 6);
-    expect(rohr.min.z).toBeCloseTo(-3.159, 6);
-    expect(rohr.max.z).toBeCloseTo(-2.879, 6);
-    expect(rohr.min.y).toBeCloseTo(2.846, 6);
-    expect(rohr.max.y).toBeCloseTo(2.946, 6);
-  });
-
-  it('test_a21_rinnenkessel_fallrohr: Kessel 0,22 × 0,25 × 0,18 unter dem Rohrende, Fallrohr Ø 0,10 von dort bis Unterkante Bodenplatte', () => {
-    const { gruppe } = modell(2, 1);
-    const kessel = hoch(gruppe, 'rinnenkessel').find((b) => b.max.x < 0);
-    // Oberkante = Rohrmitte 2,846 + 0,05 = 2,896, Höhe 0,25 → 2,646; Mitte x = −5,408, z = −3,159.
-    expect(kessel.min.y).toBeCloseTo(2.646, 6);
-    expect(kessel.max.y).toBeCloseTo(2.896, 6);
-    expect(kessel.min.x).toBeCloseTo(-5.518, 6);
-    expect(kessel.max.x).toBeCloseTo(-5.298, 6);
-    expect(kessel.min.z).toBeCloseTo(-3.249, 6);
-    expect(kessel.max.z).toBeCloseTo(-3.069, 6);
-    const rohr = hoch(gruppe, 'fallrohr').find((b) => b.max.x < 0);
-    expect(rohr.min.y).toBeCloseTo(-0.25, 6);
-    expect(rohr.max.y).toBeCloseTo(2.646, 6);
-    expect((rohr.min.x + rohr.max.x) / 2).toBeCloseTo(-5.408, 2);
-    expect((rohr.min.z + rohr.max.z) / 2).toBeCloseTo(-3.159, 2);
-    expect(rohr.max.x - rohr.min.x).toBeCloseTo(0.1, 2);
-  });
-
-  it('test_a21_gully_aussen_je_seite: 2×2 Grat → Fallrohre hinten (z −3,159 − …) und vorne außen; 1×2 → links außen', () => {
-    // 2×2: Gully vorne bei z = +5,908, Außenwand 6,058, Kesselmitte 6,058 + 0,13 = 6,188; hinten −6,188.
-    const grat = modell(2, 2).gruppe;
-    expect(kinder(grat, 'fallrohr')).toHaveLength(4);
-    expect(kinder(grat, 'speier')).toHaveLength(4);
-    expect(kinder(grat, 'dachgefaelle')).toHaveLength(4);
-    const zs = hoch(grat, 'fallrohr').map((b) => Number(((b.min.z + b.max.z) / 2).toFixed(2))).sort((a, b) => a - b);
-    expect(zs).toEqual([-6.19, -6.19, 6.19, 6.19]);
-    // 1×2: Traufe links, Gully bei x = −2,879, Kesselmitte −3,029 − 0,13 = −3,159, z = ∓5,408.
-    const achseX = modell(1, 2).gruppe;
-    const rohre = hoch(achseX, 'fallrohr');
-    expect(rohre).toHaveLength(2);
-    expect(rohre.map((b) => Number(((b.min.x + b.max.x) / 2).toFixed(2)))).toEqual([-3.16, -3.16]);
-    expect(rohre.map((b) => Number(((b.min.z + b.max.z) / 2).toFixed(2))).sort((a, b) => a - b)).toEqual([-5.41, 5.41]);
-  });
-
-  it('test_a21_kehle: jeder Eckpunkt der Dachfläche liegt auf dachflaecheHoehe_m; Tiefpunkt am Gully', () => {
-    const { aufbau, gruppe } = modell(2, 1);
-    for (const flaeche of kinder(gruppe, 'dachgefaelle')) {
-      for (const p of eckpunkte(flaeche)) {
-        expect(Math.abs(p.y - dachflaecheHoehe_m(aufbau, p.x, p.z))).toBeLessThan(1e-6);
-      }
-    }
-    const flaechen = kinder(gruppe, 'dachgefaelle');
-    [-5.408, 5.408].forEach((gullyX, i) => {
-      const tiefster = eckpunkte(flaechen[i]).reduce((a, b) => (b.y < a.y ? b : a));
-      expect(tiefster.y).toBeCloseTo(2.841, 5);
-      expect(tiefster.x).toBeCloseTo(gullyX, 5);
-      expect(tiefster.z).toBeCloseTo(-2.879, 5);
-    });
-  });
-
-  it('test_a21_gefaelle_ecke: Ecken der linken Fläche von Hand: hinten-links 2,841 + 0,005 = 2,846, vorne-links 2,96116, Grat 3,01024', () => {
-    const { gruppe } = modell(2, 1);
-    const punkte = eckpunkte(kinder(gruppe, 'dachgefaelle')[0]);
-    const finde = (x, z) => punkte.find((p) => Math.abs(p.x - x) < 1e-6 && Math.abs(p.z - z) < 1e-6);
-    // (−5,908; −2,879): quer 0, entlang 0,5 → 2,841 + 0,005
-    expect(finde(-5.908, -2.879).y).toBeCloseTo(2.846, 5);
-    // (−5,908; 2,879): quer 5,758 · 0,02 = 0,11516, entlang 0,5 · 0,01 = 0,005 → 2,96116
-    expect(finde(-5.908, 2.879).y).toBeCloseTo(2.96116, 5);
-    // (0; 2,879): entlang 5,408 · 0,01 = 0,05408 → 3,01024
-    expect(finde(0, 2.879).y).toBeCloseTo(3.01024, 5);
-  });
-
-  it('test_a21_bahnnaht: Nähte parallel zur Traufe im Abstand 1,95 m (z = −0,929 und 1,021), knapp über der Dachfläche, am Gully geknickt', () => {
-    const { gruppe } = modell(2, 1);
-    const naht = kinder(gruppe, 'bahnnaht')[0];
-    const punkte = eckpunkte(naht);
-    // Je Teilfläche 2 Nähte × 2 Segmente × 2 Punkte = 8, zwei Teilflächen.
-    expect(punkte).toHaveLength(16);
-    expect(new Set(punkte.map((p) => p.z.toFixed(3)))).toEqual(new Set(['-0.929', '1.021']));
-    const finde = (x, z) => punkte.find((p) => Math.abs(p.x - x) < 1e-5 && Math.abs(p.z - z) < 1e-5);
-    // Naht 1 (quer 1,95 · 0,02 = 0,039): am Gully 2,841 + 0,039 + 0,001 = 2,881; Zonenrand x = 0: + 0,05408 → 2,93508;
-    // Außenrand x = −5,908: + 0,005 → 2,886.
-    expect(finde(-5.408, -0.929).y).toBeCloseTo(2.881, 5);
-    expect(finde(0, -0.929).y).toBeCloseTo(2.93508, 5);
-    expect(finde(-5.908, -0.929).y).toBeCloseTo(2.886, 5);
-    // Naht 2 (quer 3,9 · 0,02 = 0,078): 2,841 + 0,078 + 0,001 = 2,920 am Gully.
-    expect(finde(-5.408, 1.021).y).toBeCloseTo(2.92, 5);
-  });
-
-  it('test_a21_keine_planzeichen: keine Gefällepfeile, Kehllinien oder Gefälletexte, auch nicht mit Beschriftung', () => {
+  it('test_a21_namen: genau die Teile dach, trapezrippe, ortgang, giebel, rinne, fallrohr – keine Planzeichen, kein Attika', () => {
     const aufbau = dachAufbau(mitDach(2, 1));
     for (const gruppe of [baueDachaufbau(aufbau), baueDachaufbau(aufbau, { beschriftung: true })]) {
       const namen = new Set(gruppe.children.map((o) => o.name));
-      expect([...namen].sort()).toEqual([
-        'abdeckblech', 'attika', 'attikainnen', 'bahnnaht', 'dachgefaelle', 'fallrohr', 'gully', 'rinnenkessel', 'speier',
-      ]);
+      expect([...namen].sort()).toEqual(['dach', 'fallrohr', 'giebel', 'ortgang', 'rinne', 'trapezrippe']);
+    }
+  });
+
+  it('test_a21_dach_pult_2x1: ein Paneel, anklickbar als „dach“, Hülle von Hand (Überstände, Höhen)', () => {
+    const { gruppe } = modell(2, 1);
+    const dach = kinder(gruppe, 'dach');
+    expect(dach).toHaveLength(1);
+    expect(dach[0].userData.trefferArt).toBe('dach');
+    const b = box(dach[0]);
+    // Grundriss: x ± 6,208 (6,058 + 0,15 Ortgang); z von −3,179 (Pultfirst + 0,15) bis 3,329 (Traufe + 0,30).
+    expect(b.min.x).toBeCloseTo(-6.208, GENAU);
+    expect(b.max.x).toBeCloseTo(6.208, GENAU);
+    expect(b.min.z).toBeCloseTo(-3.179, GENAU);
+    expect(b.max.z).toBeCloseTo(3.329, GENAU);
+    // Höchste Oberseite am Pultfirst-Rand: 2,591 + 6,208 · 0,0874887 + 0,1204584 = 3,254588.
+    expect(b.max.y).toBeCloseTo(3.254588, GENAU);
+    // Tiefste Unterseite an der Traufkante: 2,591 − 0,30 · 0,0874887 = 2,5647534.
+    expect(b.min.y).toBeCloseTo(2.5647534, GENAU);
+  });
+
+  it('test_a21_dach_sattel_2x2: zwei Paneele, First in der Mitte (z = 0) auf 3,2414647, Traufen auf 2,6852118', () => {
+    const { gruppe } = modell(2, 2);
+    const dach = kinder(gruppe, 'dach');
+    expect(dach).toHaveLength(2);
+    expect(dach.every((d) => d.userData.trefferArt === 'dach')).toBe(true);
+    const boxen = dach.map(box).sort((a, c) => a.min.z - c.min.z);
+    // hinten: z −6,358 … 0; vorne: 0 … 6,358; beide steigen zur Mitte auf 2,591 + 6,058 · 0,0874887 + 0,1204584.
+    expect(boxen[0].min.z).toBeCloseTo(-6.358, GENAU);
+    expect(boxen[0].max.z).toBeCloseTo(0, GENAU);
+    expect(boxen[1].min.z).toBeCloseTo(0, GENAU);
+    expect(boxen[1].max.z).toBeCloseTo(6.358, GENAU);
+    for (const b of boxen) {
+      expect(b.max.y).toBeCloseTo(3.2414647, GENAU);
+      expect(b.min.y).toBeCloseTo(2.5647534, GENAU);
+      expect(b.min.x).toBeCloseTo(-6.208, GENAU);
+      expect(b.max.x).toBeCloseTo(6.208, GENAU);
+    }
+  });
+
+  it('test_a21_dach_achse_x: 1×2 fällt nach +x, Pultfirst links', () => {
+    const { gruppe } = modell(1, 2);
+    const b = box(kinder(gruppe, 'dach')[0]);
+    expect(b.min.x).toBeCloseTo(-3.179, GENAU);
+    expect(b.max.x).toBeCloseTo(3.329, GENAU);
+    expect(b.min.z).toBeCloseTo(-6.208, GENAU);
+    expect(b.max.z).toBeCloseTo(6.208, GENAU);
+    expect(b.max.y).toBeCloseTo(3.254588, GENAU);
+  });
+
+  it('test_a21_dach_eckpunkte_auf_der_formel: jeder Eckpunkt der Paneele liegt auf Ober- oder Unterseite nach der Formel (Pult, Sattel, beide Achsen)', () => {
+    for (const [x, z] of [[2, 1], [1, 2], [2, 2], [3, 2], [2, 3], [1, 1]]) {
+      const { gruppe } = modell(x, z);
+      const achseZ = z <= x;
+      const quer = achseZ ? z : x;
+      const halbQuer = (quer * 6.058) / 2;
+      for (const paneel of kinder(gruppe, 'dach')) {
+        for (const p of eckpunkte(paneel)) {
+          const q = achseZ ? p.z : p.x;
+          const abstand = quer === 1 ? halbQuer - q : halbQuer - Math.abs(q);
+          const oben = WAND + TAN5 * abstand + PANEEL;
+          const dicke = oben - p.y;
+          expect(Math.min(Math.abs(dicke), Math.abs(dicke - PANEEL)), `${x}×${z} (${p.x}; ${p.z}) y ${p.y}`).toBeLessThan(1e-4);
+        }
+      }
+    }
+  });
+
+  it('test_a21_dachaufbau_2_lagen: das ganze Dach sitzt 2,591 m höher', () => {
+    const { gruppe } = modell(2, 1, 2);
+    const b = box(kinder(gruppe, 'dach')[0]);
+    // 2 · 2,591 + 6,208 · 0,0874887 + 0,1204584 = 5,845588; tiefste Unterseite 5,182 − 0,0262466 = 5,1557534.
+    expect(b.max.y).toBeCloseTo(5.845588, GENAU);
+    expect(b.min.y).toBeCloseTo(5.1557534, GENAU);
+    // Fallrohr geht trotzdem bis Unterkante Bodenplatte.
+    const rohre = vereint(kinder(gruppe, 'fallrohr'));
+    expect(rohre.min.y).toBeCloseTo(-0.25, GENAU);
+  });
+
+  it('test_a21_trapezrippe: Hochsicken im Rippenabstand 0,333 über die ganze Länge, 0,035 über der Dachfläche', () => {
+    const { gruppe } = modell(2, 1);
+    const rippen = kinder(gruppe, 'trapezrippe');
+    expect(rippen).toHaveLength(1);
+    const b = box(rippen[0]);
+    // Länge entlang 12,416: 37 Rippen im Abstand 0,333 (37,28), mittig → Spanne 36 · 0,333 + 0,04 = 12,028 → ± 6,014.
+    expect(b.min.x).toBeCloseTo(-6.014, GENAU);
+    expect(b.max.x).toBeCloseTo(6.014, GENAU);
+    // Rippen reichen in Fallrichtung über das ganze Paneel; höchster Punkt 3,254588 + 0,035.
+    expect(b.min.z).toBeCloseTo(-3.179, GENAU);
+    expect(b.max.z).toBeCloseTo(3.329, GENAU);
+    expect(b.max.y).toBeCloseTo(3.289588, GENAU);
+    // Anzahl Rippen: verschiedene x-Mitten der Eckpunkte, Abstand je 0,333.
+    const xs = [...new Set(eckpunkte(rippen[0]).map((p) => Math.round(p.x * 1000)))].sort((a, c) => a - c);
+    const mitten = xs.filter((_, i) => i % 2 === 0).map((v, i) => v + (xs[2 * i + 1] - v) / 2);
+    expect(mitten).toHaveLength(37);
+    for (let i = 1; i < mitten.length; i += 1) expect(mitten[i] - mitten[i - 1]).toBeCloseTo(333, 0);
+  });
+
+  it('test_a21_trapezrippe_anzahl_rundet_ab: 4×1 → Länge 24,532 / 0,333 = 73,67 → 73 Rippen (nicht 74), Spanne 72 · 0,333 + 0,04', () => {
+    const b = box(kinder(modell(4, 1).gruppe, 'trapezrippe')[0]);
+    expect(b.min.x).toBeCloseTo(-12.008, GENAU);
+    expect(b.max.x).toBeCloseTo(12.008, GENAU);
+  });
+
+  it('test_a21_ortgang: Ortgangbleche an beiden Giebelseiten, stehen 0,03 m über die Fläche hinaus', () => {
+    const { gruppe } = modell(2, 1);
+    const orte = kinder(gruppe, 'ortgang');
+    expect(orte).toHaveLength(2);
+    const b = vereint(orte);
+    expect(b.min.x).toBeCloseTo(-6.208 - 0.03, GENAU);
+    expect(b.max.x).toBeCloseTo(6.208 + 0.03, GENAU);
+    // Oberkante: höchste Oberseite + 0,03 Überstand.
+    expect(b.max.y).toBeCloseTo(3.254588 + 0.03, GENAU);
+    // Ortgang folgt dem Dach über die ganze Tiefe.
+    expect(b.min.z).toBeCloseTo(-3.179, GENAU);
+    expect(b.max.z).toBeCloseTo(3.329, GENAU);
+    // Sattel: vier Ortgangbleche (zwei je Dachfläche).
+    expect(kinder(modell(2, 2).gruppe, 'ortgang')).toHaveLength(4);
+  });
+
+  it('test_a21_giebel_pult: zwei Dreiecke an den Ortgängen und die höhere Stirnwand hinten, Wanddicke 0,15', () => {
+    const { gruppe } = modell(2, 1);
+    const giebel = kinder(gruppe, 'giebel');
+    expect(giebel).toHaveLength(3);
+    const nach = (seite) => box(giebel.find((g) => g.userData.seite === seite));
+    // Ortgänge: außen bei x = ±6,058, 0,15 dick, z ± 3,029, von der Wandoberkante bis 3,1210063 (Unterseite am Pultfirst).
+    const rechts = nach('rechts');
+    expect(rechts.min.x).toBeCloseTo(5.908, GENAU);
+    expect(rechts.max.x).toBeCloseTo(6.058, GENAU);
+    expect(rechts.min.z).toBeCloseTo(-3.029, GENAU);
+    expect(rechts.max.z).toBeCloseTo(3.029, GENAU);
+    expect(rechts.min.y).toBeCloseTo(2.591, GENAU);
+    expect(rechts.max.y).toBeCloseTo(3.1210063, GENAU);
+    const links = nach('links');
+    expect(links.min.x).toBeCloseTo(-6.058, GENAU);
+    expect(links.max.x).toBeCloseTo(-5.908, GENAU);
+    // Stirnwand unter dem Pultfirst: hinten bei z = −3,029 … −2,879, x ± 6,058, ebenfalls bis 3,1210063.
+    const hinten = nach('hinten');
+    expect(hinten.min.z).toBeCloseTo(-3.029, GENAU);
+    expect(hinten.max.z).toBeCloseTo(-2.879, GENAU);
+    expect(hinten.min.x).toBeCloseTo(-6.058, GENAU);
+    expect(hinten.max.x).toBeCloseTo(6.058, GENAU);
+    expect(hinten.max.y).toBeCloseTo(3.1210063, GENAU);
+  });
+
+  it('test_a21_giebel_sattel: nur zwei Giebeldreiecke an den Ortgängen, Spitze in der Mitte', () => {
+    const { gruppe } = modell(2, 2);
+    const giebel = kinder(gruppe, 'giebel');
+    expect(giebel.map((g) => g.userData.seite).sort()).toEqual(['links', 'rechts']);
+    for (const g of giebel) {
+      const b = box(g);
+      expect(b.min.z).toBeCloseTo(-6.058, GENAU);
+      expect(b.max.z).toBeCloseTo(6.058, GENAU);
+      expect(b.max.y).toBeCloseTo(3.1210063, GENAU);
+      expect(b.min.y).toBeCloseTo(2.591, GENAU);
+      // Spitze bei z = 0: an der Spitze reicht ein Eckpunkt bis 3,1210063.
+      const spitze = eckpunkte(g).filter((p) => Math.abs(p.y - 3.1210063) < 1e-4);
+      expect(spitze.length).toBeGreaterThan(0);
+      for (const p of spitze) expect(p.z).toBeCloseTo(0, GENAU);
+    }
+  });
+
+  it('test_a21_giebel_achse_x: 1×2 → Ortgänge hinten und vorne, Stirnwand links', () => {
+    const { gruppe } = modell(1, 2);
+    const seiten = kinder(gruppe, 'giebel').map((g) => g.userData.seite).sort();
+    expect(seiten).toEqual(['hinten', 'links', 'vorne']);
+    const links = box(kinder(gruppe, 'giebel').find((g) => g.userData.seite === 'links'));
+    expect(links.min.x).toBeCloseTo(-3.029, GENAU);
+    expect(links.max.x).toBeCloseTo(-2.879, GENAU);
+    expect(links.max.y).toBeCloseTo(3.1210063, GENAU);
+  });
+
+  it('test_a21_rinne: Hängerinne Ø 0,15 an der Traufkante, über die ganze Länge, unter der Dachoberseite', () => {
+    const { gruppe } = modell(2, 1);
+    const rinnen = kinder(gruppe, 'rinne');
+    expect(rinnen).toHaveLength(1);
+    const b = box(rinnen[0]);
+    expect(b.min.x).toBeCloseTo(-6.208, GENAU);
+    expect(b.max.x).toBeCloseTo(6.208, GENAU);
+    expect(b.max.y - b.min.y).toBeCloseTo(0.15, 3);
+    expect(b.max.z - b.min.z).toBeCloseTo(0.15, 3);
+    // Mitte vor der Traufkante (z = 3,329), nicht weiter als ihr Durchmesser davon entfernt.
+    expect(Math.abs(mitte(b).z - 3.329)).toBeLessThan(0.15);
+    // Hängt unter der Dachkante (Oberseite dort 2,6852118) und höher als die Mitte der Wand.
+    expect(b.max.y).toBeLessThan(2.6852118);
+    expect(b.min.y).toBeGreaterThan(2.3);
+    // Sattel: eine Rinne an jeder Traufe.
+    expect(kinder(modell(2, 2).gruppe, 'rinne')).toHaveLength(2);
+  });
+
+  it('test_a21_fallrohre: senkrechte Rohre Ø 0,10 außen an der Traufwand bis Unterkante Bodenplatte, an den Enden und jedem zweiten Stoß', () => {
+    // senkrecht = Teile mit mehr als 2 m Höhe.
+    const senkrechte = (gruppe) => kinder(gruppe, 'fallrohr').map(box).filter((b) => b.max.y - b.min.y > 2);
+    const lagen = { 1: [-2.729, 2.729], 2: [-5.758, 5.758], 4: [-11.816, 0, 11.816] };
+    for (const [n, erwartet] of Object.entries(lagen)) {
+      const rohre = senkrechte(modell(Number(n), 1).gruppe).sort((a, c) => mitte(a).x - mitte(c).x);
+      expect(rohre, `${n}×1`).toHaveLength(erwartet.length);
+      rohre.forEach((b, i) => {
+        expect(mitte(b).x, `${n}×1 Rohr ${i}`).toBeCloseTo(erwartet[i], GENAU);
+        expect(b.min.y).toBeCloseTo(-0.25, GENAU);
+        expect(b.max.x - b.min.x).toBeCloseTo(0.1, 3);
+        // außen an der vorderen Wand: nicht in der Wand (z > 3,029), höchstens 0,2 m davor
+        expect(b.min.z).toBeGreaterThan(3.029 - 1e-6);
+        expect(b.max.z).toBeLessThan(3.029 + 0.2);
+        // oben endet es unter der Rinne
+        expect(b.max.y).toBeLessThan(2.6852118);
+        expect(b.max.y).toBeGreaterThan(2.3);
+      });
+    }
+  });
+
+  it('test_a21_fallrohre_sattel_und_achse_x: Sattel 2×2 vier Rohre (je Traufe zwei); 1×2 Rohre rechts außen', () => {
+    const senkrechte = (gruppe) => kinder(gruppe, 'fallrohr').map(box).filter((b) => b.max.y - b.min.y > 2);
+    const sattel = senkrechte(modell(2, 2).gruppe);
+    expect(sattel).toHaveLength(4);
+    expect(sattel.filter((b) => mitte(b).z > 6.058)).toHaveLength(2);
+    expect(sattel.filter((b) => mitte(b).z < -6.058)).toHaveLength(2);
+    const rechts = senkrechte(modell(1, 2).gruppe);
+    expect(rechts).toHaveLength(2);
+    for (const b of rechts) {
+      expect(mitte(b).x).toBeGreaterThan(3.029);
+      expect(mitte(b).x).toBeLessThan(3.029 + 0.2);
+      expect(Math.abs(mitte(b).z)).toBeCloseTo(5.758, GENAU);
     }
   });
 
@@ -206,10 +274,12 @@ describe('baueDachaufbau', () => {
   });
 
   it('alle Teile sind Körper mit Namen (keine unbenannten Meshes)', () => {
-    const { gruppe } = modell(1, 1);
-    for (const m of gruppe.children) {
-      expect(m.name).not.toBe('');
-      expect(m instanceof Mesh || m.isLineSegments || m.isGroup).toBe(true);
+    for (const [x, z] of [[1, 1], [2, 2]]) {
+      const { gruppe } = modell(x, z);
+      for (const m of gruppe.children) {
+        expect(m.name).not.toBe('');
+        expect(m instanceof Mesh || m.isLineSegments || m.isGroup).toBe(true);
+      }
     }
   });
 });

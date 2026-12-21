@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // PV-Auswahl in der Statusleiste (2026-12-21): nur mit Dach sichtbar, Optionsgruppe mit Pfeiltasten,
-// schreibt d=2 (Ost-West) bzw. d=3 (Süd) in die Adresse.
+// schreibt d=2 (Parallel) bzw. d=3 (Ost-West) in die Adresse.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { setzeAlleWaende, setzeDach, erzeugeKonfiguration } from '../../src/logik/konfiguration.js';
 import { $, starte, matchMediaAttrappe } from './a3-app-hilfe.js';
@@ -24,21 +24,29 @@ describe('PV-Auswahl', () => {
     document.body.innerHTML = '';
     starte(setzeDach(setzeAlleWaende(erzeugeKonfiguration(2, 1)), true));
     expect($('pv-block').hidden).toBe(false);
-    expect(knoepfe().map((k) => k.textContent)).toEqual(['Keine', 'Ost-West', 'Süd']);
+    expect(knoepfe().map((k) => k.textContent)).toEqual(['Keine', 'Parallel', 'Ost-West']);
     expect(gewaehlt()).toBe('Keine');
     expect($('pv-block').querySelector('[role="radiogroup"]').getAttribute('aria-labelledby')).toBeTruthy();
   });
 
-  it('Klick auf Ost-West setzt PV, Adresse d=2, Hilfetext mit 16 Modulen; Pfeil rechts wechselt zu Süd (d=3)', () => {
+  it('Klick auf Parallel setzt PV, Adresse d=2, Hilfetext mit 18 Modulen; Pfeil rechts wechselt zu Ost-West (d=3, 16 Module)', () => {
+    // 2×1 (Pult 5°): parallel 2 Reihen · 9 Spalten = 18; Ost-West 4 Paare · 2 Reihen · 2 = 16 (Herleitung: tests/logik/pv.test.js).
     starte(setzeDach(setzeAlleWaende(erzeugeKonfiguration(2, 1)), true));
     knoepfe()[1].click();
-    expect(gewaehlt()).toBe('Ost-West');
+    expect(gewaehlt()).toBe('Parallel');
     expect(window.location.hash).toContain('d=2');
-    expect($('pv-hilfe').textContent).toContain('16 Module');
+    expect($('pv-hilfe').textContent).toContain('18 Module');
     knoepfe()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    expect(gewaehlt()).toBe('Süd');
+    expect(gewaehlt()).toBe('Ost-West');
     expect(window.location.hash).toContain('d=3');
+    expect($('pv-hilfe').textContent).toContain('16 Module');
     expect(document.activeElement).toBe(knoepfe()[2]);
+    // Pfeil links geht zurück zu Parallel, nochmals links zu Keine (d=1).
+    knoepfe()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(gewaehlt()).toBe('Parallel');
+    knoepfe()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(gewaehlt()).toBe('Keine');
+    expect(window.location.hash).toContain('d=1');
   });
 
   it('Dach abnehmen nimmt die PV mit und blendet die Auswahl aus', () => {

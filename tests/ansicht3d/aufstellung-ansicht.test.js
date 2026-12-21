@@ -404,9 +404,9 @@ describe('Wandlagen und Dachaufbau in der Ansicht (A21, A22)', () => {
     expect(sofort.length()).toBeGreaterThan(vorher.length());
   });
 
-  const TEILE = ['attika', 'dachgefaelle', 'abdeckblech', 'bahnnaht', 'gully', 'rinnenkessel', 'fallrohr', 'speier'];
+  const TEILE = ['trapezrippe', 'ortgang', 'giebel', 'rinne', 'fallrohr'];
 
-  it('test_a21_dach_senkt_mit_aufbau: alle Teile des Dachaufbaus (auch Gullys, Fallrohre, Bahnnähte) senken sich mit der Tragschicht', () => {
+  it('test_a21_dach_senkt_mit_aufbau: alle Teile des Dachaufbaus (Rippen, Ortgang, Giebel, Rinne, Fallrohre) senken sich mit dem Dach', () => {
     const a = erzeuge();
     zeige(a, haus());
     zeige(a, haus(1, true));
@@ -428,14 +428,14 @@ describe('Wandlagen und Dachaufbau in der Ansicht (A21, A22)', () => {
     zeige(a, haus());
     zeige(a, haus(1, true));
     bild(tokens.bewegung.dachSenken_ms);
-    for (const name of ['gefaelleText', 'gefaellepfeil', 'kehllinie']) expect(objekte(name), name).toHaveLength(0);
+    for (const name of ['gefaelleText', 'gefaellepfeil', 'kehllinie', 'attika', 'gully', 'bahnnaht']) expect(objekte(name), name).toHaveLength(0);
   });
 
   it('test_a21_dach_abheben_mit_aufbau: beim Abnehmen heben alle Dachteile ab und verschwinden danach', () => {
     const a = erzeuge();
     zeige(a, haus(1, true));
     zeige(a, haus());
-    expect(objekte('attika').length).toBeGreaterThan(0);
+    expect(objekte('trapezrippe').length).toBeGreaterThan(0);
     bild(0);
     bild(tokens.bewegung.dachAbheben_ms);
     for (const name of ['dach', ...TEILE]) expect(objekte(name), name).toHaveLength(0);

@@ -101,18 +101,32 @@ describe('A2/A3 Wände und Markierungen in 3D', () => {
 });
 
 describe('A4 Dach in 3D', () => {
-  it('test_a4_dach_liegt_buendig_auf_den_waenden_1x3', () => {
+  it('test_a4_dach_liegt_geneigt_mit_ueberstand_auf_den_waenden_1x3', () => {
+    // Geneigtes Dach (2026-12-21): 1×3 fällt quer über die kürzere Richtung x (ein Modul → Pult), Traufe rechts (+x),
+    // Pultfirst links. Überstand 0,30 m an der Traufe, 0,15 m am Pultfirst und an den Ortgängen.
+    //  x: −(3,029 + 0,15) … 3,029 + 0,30 = −3,179 … 3,329 · z: ±(9,087 + 0,15) = ±9,237
+    //  tiefste Unterseite an der Traufkante 2,591 − 0,30 · tan 5° = 2,5647534
+    //  höchste Oberseite am Pultfirst-Rand 2,591 + 6,208 · tan 5° + 0,12 / cos 5° = 3,254588
     const k = setzeDach(setzeAlleWaende(erzeugeKonfiguration(1, 3)), true);
     const g = baueSzenenInhalt(k, { beschriftung: false });
     const d = box(objekte(g, 'dach'));
     expect(d.isEmpty()).toBe(false);
-    expect(d.min.x).toBeCloseTo(-3.029, 3);
-    expect(d.max.x).toBeCloseTo(3.029, 3);
-    expect(d.min.z).toBeCloseTo(-9.087, 3);
-    expect(d.max.z).toBeCloseTo(9.087, 3);
-    expect(d.min.y).toBeCloseTo(2.591, 3);
-    expect(d.max.y).toBeCloseTo(2.841, 3);
+    expect(d.min.x).toBeCloseTo(-3.179, 3);
+    expect(d.max.x).toBeCloseTo(3.329, 3);
+    expect(d.min.z).toBeCloseTo(-9.237, 3);
+    expect(d.max.z).toBeCloseTo(9.237, 3);
+    expect(d.min.y).toBeCloseTo(2.5647534, 3);
+    expect(d.max.y).toBeCloseTo(3.254588, 3);
     expect(objekte(g, 'markierung')).toHaveLength(0);
+  });
+
+  it('test_a4_dach_ist_nicht_flach_und_hat_keine_attika', () => {
+    // Simon 2026-12-21: ein Flachdach ist nicht komplett flach. Das Dach ist um mehr als einen Dezimeter geneigt
+    // (6,208 · tan 5° = 0,543 m Höhenunterschied) und die Szene kennt kein Attika und keine Gullys mehr.
+    const g = baueSzenenInhalt(setzeDach(setzeAlleWaende(erzeugeKonfiguration(2, 1)), true), { beschriftung: false });
+    const d = box(objekte(g, 'dach'));
+    expect(d.max.y - d.min.y).toBeGreaterThan(0.6);
+    for (const name of ['attika', 'gully', 'abdeckblech', 'speier']) expect(objekte(g, name), name).toHaveLength(0);
   });
 
   it('test_a4_ohne_dach_kein_dachkoerper_und_nach_wand_entfernen_weg', () => {

@@ -144,12 +144,14 @@ describe('baueSzenenInhalt', () => {
     erwarteBox(box(geist), [-3.029, 3.029], [0, 2.591], [2.879, 3.029]);
   });
 
-  it('test_a4_dach_mesh: Dach nur mit Dach, bündig auf den Wänden', () => {
+  it('test_a4_dach_mesh: Dach nur mit Dach, mit Überstand (0,15 Ortgang und Pultfirst, 0,30 Traufe vorne) und 5° Neigung', () => {
     const voll = setzeAlleWaende(erzeugeKonfiguration(1, 1));
     const mitDach = kinder(inhalt(setzeDach(voll, true)), 'dach');
     expect(mitDach).toHaveLength(1);
     expect(mitDach[0].userData.trefferArt).toBe('dach');
-    erwarteBox(box(mitDach[0]), [-3.029, 3.029], [2.591, 2.841], [-3.029, 3.029]);
+    // 1×1: Pult, Traufe vorne. x ± (3,029 + 0,15); z von −(3,029 + 0,15) bis 3,029 + 0,30; Unterseite an der Traufkante
+    // 2,591 − 0,30 · tan 5° = 2,5647534, Oberseite am hinteren Rand 2,591 + 6,208 · tan 5° + 0,1204584 = 3,254588.
+    erwarteBox(box(mitDach[0]), [-3.179, 3.179], [2.5647534, 3.254588], [-3.179, 3.329]);
     expect(kinder(inhalt(voll), 'dach')).toHaveLength(0);
   });
 
