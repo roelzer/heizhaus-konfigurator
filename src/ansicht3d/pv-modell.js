@@ -9,8 +9,6 @@ import { farbe, kontur, quaderGeometrie, koerperMitKontur } from './koerper.js';
 
 const p3 = tokens.pv3d;
 const GRAD = Math.PI / 180;
-/** Schienenhöhe über der Dachfläche (Meter). */
-const SCHIENE_HOEHE_M = 0.04;
 
 /** @typedef {import('../logik/pv.js').PvBelegung} PvBelegung */
 /** @typedef {import('../logik/pv.js').PvModul} PvModul */
@@ -79,14 +77,14 @@ function gestell(aufbau, m, belegung) {
   const kanteZ = m.z_m + (az * m.tiefeZ_m) / 2;
   const entlangX = ax === 0;
   teile.push(koerperMitKontur('pvGestell', quaderGeometrie(entlangX
-    ? { minX_m: m.x_m - m.breiteX_m / 2, maxX_m: m.x_m + m.breiteX_m / 2, minY_m: boden_m, maxY_m: boden_m + SCHIENE_HOEHE_M, minZ_m: kanteZ - b, maxZ_m: kanteZ + b }
-    : { minX_m: kanteX - b, maxX_m: kanteX + b, minY_m: boden_m, maxY_m: boden_m + SCHIENE_HOEHE_M, minZ_m: m.z_m - m.tiefeZ_m / 2, maxZ_m: m.z_m + m.tiefeZ_m / 2 }),
+    ? { minX_m: m.x_m - m.breiteX_m / 2, maxX_m: m.x_m + m.breiteX_m / 2, minY_m: boden_m, maxY_m: boden_m + p3.schieneHoehe_m, minZ_m: kanteZ - b, maxZ_m: kanteZ + b }
+    : { minX_m: kanteX - b, maxX_m: kanteX + b, minY_m: boden_m, maxY_m: boden_m + p3.schieneHoehe_m, minZ_m: m.z_m - m.tiefeZ_m / 2, maxZ_m: m.z_m + m.tiefeZ_m / 2 }),
   p3.gestell, tokens.szene3d.dachKante, {}));
   // Süd-Aufständerung: Windblech unter der hohen Kante schließt die Reihe nach Norden.
   if (belegung.art === 'sued') {
     const hoch = m.z_m - m.tiefeZ_m / 2;
     teile.push(koerperMitKontur('pvGestell', quaderGeometrie({
-      minX_m: m.x_m - m.breiteX_m / 2, maxX_m: m.x_m + m.breiteX_m / 2, minY_m: boden_m, maxY_m: hoch_m - p3.dicke_m, minZ_m: hoch, maxZ_m: hoch + 0.01,
+      minX_m: m.x_m - m.breiteX_m / 2, maxX_m: m.x_m + m.breiteX_m / 2, minY_m: boden_m, maxY_m: hoch_m - p3.dicke_m, minZ_m: hoch, maxZ_m: hoch + p3.windblechDicke_m,
     }), p3.gestell, tokens.szene3d.dachKante, {}));
   }
   return teile;
