@@ -7,7 +7,7 @@ import {
 import { eintrag, oeffnungEintrag } from '../katalog/katalog.js';
 import { innenwandLaenge_m } from './ausbau-daten.js';
 import { rauchrohre } from './rauchrohr.js';
-import { lichteHoehe_m } from './aufstellung.js';
+import { lichteHoehe_m, geraetMasse_mm } from './aufstellung.js';
 import { dachAufbau } from './dach.js';
 import {
   SCHMAL, formatiereZahl, formatiereMassPaarZahl, formatiereKennung, wandMassText, formatiereMassMm,
@@ -156,12 +156,14 @@ export function geraeteZeilen(konfig) {
       // Verteiler, Schubboden & Co. haben keinen kennzeichnenden Wert; Bezeichnung und Maße reichen.
       kennwert = '';
     }
+    // Verteiler aus der Verteiler-Planung: dessen Maße statt des Platzhalters aus dem Katalog.
+    const m = geraetMasse_mm(g);
     return Object.freeze({
       index,
-      bezeichnung: e.bezeichnung,
+      bezeichnung: m.eigene ? 'Verteiler aus der Planung' : e.bezeichnung,
       kennwert,
-      masse: formatiereMassMm(e.breite_mm.wert, e.laenge_mm.wert, e.hoehe_mm.wert),
-      geschaetzt: [e.breite_mm, e.laenge_mm, e.hoehe_mm].some((feld) => feld.geschaetzt),
+      masse: formatiereMassMm(m.breite_mm, m.laenge_mm, m.hoehe_mm),
+      geschaetzt: !m.eigene && [e.breite_mm, e.laenge_mm, e.hoehe_mm].some((feld) => feld.geschaetzt),
     });
   });
 }
