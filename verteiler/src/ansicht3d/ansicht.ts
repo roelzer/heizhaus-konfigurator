@@ -260,6 +260,7 @@ export class VerteilerAnsicht {
       }
     }
     const detail = detailForm(k, (art) => (art === 'grund' ? mat : this.werkstoff(art, gewaehlt)));
+    if (detail && k.form === 'sieb') this.siebSchraeg(detail, k);
     if (detail) {
       detail.traverse((o) => {
         o.userData.bauteil = k.bauteil;
@@ -283,6 +284,26 @@ export class VerteilerAnsicht {
     if (k.rolle === 'daemmung') mesh.renderOrder = 2;
     else { mesh.castShadow = true; mesh.receiveShadow = true; }
     return mesh;
+  }
+
+  /**
+   * Schmutzfänger in Y-Form (DESIGN-3D V7): Den Siebstutzen um 45° zur Abströmseite neigen, Drehpunkt auf der
+   * Rohrachse. Ohne passenden Schmutzfänger-Körper bleibt er senkrecht. Nur Darstellung, die Hülle bleibt.
+   */
+  private siebSchraeg(g: THREE.Group, k: Koerper) {
+    if (k.art !== 'zylinder' || !this.aufbau) return;
+    const koerper = this.aufbau.koerper.find((x) => x.bauteil === k.bauteil && x.form === 'schmutzfaenger');
+    if (!koerper || koerper.art !== 'zylinder' || koerper.achse === k.achse) return;
+    const einheit = (achse: 'x' | 'y' | 'z', r: number) => new THREE.Vector3(achse === 'x' ? r : 0, achse === 'y' ? r : 0, achse === 'z' ? r : 0);
+    const stutzen = einheit(k.achse, k.richtung ?? 1);
+    const fluss = einheit(koerper.achse, koerper.richtung ?? 1);
+    const achse = new THREE.Vector3().crossVectors(stutzen, fluss).normalize();
+    const drehung = new THREE.Quaternion().setFromAxisAngle(achse, Math.PI / 4);
+    const drehpunkt = new THREE.Vector3(...k.mitte).multiplyScalar(MM);
+    const i = k.achse === 'x' ? 0 : k.achse === 'y' ? 1 : 2;
+    drehpunkt.setComponent(i, koerper.mitte[i] * MM);
+    g.position.sub(drehpunkt).applyQuaternion(drehung).add(drehpunkt);
+    g.quaternion.premultiply(drehung);
   }
 
   blick(b: Blick) {
@@ -428,26 +449,33 @@ export function leere(g: THREE.Object3D) {
 }
 
 function textSprite(text: string, hervor: boolean): THREE.Sprite {
+  // Doppelt aufgelöst gezeichnet, damit die Schrift auch vergrößert scharf bleibt (DESIGN-3D §4)
+  const f = 2 * Math.min(2, Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1));
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
-  const font = '600 44px "IBM Plex Sans", "Segoe UI", sans-serif';
+  const font = `600 ${22 * f}px "IBM Plex Sans", "Segoe UI", sans-serif`;
   ctx.font = font;
-  const b = Math.ceil(ctx.measureText(text).width) + 40;
+  const hoehe = 36 * f;
+  const b = Math.ceil(ctx.measureText(text).width) + 20 * f;
   c.width = b;
-  c.height = 72;
+  c.height = hoehe;
   ctx.font = font;
   ctx.fillStyle = hervor ? '#F2B134' : 'rgba(255,255,255,0.92)';
   ctx.beginPath();
-  ctx.roundRect(0, 0, b, 72, 16);
+  ctx.roundRect(f / 2, f / 2, b - f, hoehe - f, 8 * f);
   ctx.fill();
+  ctx.strokeStyle = '#C9D0D6';
+  ctx.lineWidth = f;
+  ctx.stroke();
   ctx.fillStyle = '#14212B';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 20, 38);
+  ctx.fillText(text, 10 * f, hoehe / 2 + f);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   const h = 0.11;
-  s.scale.set((h * b) / 72, h, 1);
+  s.scale.set((h * b) / hoehe, h, 1);
   s.renderOrder = 10;
   return s;
 }
