@@ -15,6 +15,10 @@ describe('Schraubenbild DIN EN 1092-1 PN 16 (V3a)', () => {
     expect(schraubenbild(0.2).m).toBe(0.016);
     expect(schraubenbild(0.34).m).toBe(0.02);
     expect(schraubenbild(0.2).rk * 2).toBeCloseTo(0.16, 3);
+    // ganze Tabelle DESIGN-3D.md V3a: [Flansch-Ø, Anzahl, M]
+    const tabelle: [number, number, number][] = [[0.115, 4, 0.012], [0.14, 4, 0.016], [0.15, 4, 0.016], [0.165, 4, 0.016], [0.185, 8, 0.016],
+      [0.2, 8, 0.016], [0.22, 8, 0.016], [0.25, 8, 0.016], [0.285, 8, 0.02], [0.34, 12, 0.02], [0.405, 12, 0.024]];
+    for (const [d, anzahl, m] of tabelle) expect(schraubenbild(d), `D ${d}`).toMatchObject({ anzahl, m });
   });
 });
 

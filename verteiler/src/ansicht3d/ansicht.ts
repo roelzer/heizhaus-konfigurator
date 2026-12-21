@@ -264,7 +264,12 @@ export class VerteilerAnsicht {
     if (detail) {
       detail.traverse((o) => {
         o.userData.bauteil = k.bauteil;
-        if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; }
+        const netz = o as THREE.Mesh;
+        if (!netz.isMesh) return;
+        // Nur Teile über 30 mm werfen Schatten (Schrauben, Muttern, Zeiger nicht) – spart den Schattenpass (DESIGN-3D V0)
+        netz.geometry.computeBoundingSphere();
+        netz.castShadow = (netz.geometry.boundingSphere?.radius ?? 1) * 2 > 0.03;
+        netz.receiveShadow = true;
       });
       return detail;
     }
@@ -373,6 +378,7 @@ export class VerteilerAnsicht {
     const r = this.renderer.domElement.getBoundingClientRect();
     const zeiger = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const strahl = new THREE.Raycaster();
+    strahl.params.Line.threshold = 0.005; // Kantenlinien zählen ohnehin nicht, nur kurz prüfen
     strahl.setFromCamera(zeiger, this.kamera);
     if (this.bodenKlick) {
       const planTreffer = strahl.intersectObjects(this.planGruppe.children, true).find((t) => t.object.visible && !(t.object instanceof THREE.LineSegments) && !(t.object instanceof THREE.Points));
