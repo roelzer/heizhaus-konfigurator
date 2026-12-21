@@ -5,6 +5,12 @@
    Die Anordnung schaltet app.js über data-layout (desktop | handy | niedrig), weil Medienabfragen
    keine Variablen lesen können. */
 
+/* IBM Plex, selbst gehostet (SIL OFL 1.1, Lizenz in schriften/), nie von fremden Servern (DESIGN.md §23.1). */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("./schriften/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("./schriften/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("./schriften/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("./schriften/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+
 [hidden] { display: none !important; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -37,8 +43,14 @@ body {
 .app[data-layout="desktop"],
 .app[data-layout="niedrig"] {
   grid-template-columns: 1fr var(--masse-bedienleisteBreite_px);
-  grid-template-rows: var(--masse-kopfleisteHoehe_px) 1fr;
+  grid-template-rows: var(--masse-kopfleisteHoehe_px) minmax(0, 1fr);
   grid-template-areas: "kopf kopf" "buehne leiste";
+}
+
+/* Desktop (§23.2): Kopf 48 / Arbeitsfläche / Statusleiste 28; die Seite scrollt nie, nur der Panel-Inhalt. */
+.app[data-layout="desktop"] {
+  grid-template-rows: var(--masse-kopfleisteHoehe_px) minmax(0, 1fr) var(--masse-statusleisteHoehe_px);
+  grid-template-areas: "kopf kopf" "buehne leiste" "status status";
 }
 
 .app[data-layout="niedrig"] {
@@ -56,35 +68,43 @@ body {
   grid-area: kopf;
   display: flex;
   align-items: center;
-  gap: var(--abstand-m);
-  padding: 0 var(--abstand-m);
+  gap: var(--abstand-s);
+  min-width: 0;
+  padding: 0 var(--abstand-s);
   background: var(--farbe-flaeche);
   border-bottom: var(--masse-linieDuenn_px) solid var(--farbe-linie);
   z-index: var(--ebene-kopfleiste);
 }
 
 /* Ein Link, zwei Reiter: Heizhaus | Verteiler */
+/* Segmentschalter wie im Verteiler (§23.2.1): Grund papier, aktiv weiß mit feiner Linie. */
 .app-reiter {
   display: inline-flex;
   flex-shrink: 0;
-  padding: var(--abstand-xxs);
-  gap: var(--abstand-xxs);
-  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
-  border-radius: var(--radius-klein);
+  padding: var(--masse-linieStark_px);
+  gap: var(--masse-linieStark_px);
+  background: var(--farbe-papier);
+  border-radius: var(--radius-normal);
 }
 
 .app-reiter-knopf {
   display: inline-flex;
   align-items: center;
-  padding: var(--abstand-xxs) var(--abstand-s);
-  border-radius: var(--radius-klein);
-  font-weight: var(--schrift-schnitt-kraeftig);
-  color: var(--farbe-text);
+  min-height: calc(var(--masse-knopfHoeheKompakt_px) - 2 * var(--masse-linieStark_px));
+  padding: 0 var(--abstand-s);
+  border-radius: var(--radius-normal);
+  font-weight: var(--schrift-schnitt-mittel);
+  color: var(--farbe-textLeise);
   text-decoration: none;
 }
 
-.app-reiter-knopf.aktiv { background: var(--farbe-text); color: var(--farbe-weiss); }
-a.app-reiter-knopf:hover { background: var(--farbe-linie); }
+.app-reiter-knopf.aktiv {
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font-weight: var(--schrift-schnitt-kraeftig);
+  box-shadow: 0 0 0 var(--masse-linieDuenn_px) var(--farbe-linie);
+}
+a.app-reiter-knopf:hover { color: var(--farbe-text); background: var(--farbe-flaeche2); }
 
 .titel {
   margin: 0;
@@ -272,7 +292,6 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
   line-height: var(--schrift-abschnitt-zeile);
   font-weight: var(--schrift-abschnitt-schnitt);
   letter-spacing: var(--schrift-abschnitt-laufweite);
-  text-transform: uppercase;
 }
 
 .hinweisleiste {
@@ -296,17 +315,22 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
 }
 
 /* ---------- Knöpfe ---------- */
+/* §23: Grundknopf ist sekundär (weiß, Linie); genau ein Primärknopf je Bild in der Bedienfarbe (nächster Schritt). */
 .knopf {
-  min-height: var(--masse-knopfHoehe_px);
-  padding: 0 var(--abstand-m);
-  border: var(--masse-linieDuenn_px) solid transparent;
-  border-radius: var(--radius-klein);
+  min-height: var(--masse-knopfHoeheKompakt_px);
+  padding: 0 var(--abstand-s);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+  border-radius: var(--radius-normal);
   font: inherit;
-  font-weight: var(--schrift-schnitt-kraeftig);
+  font-weight: var(--schrift-schnitt-mittel);
   cursor: pointer;
-  background: var(--farbe-text);
-  color: var(--farbe-weiss);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  transition: background-color var(--bewegung-mittel_ms) var(--bewegung-kurve), transform var(--bewegung-kurz_ms) var(--bewegung-kurve);
 }
+
+.knopf:hover:not(:disabled) { background: var(--farbe-flaeche2); }
+.knopf:active:not(:disabled) { transform: translateY(1px); }
 
 .app[data-layout="handy"] .knopf { min-height: var(--masse-knopfHoeheHandy_px); }
 
@@ -319,9 +343,17 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
   border-color: var(--farbe-linieStark);
 }
 
-.knopf[data-variante="naechsterSchritt"] { background: var(--farbe-akzent); color: var(--farbe-weiss); }
+.knopf[data-variante="naechsterSchritt"],
+.ersatzflaeche .knopf.primaer {
+  background: var(--farbe-bedien);
+  border-color: var(--farbe-bedien);
+  color: var(--farbe-weiss);
+}
 
-.knopf.still { background: transparent; color: var(--farbe-text); }
+.knopf[data-variante="naechsterSchritt"]:hover:not(:disabled),
+.ersatzflaeche .knopf.primaer:hover { background: var(--farbe-bedienDunkel); }
+
+.knopf.still { background: transparent; border-color: transparent; color: var(--farbe-text); }
 
 .knopf:disabled {
   background: var(--farbe-gesperrt);
@@ -333,8 +365,8 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
 .knopf[aria-busy="true"] { cursor: progress; }
 
 .symbol-knopf {
-  width: var(--masse-klickflaecheMin_px);
-  height: var(--masse-klickflaecheMin_px);
+  width: var(--masse-werkzeugKnopf_px);
+  height: var(--masse-werkzeugKnopf_px);
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -802,7 +834,6 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
   font-size: var(--schrift-textKlein-px);
   font-weight: var(--schrift-schnitt-kraeftig);
   letter-spacing: var(--schrift-abschnitt-laufweite);
-  text-transform: uppercase;
 }
 
 .schriftfeld-geraet { font-size: var(--schrift-textKlein-px); }
@@ -961,3 +992,459 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
 }
 .kopf-feld { display: flex; flex-direction: column; gap: var(--abstand-xxs); min-width: 0; }
 .kopf-feld .projekt-eingabe { width: 100%; box-sizing: border-box; }
+
+/* ======================================================================================
+   Profi-Oberfläche (DESIGN.md §23): Programmkopf, Hinweisband, Panel mit Reitern,
+   angedocktes Schriftfeld, Statusleiste. Steht am Ende, damit es die Grundregeln oben ablöst.
+   ====================================================================================== */
+
+/* ---------- Programmkopf ---------- */
+.linien-symbol {
+  width: var(--schrift-panelTitel-px);
+  height: var(--schrift-panelTitel-px);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--masse-symbolStrich_px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kopf-marke { display: flex; align-items: center; gap: var(--abstand-xs); flex: none; min-width: 0; }
+.kopf-marke .symbol-marke { width: var(--abstand-l); height: var(--abstand-l); }
+.kopf-marke .titel { font-size: var(--schrift-text-px); white-space: nowrap; }
+
+.kopf-trenner {
+  flex: none;
+  width: var(--masse-linieDuenn_px);
+  height: var(--abstand-l);
+  background: var(--farbe-linie);
+}
+
+.kopf-projekt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--abstand-xs);
+  min-width: 0;
+  max-width: var(--masse-projektKnopfBreiteMax_px);
+  min-height: var(--masse-knopfHoeheKompakt_px);
+  padding: 0 var(--abstand-xs);
+  border: var(--masse-linieDuenn_px) solid transparent;
+  border-radius: var(--radius-normal);
+  background: transparent;
+  color: var(--farbe-text);
+  font: inherit;
+  cursor: pointer;
+  align-self: center;
+  align-items: center;
+}
+.kopf-projekt:hover { background: var(--farbe-flaeche2); }
+.kopf-projektname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--schrift-titel-px);
+  font-weight: var(--schrift-schnitt-kraeftig);
+}
+.kopf-projektname.leise { color: var(--farbe-textLeise); font-weight: var(--schrift-schnitt-mittel); }
+.kopf-planstand {
+  flex: none;
+  padding: 0 var(--abstand-xxs);
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+  border-radius: var(--radius-klein);
+  font-family: var(--schrift-familieZahl);
+  font-size: var(--schrift-textKlein-px);
+  line-height: var(--schrift-textKlein-zeile);
+}
+.kopf-projektmeta {
+  flex: none;
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+  white-space: nowrap;
+}
+.kopf-projekt .symbol-pfeil { color: var(--farbe-textLeise); }
+
+.kopf-stand {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-xxs);
+  flex: none;
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  white-space: nowrap;
+}
+.kopf-stand-punkt {
+  width: calc(var(--abstand-xxs) + var(--masse-linieStark_px));
+  height: calc(var(--abstand-xxs) + var(--masse-linieStark_px));
+  border-radius: 50%;
+  background: var(--farbe-warnung);
+}
+.kopf-stand .symbol-haken { color: var(--farbe-erfolg); width: var(--abstand-m); height: var(--abstand-m); }
+
+.kopf-befehle { display: flex; align-items: center; gap: var(--abstand-xxs); margin-left: auto; flex: none; }
+
+.kopf-befehl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-xs);
+  min-height: var(--masse-knopfHoeheKompakt_px);
+  padding: 0 var(--abstand-xs);
+  border: var(--masse-linieDuenn_px) solid transparent;
+  border-radius: var(--radius-normal);
+  background: transparent;
+  color: var(--farbe-text);
+  font: inherit;
+  font-weight: var(--schrift-schnitt-mittel);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kopf-befehl:hover { background: var(--farbe-flaeche2); }
+.kopf-ausgabe { border-color: var(--farbe-linieStark); background: var(--farbe-flaeche); }
+
+.ausgabe-huelle { position: relative; }
+.ausgabe-menue {
+  position: absolute;
+  top: calc(100% + var(--abstand-xxs));
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: calc(var(--masse-bedienleisteBreite_px) - var(--abstand-l));
+  padding: var(--abstand-xxs);
+  background: var(--farbe-flaeche);
+  border-radius: var(--radius-gross);
+  box-shadow: var(--schatten-schwebend);
+  z-index: var(--ebene-menue);
+}
+.menue-eintrag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-m);
+  min-height: calc(var(--masse-knopfHoeheKompakt_px) + var(--abstand-xxs));
+  padding: 0 var(--abstand-s);
+  border: 0;
+  border-radius: var(--radius-normal);
+  background: transparent;
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menue-eintrag:hover, .menue-eintrag:focus-visible { background: var(--farbe-bedienHell); }
+.menue-eintrag[aria-disabled="true"] { color: var(--farbe-textLeise); cursor: not-allowed; }
+.menue-eintrag kbd { font-family: var(--schrift-familieZahl); font-size: var(--schrift-textKlein-px); color: var(--farbe-textLeise); }
+
+/* Hilfe sitzt jetzt im Kopf; der „?“ in der 3D-Fläche entfällt am Desktop. */
+.kopf-befehle .symbol-knopf { box-shadow: none; border-color: transparent; background: transparent; }
+.app:not([data-layout="handy"]) .ansichts-knoepfe .nur-desktop { display: none; }
+
+/* ---------- 3D-Fläche: Ansichtsleiste, Hinweisband, Meldung ---------- */
+.ansichts-knoepfe {
+  gap: var(--masse-linieStark_px);
+  padding: var(--abstand-xxs);
+  background: var(--farbe-flaeche);
+  border-radius: var(--radius-gross);
+  box-shadow: var(--schatten-schwebend);
+}
+.ansichts-knoepfe .symbol-knopf { box-shadow: none; border-color: transparent; }
+
+/* Hinweisband „Nächster Schritt“ oben links in der 3D-Fläche (nur Desktop). */
+.app[data-layout="desktop"] .buehne > .statusleiste {
+  position: absolute;
+  top: var(--abstand-m);
+  left: var(--abstand-m);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--abstand-xxs) var(--abstand-m);
+  width: min(var(--masse-hinweisbandBreiteMax_px), calc(100% - 2 * var(--abstand-m) - 2 * var(--abstand-xl) - 3 * var(--masse-werkzeugKnopf_px)));
+  padding: var(--abstand-s) var(--abstand-m);
+  background: var(--farbe-flaeche);
+  border: 0;
+  border-radius: var(--radius-gross);
+  box-shadow: var(--schatten-schwebend);
+  z-index: var(--ebene-szeneUeberlagerung);
+}
+.app[data-layout="desktop"] .buehne > .statusleiste .hinweisleiste { grid-column: 1; }
+.app[data-layout="desktop"] .buehne > .statusleiste .knopf.breit { grid-column: 2; grid-row: 1; width: auto; white-space: nowrap; }
+.app[data-layout="desktop"] .buehne > .statusleiste .hilfetext { grid-column: 1 / -1; }
+
+.hinweisleiste {
+  position: relative;
+  padding: 0 0 0 var(--abstand-m);
+  background: transparent;
+  border-left: 0;
+}
+.hinweisleiste::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--abstand-xxs);
+  width: calc(var(--abstand-xs) + var(--masse-linieStark_px));
+  height: calc(var(--abstand-xs) + var(--masse-linieStark_px));
+  border-radius: var(--radius-klein);
+  background: var(--farbe-akzent);
+}
+.hinweisleiste:has([data-art="erfolg"]) { background: transparent; }
+.hinweisleiste:has([data-art="erfolg"])::before { background: var(--farbe-erfolg); }
+.hinweis-titel {
+  font-size: var(--schrift-textKlein-px);
+  line-height: var(--schrift-textKlein-zeile);
+  font-weight: var(--schrift-schnitt-normal);
+  color: var(--farbe-textLeise);
+}
+
+/* Meldungen unten mittig in der 3D-Fläche (§23.2.2); oben links steht jetzt das Hinweisband. */
+.app[data-layout="desktop"] .meldungsplatz {
+  top: auto;
+  left: 50%;
+  bottom: var(--abstand-m);
+  width: max-content;
+  translate: -50% 0;
+}
+
+/* ---------- Eigenschaften-Panel ---------- */
+.bedienleiste {
+  gap: 0;
+  padding: 0;
+  background: var(--farbe-flaeche);
+  border-left: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+}
+.app[data-layout="desktop"] .bedienleiste,
+.app[data-layout="niedrig"] .bedienleiste { overflow: hidden; }
+
+.panel-reiter {
+  display: flex;
+  flex: none;
+  height: var(--masse-panelReiterHoehe_px);
+  padding: 0 var(--abstand-xs);
+  border-bottom: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  background: var(--farbe-flaeche);
+}
+.panel-reiter-knopf {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-xs);
+  padding: 0 var(--abstand-s);
+  border: 0;
+  background: transparent;
+  color: var(--farbe-textLeise);
+  font: inherit;
+  font-weight: var(--schrift-schnitt-mittel);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.panel-reiter-knopf:hover { color: var(--farbe-text); }
+.panel-reiter-knopf[aria-selected="true"] { color: var(--farbe-text); font-weight: var(--schrift-schnitt-kraeftig); }
+.panel-reiter-knopf[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: var(--abstand-xs);
+  right: var(--abstand-xs);
+  bottom: calc(-1 * var(--masse-linieDuenn_px));
+  height: var(--masse-linieStark_px);
+  background: var(--farbe-bedien);
+}
+.panel-reiter-knopf:focus-visible { outline-offset: calc(-1 * var(--masse-fokusRing_px)); }
+.panel-reiter-knopf.mit-punkt::before {
+  content: "";
+  order: 2;
+  width: var(--abstand-xs);
+  height: var(--abstand-xs);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-akzent);
+}
+.panel-reiter-zaehler {
+  order: 3;
+  min-width: var(--abstand-m);
+  padding: 0 var(--abstand-xxs);
+  border-radius: var(--abstand-xs);
+  background: var(--farbe-warnungHell);
+  color: var(--farbe-warnung);
+  font-size: var(--schrift-textKlein-px);
+  line-height: var(--schrift-textKlein-zeile);
+  font-weight: var(--schrift-schnitt-kraeftig);
+  text-align: center;
+  font-variant-numeric: var(--schrift-zahlenTabellarisch);
+}
+.panel-reiter-zaehler:empty { display: none; }
+
+.panel-inhalt {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--masse-panelInnen_px);
+}
+.app[data-layout="handy"] .panel-inhalt { overflow: visible; }
+.panel-flaeche { display: flex; flex-direction: column; gap: var(--abstand-l); }
+.panel-flaeche[data-aktiv="false"] { display: none; }
+.panel-flaeche[data-aktiv="true"] { animation: panel-ein var(--bewegung-panelWechsel_ms) var(--bewegung-kurve); }
+@keyframes panel-ein { from { opacity: 0; transform: translateY(var(--abstand-xxs)); } }
+.panel-inhalt :focus-visible { scroll-margin: var(--abstand-m); }
+
+/* Gruppen statt Karten (§23.7): nur Linie und Luft. */
+.bedienleiste .abschnitt {
+  gap: var(--abstand-s);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.panel-flaeche > * + * { padding-top: var(--abstand-l); border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie); }
+.panel-flaeche > [hidden] + *, .panel-flaeche > :first-child { border-top: 0; padding-top: 0; }
+
+/* Handy und niedriges Fenster: Hinweis oben in der Leiste, schlicht. */
+.bedienleiste > .statusleiste {
+  gap: var(--abstand-xs);
+  padding: var(--abstand-m);
+  background: var(--farbe-flaeche);
+  border: 0;
+  border-bottom: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  border-radius: 0;
+}
+
+/* Schriftfeld angedockt unten im Panel (Desktop) bzw. oben (niedrig); Panel-Inhalt scrollt darüber. */
+.bedienleiste > .schriftfeld { flex: none; }
+.schriftfeld-dock {
+  position: relative;
+  flex: none;
+  padding: var(--abstand-s) var(--abstand-m) var(--abstand-m);
+  background: var(--farbe-flaeche2);
+  border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+}
+.schriftfeld-dock > .schriftfeld {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: auto;
+  font-size: var(--schrift-textKlein-px);
+}
+.schriftfeld-dock > .schriftfeld .schriftfeld-projekt { max-width: 0; }
+.schriftfeld-dock > .schriftfeld th,
+.schriftfeld-dock > .schriftfeld td { padding-block: var(--masse-linieStark_px); }
+.schriftfeld-dock[data-eingeklappt="true"] > .schriftfeld tbody { display: none; }
+.schriftfeld-dock > .schriftfeld tr:has(.schriftfeld-grenzen) { display: none; }
+.dock-knopf {
+  position: absolute;
+  top: calc(-1 * var(--abstand-s));
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--abstand-xxl);
+  height: var(--abstand-l);
+  padding: 0;
+  border: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  border-radius: var(--radius-normal);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-textLeise);
+  cursor: pointer;
+}
+.dock-knopf:hover { color: var(--farbe-text); }
+.dock-knopf[aria-expanded="false"] .symbol-pfeil { rotate: 180deg; }
+.app[data-layout="handy"] .bedienleiste > .schriftfeld,
+.app[data-layout="niedrig"] .bedienleiste > .schriftfeld { width: calc(100% - 2 * var(--abstand-m)); margin: var(--abstand-m); }
+.schriftfeld tr.hervorgehoben { background: var(--farbe-bedienHell); }
+
+/* ---------- Statusleiste (Desktop) ---------- */
+.programm-statusleiste {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-m);
+  min-width: 0;
+  padding: 0 var(--abstand-s);
+  background: var(--farbe-flaeche2);
+  border-top: var(--masse-linieDuenn_px) solid var(--farbe-linie);
+  color: var(--farbe-textLeise);
+  font-size: var(--schrift-textKlein-px);
+  line-height: var(--schrift-textKlein-zeile);
+  white-space: nowrap;
+  overflow: hidden;
+  z-index: var(--ebene-kopfleiste);
+}
+.app:not([data-layout="desktop"]) .programm-statusleiste { display: none; }
+.status-links { display: flex; align-items: center; min-width: 0; }
+.status-feld { display: inline-flex; gap: var(--abstand-xxs); padding: 0 var(--abstand-s); }
+.status-feld:first-child { padding-left: 0; }
+.status-feld + .status-feld { border-left: var(--masse-linieDuenn_px) solid var(--farbe-linie); }
+.status-wert { color: var(--farbe-text); font-weight: var(--schrift-schnitt-mittel); font-variant-numeric: var(--schrift-zahlenTabellarisch); white-space: pre; }
+.status-hinweise {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-xxs);
+  margin-left: var(--abstand-xs);
+  padding: 0 var(--abstand-xs);
+  border: 0;
+  border-radius: var(--radius-klein);
+  background: var(--farbe-warnungHell);
+  color: var(--farbe-warnung);
+  font: inherit;
+  font-weight: var(--schrift-schnitt-kraeftig);
+  cursor: pointer;
+}
+.status-hinweise .symbol { width: var(--abstand-s); height: var(--abstand-s); }
+.programm-statusleiste .status-rechts { margin-left: auto; font-size: inherit; }
+
+/* ---------- Handy (§23.3): Kopf in einer Zeile, nichts ragt über den Rand ---------- */
+.app[data-layout="handy"] .knopf { min-height: var(--masse-knopfHoeheHandy_px); }
+.app[data-layout="handy"] .symbol-knopf { width: var(--masse-klickflaecheMin_px); height: var(--masse-klickflaecheMin_px); }
+/* Zeile 1: Marke, App-Reiter, Stand, Hilfe · Zeile 2: Projekt, Öffnen, Speichern, Ausgabe (nur Symbole). */
+.app[data-layout="handy"] .programmkopf {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) repeat(3, var(--masse-klickflaecheMin_px));
+  grid-template-areas: "marke reiter reiter stand hilfe" "projekt projekt oeffnen speichern ausgabe";
+  gap: 0 var(--abstand-xxs);
+  padding: var(--abstand-xxs) var(--abstand-s);
+}
+.app[data-layout="handy"] .kopf-befehle { display: contents; }
+.app[data-layout="handy"] .kopf-marke { grid-area: marke; }
+.app[data-layout="handy"] .app-reiter { grid-area: reiter; align-self: center; justify-self: start; }
+.app[data-layout="handy"] .kopf-stand { grid-area: stand; justify-self: end; }
+.app[data-layout="handy"] .kopf-hilfe { grid-area: hilfe; align-self: center; }
+.app[data-layout="handy"] .kopf-projekt { grid-area: projekt; max-width: none; min-height: var(--masse-klickflaecheMin_px); padding-left: 0; }
+.app[data-layout="handy"] [data-test="kopf-oeffnen"] { grid-area: oeffnen; }
+.app[data-layout="handy"] [data-test="kopf-speichern"] { grid-area: speichern; }
+.app[data-layout="handy"] .ausgabe-huelle { grid-area: ausgabe; }
+.app[data-layout="handy"] .kopf-marke .titel,
+.app[data-layout="handy"] .kopf-befehl > span,
+.app[data-layout="handy"] .kopf-stand > span:last-child,
+.app[data-layout="handy"] .kopf-trenner,
+.app[data-layout="handy"] .kopf-projektmeta { display: none; }
+.app[data-layout="handy"] .kopf-befehl { min-height: var(--masse-klickflaecheMin_px); width: var(--masse-klickflaecheMin_px); padding: 0; justify-content: center; }
+.app[data-layout="handy"] .kopf-befehl .symbol-pfeil { display: none; }
+.app[data-layout="handy"] .app-reiter-knopf { min-height: calc(var(--masse-klickflaecheMin_px) - 2 * var(--masse-linieStark_px)); padding: 0 var(--abstand-xs); }
+.app[data-layout="handy"] .panel-reiter { height: var(--masse-knopfHoeheHandy_px); position: sticky; top: var(--szene-hoehe-handy); z-index: var(--ebene-bedienleiste); }
+.app[data-layout="handy"] .panel-reiter-knopf { flex: 1; justify-content: center; }
+.app[data-layout="handy"] .ausgabe-menue { position: fixed; top: auto; left: var(--abstand-m); right: var(--abstand-m); min-width: 0; }
+
+/* Kompakte Stepper am Desktop (32 px, §23.2.3); am Handy bleiben 44 px Klickfläche. */
+.app:not([data-layout="handy"]) .stepper-knopf { width: var(--masse-knopfHoeheKompakt_px); height: var(--masse-knopfHoeheKompakt_px); }
+.app:not([data-layout="handy"]) .stepper-wert { min-width: var(--masse-knopfHoeheKompakt_px); }
+
+/* Am Bildschirm entfällt der feste Fußtext im angedockten Schriftfeld (steht im Export und in der Hilfe). */
+
+/* Die Spalte darf nie breiter als das Fenster werden (sonst zählte die volle Länge des Projektnamens mit). */
+.app[data-layout="handy"] { grid-template-columns: minmax(0, 1fr); }
+
+/* Stepper als zusammenhängende Felder [– │ 2 │ +] (§23.2.3); spart Breite, am Handy passen zwei nebeneinander auf 320 px. */
+.stepper-zeile { gap: 0; align-self: start; }
+.stepper-zeile > .stepper-knopf { border-radius: 0; }
+.stepper-zeile > .stepper-knopf:first-child { border-radius: var(--radius-normal) 0 0 var(--radius-normal); }
+.stepper-zeile > .stepper-knopf:last-child { border-radius: 0 var(--radius-normal) var(--radius-normal) 0; }
+.stepper-zeile > .stepper-knopf + .stepper-knopf { border-left-width: 0; }
+.stepper-zeile > .stepper-wert {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-block: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
+}
+.lagen-knopf[aria-checked="true"] { background: var(--farbe-bedienHell); color: var(--farbe-bedien); }
+
+/* Das Ausgabe-Menü liegt über dem Panel. */
+.programmkopf { z-index: var(--ebene-menue); }

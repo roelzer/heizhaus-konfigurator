@@ -5,6 +5,7 @@ import {
   KOPF_FELDER, normiereKopf, erzeugeProjektDatei, liesProjektDatei, projektDateiname, ProjektDateiFehler,
   PROJEKT_DATEI_MAX_BYTES,
 } from '../logik/projekt.js';
+import { schreibeKonfiguration } from '../logik/adresse.js';
 import { dateiHerunterladen } from '../export/download.js';
 import { element } from './dom.js';
 import { letztesVerteilerProjekt, legeVerteilerAb } from './projekt-speicher.js';
@@ -39,10 +40,10 @@ function browserSpeicher() {
  *   beiOeffnen: (projekt: import('../logik/projekt.js').GeoeffnetesProjekt) => void,
  *   speicher?: Storage | null,
  *   jetzt?: () => Date,
+ *   beiAenderung?: () => void,
  * }} opt
- * @returns {{ element: HTMLElement, holeKopf: () => import('../logik/projekt.js').ProjektKopf }}
  */
-export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, beiOeffnen, speicher = undefined, jetzt = () => new Date() }) {
+export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, beiOeffnen, speicher = undefined, jetzt = () => new Date(), beiAenderung = () => {} }) {
   const sp = () => (speicher === undefined ? browserSpeicher() : speicher);
   /** @type {Record<string, HTMLInputElement>} */
   const eingaben = {};
@@ -75,6 +76,11 @@ export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, 
     for (const [schluessel, eingabe] of Object.entries(eingaben)) roh[schluessel] = eingabe.value;
     return normiereKopf(roh);
   };
+  // Sicherungsstand (DESIGN §23.2.1): Vergleich mit dem Stand beim Start, beim Öffnen oder beim letzten Speichern.
+  const signatur = (konfig, name) => JSON.stringify([schreibeKonfiguration(konfig), name, holeKopf()]);
+  let basis = null;
+  let gespeichertUm = null;
+  for (const eingabe of Object.values(eingaben)) eingabe.addEventListener('input', () => beiAenderung());
   const setzeKopf = (kopf) => {
     for (const [schluessel, eingabe] of Object.entries(eingaben)) eingabe.value = kopf[schluessel] ?? '';
   };
@@ -92,6 +98,9 @@ export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, 
     const name = projektDateiname(holeKopf(), holeKonfig(), datum);
     dateiHerunterladen(new Blob([JSON.stringify(inhalt, null, 2)], { type: 'application/json' }), name);
     hinweis.textContent = TEXT.gespeichert(name, inhalt.verteiler !== null);
+    basis = signatur(holeKonfig(), holeProjektname());
+    gespeichertUm = `${String(datum.getHours()).padStart(2, '0')}:${String(datum.getMinutes()).padStart(2, '0')}`;
+    beiAenderung();
   });
 
   oeffnenKnopf.addEventListener('click', () => dateiwahl.click());
@@ -115,7 +124,10 @@ export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, 
       else text += ablage.kopie ? TEXT.verteilerKopie : TEXT.verteilerDa;
     }
     beiOeffnen(projekt);
+    basis = signatur(holeKonfig(), holeProjektname());
+    gespeichertUm = null;
     hinweis.textContent = text;
+    beiAenderung();
   });
 
   const bereich = element('div', { class: 'projekt-bereich', 'data-test': 'projekt-bereich' }, [
@@ -128,5 +140,18 @@ export function erzeugeProjektBereich({ idPraefix, holeKonfig, holeProjektname, 
     element('p', { class: 'hilfetext', text: TEXT.dateiHilfe }),
     hinweis,
   ]);
-  return { element: bereich, holeKopf };
+  return {
+    element: bereich,
+    holeKopf,
+    oeffnen: () => oeffnenKnopf.click(),
+    speichern: () => speichernKnopf.click(),
+    /** Merkt den Ausgangsstand (Start der App); danach gilt jede Abweichung als ungesichert. */
+    merkeStand: () => { basis = signatur(holeKonfig(), holeProjektname()); },
+    /** @returns {null | { gespeichert: boolean, zeit?: string }} null = nichts zu melden (unverändert, nie gespeichert) */
+    stand() {
+      if (basis === null) return null;
+      if (signatur(holeKonfig(), holeProjektname()) !== basis) return { gespeichert: false };
+      return gespeichertUm === null ? null : { gespeichert: true, zeit: gespeichertUm };
+    },
+  };
 }

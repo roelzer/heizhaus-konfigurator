@@ -17,7 +17,7 @@ const TEXT = Object.freeze({
     + 'Ein gesetzter Verteiler gibt dort den Platz vor, sonst kommt er an die längste freie Wand.',
   planen: 'Verteiler planen',
   datei: 'Heizhaus-Datei speichern',
-  dateiHilfe: 'Die Heizhaus-Datei lädst du im Verteiler-Konfigurator unter „Kundenplan“ hoch, wenn er auf einem anderen Rechner oder einer anderen Adresse läuft.',
+  dateiHilfe: 'Die Heizhaus-Datei laden Sie im Verteiler-Konfigurator unter „Kundenplan“ hoch, wenn er auf einem anderen Rechner oder unter einer anderen Adresse läuft.',
   fehler: 'Übergabe nicht möglich: Der Browser-Speicher ist gesperrt oder voll. Bitte die Heizhaus-Datei nehmen.',
 });
 
