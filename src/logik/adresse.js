@@ -38,12 +38,12 @@ const SCHLUESSEL = {
 };
 const ALLE_SCHLUESSEL = SCHLUESSEL[3];
 /** Dach-Angabe `d`: 0 kein Dach, 1 Flachdach, 2 mit PV Ost-West, 3 mit PV Süd (2026-12-21, alle Versionen). */
-const DACH_WERTE = Object.freeze({ 0: null, 1: 'dach', 2: 'ostwest', 3: 'sued' });
+const DACH_WERTE = Object.freeze({ 0: null, 1: 'dach', 2: 'parallel', 3: 'ostwest' });
 
 function dachText(konfig) {
   if (!konfig.dach) return '0';
   const pv = pvArt(konfig);
-  return pv === null ? '1' : pv === 'ostwest' ? '2' : '3';
+  return pv === null ? '1' : pv === 'parallel' ? '2' : '3';
 }
 
 const ERLAUBTE_ZEICHEN = /^[a-z0-9=&,x.-]+$/;

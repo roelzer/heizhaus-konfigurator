@@ -3,21 +3,21 @@
 import { mit } from './konfiguration.js';
 
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
-/** @typedef {'ostwest' | 'sued'} PvArt  Aufständerung der PV-Module */
+/** @typedef {'parallel' | 'ostwest'} PvArt  Montageart der PV-Module (dachparallel oder Ost-West aufgeständert) */
 
 /** PV-Arten in fester Reihenfolge. */
-export const PV_ARTEN = Object.freeze(['ostwest', 'sued']);
+export const PV_ARTEN = Object.freeze(['parallel', 'ostwest']);
 
 /**
  * @param {Konfiguration} konfig
- * @returns {PvArt | null}  PV-Aufständerung oder null ohne PV
+ * @returns {PvArt | null}  PV-Montageart oder null ohne PV
  */
 export function pvArt(konfig) {
   return konfig.pv ?? null;
 }
 
 /**
- * Setzt PV-Module auf das Flachdach oder nimmt sie ab. Ohne Dach gibt es keine PV (Dach abnehmen nimmt sie mit).
+ * Setzt PV-Module auf das Dach oder nimmt sie ab. Ohne Dach gibt es keine PV (Dach abnehmen nimmt sie mit).
  * @param {Konfiguration} konfig
  * @param {PvArt | null} art  null = keine PV
  * @returns {Konfiguration}  gleicher Wert → dasselbe Objekt
@@ -26,7 +26,7 @@ export function pvArt(konfig) {
  */
 export function setzePv(konfig, art) {
   if (art !== null && !PV_ARTEN.includes(art)) {
-    throw new TypeError(`Unbekannte PV-Aufständerung „${String(art)}“.`);
+    throw new TypeError(`Unbekannte PV-Montageart „${String(art)}“.`);
   }
   if (art !== null && !konfig.dach) {
     throw new Error('PV-Module gehen erst, wenn das Flachdach aufgesetzt ist.');

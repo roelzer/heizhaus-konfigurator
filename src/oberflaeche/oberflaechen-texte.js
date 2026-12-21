@@ -359,23 +359,23 @@ export function auswahlLeisteText(typ) {
   return `${typ} ausgewählt · Werkzeuge ↓`;
 }
 
-/** Auswahl der PV-Aufständerung (Reihenfolge der Knöpfe). */
+/** Auswahl der PV-Montage (Reihenfolge der Knöpfe). */
 export const PV_WAHL = Object.freeze([
   Object.freeze({ wert: null, text: 'Keine' }),
+  Object.freeze({ wert: 'parallel', text: 'Parallel' }),
   Object.freeze({ wert: 'ostwest', text: 'Ost-West' }),
-  Object.freeze({ wert: 'sued', text: 'Süd' }),
 ]);
 
 /**
- * Hilfetext unter der PV-Auswahl: Anzahl, Leistung und Aufständerung, sonst wozu die Auswahl dient.
+ * Hilfetext unter der PV-Auswahl: Anzahl, Leistung und Montage, sonst wozu die Auswahl dient.
  * @param {import('../logik/konfiguration.js').Konfiguration} konfig
  * @returns {string}
  */
 export function pvHilfeText(konfig) {
   const pv = pvBelegung(konfig);
-  if (pv === null) return 'Ballastierte Aufständerung wie auf Gewerbe-Flachdächern, ohne Dachdurchdringung.';
-  const art = pv.art === 'ostwest' ? `Ost-West ${pv.neigung_grad}°` : `Süd ${pv.neigung_grad}°, vorne = Süden`;
+  if (pv === null) return 'Module auf Schienen über dem Trapezblech, dachparallel oder Ost-West aufgeständert.';
+  const art = pv.art === 'ostwest' ? `Ost-West ${pv.neigung_grad}° aufgeständert` : `dachparallel ${pv.dachNeigung_grad}°`;
   const rand = formatiereZahl(pv.randabstand_m, 2);
   if (pv.anzahl === 0) return `Kein Platz für Module (${art}, ${rand}${SCHMAL}m Randabstand).`;
-  return `${pv.anzahl} Module · ${formatiereZahl(pv.leistung_kWp, 2)}${SCHMAL}kWp · ${art}, ${rand}${SCHMAL}m Randabstand. Statik und Ballast prüfen lassen.`;
+  return `${pv.anzahl} Module · ${formatiereZahl(pv.leistung_kWp, 2)}${SCHMAL}kWp · ${art}, ${rand}${SCHMAL}m Randabstand. Statik und Befestigung prüfen lassen.`;
 }

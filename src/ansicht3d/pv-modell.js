@@ -1,5 +1,8 @@
-// PV-Module auf dem Flachdach als three.js-Objekte (2026-12-21). Lage, Neigung und Anzahl kommen aus der Logik
-// (`pvBelegung`), die Höhe der Dachfläche aus `dachflaecheHoehe_m`; Farben aus design/tokens.json (pv3d).
+// PV-Module auf dem geneigten Dach als three.js-Objekte (2026-12-21, Umbau auf 5°-Dach). Lage, Kippung und Anzahl
+// kommen aus der Logik (`pvBelegung`), die Höhe und Neigung der Dachfläche aus `dachAufbau`/`dachflaecheHoehe_m`;
+// Farben aus design/tokens.json (pv3d). Jedes Modul und sein Gestell stehen in einem eigenen Rahmen, der auf der
+// Dachfläche liegt (geneigt wie das Dach); darin liegt das Modul flach (dachparallel) oder um die lange Seite gekippt
+// (Ost-West-Zeltform).
 import {
   BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial,
 } from 'three';
@@ -36,62 +39,78 @@ function zellenLinien(laenge_m, breite_m, langAchse) {
   return linien;
 }
 
-/** Ein Modul: Platte mit Alu-Kontur und Zellraster, geneigt zur Blickrichtung. */
-function modul(aufbau, m, belegung, index) {
-  const { modulLaenge_m: pvModulLaenge_m, modulBreite_m: pvModulBreite_m, unterkante_m } = belegung;
-  const ostWest = m.richtung === 'ost' || m.richtung === 'west';
-  // Lokal: lange Seite entlang z (Ost-West) bzw. x (Süd), kurze Seite ist die geneigte.
-  const geometrie = ostWest
-    ? new BoxGeometry(pvModulBreite_m, p3.dicke_m, pvModulLaenge_m)
-    : new BoxGeometry(pvModulLaenge_m, p3.dicke_m, pvModulBreite_m);
-  const mesh = new Mesh(geometrie, new MeshLambertMaterial({ color: farbe(p3.modul) }));
-  mesh.name = 'pvPlatte';
-  mesh.add(kontur(geometrie, p3.rahmen));
-  mesh.add(zellenLinien(pvModulLaenge_m, pvModulBreite_m, ostWest ? 'z' : 'x'));
-
-  const gruppe = new Group();
-  gruppe.name = 'pvModul';
-  gruppe.userData = { modul: index, richtung: m.richtung };
-  gruppe.add(mesh);
-  const neigung = m.neigung_grad * GRAD;
-  if (m.richtung === 'ost') gruppe.rotation.z = -neigung;
-  else if (m.richtung === 'west') gruppe.rotation.z = neigung;
-  else if (m.richtung === 'nord') gruppe.rotation.x = -neigung;
-  else gruppe.rotation.x = neigung;
-  const mitteY_m = dachflaecheHoehe_m(aufbau, m.x_m, m.z_m) + unterkante_m + (pvModulBreite_m * Math.sin(neigung)) / 2;
-  gruppe.position.set(m.x_m, mitteY_m, m.z_m);
-  return gruppe;
+/**
+ * Rahmen auf der Dachfläche unter der Modulmitte: Ursprung auf der Dachoberseite, y senkrecht zur Dachfläche.
+ * Die Dachneigung dreht um die Achse quer zur Fallrichtung (bei Fallachse z um x, sonst um z).
+ */
+function aufDach(aufbau, m, name) {
+  const t = aufbau.teilflaechen[m.feld];
+  const neigung = aufbau.neigung_grad * GRAD;
+  const rahmen = new Group();
+  rahmen.name = name;
+  rahmen.position.set(m.x_m, dachflaecheHoehe_m(aufbau, m.x_m, m.z_m), m.z_m);
+  if (t.achse === 'z') rahmen.rotation.set(t.richtung * neigung, 0, 0, 'XYZ');
+  else rahmen.rotation.set(0, 0, -t.richtung * neigung, 'ZYX');
+  return rahmen;
 }
 
-/** Basisschiene bzw. Ballastwanne unter der tiefen Kante, bei Süd zusätzlich das Windblech an der hohen Kante. */
-function gestell(aufbau, m, belegung) {
-  const { modulBreite_m: pvModulBreite_m, unterkante_m } = belegung;
-  const teile = [];
-  const boden_m = dachflaecheHoehe_m(aufbau, m.x_m, m.z_m);
-  const b = p3.schieneBreite_m / 2;
-  const neigung = m.neigung_grad * GRAD;
-  const hoch_m = boden_m + unterkante_m + pvModulBreite_m * Math.sin(neigung);
-  // Basisschiene unter der tiefen Kante (Seite, zu der das Modul geneigt ist).
-  const [ax, az] = { ost: [1, 0], west: [-1, 0], sued: [0, 1], nord: [0, -1] }[m.richtung];
-  const kanteX = m.x_m + (ax * m.breiteX_m) / 2;
-  const kanteZ = m.z_m + (az * m.tiefeZ_m) / 2;
-  const entlangX = ax === 0;
-  teile.push(koerperMitKontur('pvGestell', quaderGeometrie(entlangX
-    ? { minX_m: m.x_m - m.breiteX_m / 2, maxX_m: m.x_m + m.breiteX_m / 2, minY_m: boden_m, maxY_m: boden_m + p3.schieneHoehe_m, minZ_m: kanteZ - b, maxZ_m: kanteZ + b }
-    : { minX_m: kanteX - b, maxX_m: kanteX + b, minY_m: boden_m, maxY_m: boden_m + p3.schieneHoehe_m, minZ_m: m.z_m - m.tiefeZ_m / 2, maxZ_m: m.z_m + m.tiefeZ_m / 2 }),
-  p3.gestell, tokens.szene3d.dachKante, {}));
-  // Süd-Aufständerung: Windblech unter der hohen Kante schließt die Reihe nach Norden.
-  if (belegung.art === 'sued') {
-    const hoch = m.z_m - m.tiefeZ_m / 2;
-    teile.push(koerperMitKontur('pvGestell', quaderGeometrie({
-      minX_m: m.x_m - m.breiteX_m / 2, maxX_m: m.x_m + m.breiteX_m / 2, minY_m: boden_m, maxY_m: hoch_m - p3.dicke_m, minZ_m: hoch, maxZ_m: hoch + p3.windblechDicke_m,
-    }), p3.gestell, tokens.szene3d.dachKante, {}));
-  }
-  return teile;
+/** Lokale Ausdehnung im Rahmen: lange Seite entlang `langAchse`, kurze quer dazu. */
+function masse(m, belegung) {
+  const lang = belegung.modulLaenge_m;
+  const kurz = belegung.modulBreite_m;
+  return m.langAchse === 'x' ? { x: lang, z: kurz } : { x: kurz, z: lang };
+}
+
+/** Ein Modul: Platte mit Alu-Kontur und Zellraster, im Rahmen um die lange Seite gekippt. */
+function modul(aufbau, m, belegung, index) {
+  const g = masse(m, belegung);
+  const geometrie = new BoxGeometry(g.x, p3.dicke_m, g.z);
+  const platte = new Mesh(geometrie, new MeshLambertMaterial({ color: farbe(p3.modul) }));
+  platte.name = 'pvPlatte';
+  platte.add(kontur(geometrie, p3.rahmen));
+  platte.add(zellenLinien(belegung.modulLaenge_m, belegung.modulBreite_m, m.langAchse));
+  const kipp = m.kipp_grad * GRAD;
+  const kippe = new Group();
+  kippe.add(platte);
+  // Positiv gekippt schaut das Modul zur Plus-Seite der kurzen Achse.
+  if (m.langAchse === 'z') kippe.rotation.z = -kipp;
+  else kippe.rotation.x = kipp;
+  kippe.position.y = belegung.unterkante_m + (belegung.modulBreite_m * Math.sin(Math.abs(kipp))) / 2 + p3.dicke_m / 2;
+
+  const rahmen = aufDach(aufbau, m, 'pvModul');
+  rahmen.userData = { modul: index, richtung: m.richtung };
+  rahmen.add(kippe);
+  return rahmen;
 }
 
 /**
- * Baut die PV-Module mit Gestell. Kinder: `pvModul` (Gruppe je Modul) und `pvGestell`.
+ * Gestell im Rahmen: dachparallel zwei Montageschienen quer zur langen Seite (parallel zur Traufe), Ost-West eine
+ * Basisschiene unter der tiefen Kante entlang der langen Seite.
+ */
+function gestell(aufbau, m, belegung) {
+  const g = masse(m, belegung);
+  const h = p3.schieneHoehe_m;
+  const b = p3.schieneBreite_m / 2;
+  const rahmen = aufDach(aufbau, m, 'pvGestell');
+  const schiene = (q) => koerperMitKontur('pvSchiene', quaderGeometrie(q), p3.gestell, tokens.szene3d.dachKante, {});
+  if (m.kipp_grad === 0) {
+    for (const s of [-1, 1]) {
+      const lage = (s * (m.langAchse === 'x' ? g.x : g.z)) / 4;
+      rahmen.add(schiene(m.langAchse === 'x'
+        ? { minX_m: lage - b, maxX_m: lage + b, minY_m: 0, maxY_m: h, minZ_m: -g.z / 2, maxZ_m: g.z / 2 }
+        : { minX_m: -g.x / 2, maxX_m: g.x / 2, minY_m: 0, maxY_m: h, minZ_m: lage - b, maxZ_m: lage + b }));
+    }
+  } else {
+    const seite = Math.sign(m.kipp_grad);
+    rahmen.add(schiene(m.langAchse === 'z'
+      ? { minX_m: (seite * g.x) / 2 - b, maxX_m: (seite * g.x) / 2 + b, minY_m: 0, maxY_m: h, minZ_m: -g.z / 2, maxZ_m: g.z / 2 }
+      : { minX_m: -g.x / 2, maxX_m: g.x / 2, minY_m: 0, maxY_m: h, minZ_m: (seite * g.z) / 2 - b, maxZ_m: (seite * g.z) / 2 + b }));
+  }
+  return rahmen;
+}
+
+/**
+ * Baut die PV-Module mit Gestell. Kinder: `pvModul` (Rahmen je Modul) und `pvGestell` (Rahmen je Modul).
  * @param {import('../logik/dach.js').Dachaufbau} aufbau
  * @param {PvBelegung} belegung
  * @returns {Group}
@@ -100,7 +119,7 @@ export function bauePv(aufbau, belegung) {
   const gruppe = new Group();
   gruppe.name = 'pv';
   belegung.module.forEach((m, i) => {
-    gruppe.add(...gestell(aufbau, m, belegung));
+    gruppe.add(gestell(aufbau, m, belegung));
     gruppe.add(modul(aufbau, m, belegung, i));
   });
   return gruppe;

@@ -86,72 +86,6 @@ export const oeffnungenMax = 16;
 export const attikaHoehe_m = 0.5;
 
 /**
- * Mindesthöhe der Abdichtungs-Aufkantung über der Dachfläche in Metern.
- * Quelle: F6 (Flachdachrichtlinie, mind. 15 cm).
- */
-export const aufkantungMin_m = 0.15;
-
-/**
- * Gefälle der Dachfläche quer zur Kehle (2 %).
- * Quelle: F6 (Flachdachrichtlinie, DIN 18531).
- */
-export const dachGefaelle = 0.02;
-
-/**
- * Gefälle der Kehle zu den Abläufen (1 %).
- * Quelle: F6, 2026-12-03 ergänzt aus Fachtexten; die Norm wurde nicht eingesehen, der Wert ist unsicher.
- */
-export const kehlGefaelle = 0.01;
-
-/**
- * Neigung des Abdeckblechs nach innen in Grad.
- * Quelle: F6 (2–3°, deutsche Werte).
- */
-export const abdeckNeigung_grad = 3;
-
-/**
- * Abstand der Tropfkante vor der Wandaußenseite in Metern.
- * Quelle: F6 (mind. 2 cm).
- */
-export const tropfkanteAbstand_m = 0.02;
-
-/**
- * Höhe der abgekanteten Tropfkante in Metern.
- * Quelle: Design §15 (Darstellungsannahme, keine Norm).
- */
-export const tropfkanteHoehe_m = 0.03;
-
-/**
- * Kleinster Abstand eines Ablaufs zu aufgehenden Bauteilen in Metern.
- * Quelle: F6 (mind. 30 cm).
- */
-export const ablaufAbstandMin_m = 0.3;
-
-/**
- * Abstand eines Attikagullys von der Dachecke (Innenecke der Attika) entlang der Traufseite in Metern.
- * Quelle: F6 (Ablauf mind. 30 cm von aufgehenden Bauteilen); 0,50 m Modellannahme (2026-12-21).
- */
-export const gullyEckAbstand_m = 0.5;
-
-/**
- * Versatz des Notüberlaufs neben dem Attikagully entlang der Attika in Metern.
- * Quelle: Annahme ohne Quelle (2026-12-21).
- */
-export const notueberlaufVersatz_m = 0.6;
-
-/**
- * Breite einer Abdichtungsbahn (Kunststoffbahn FPO/PVC) für die Nahtlinien auf dem Dach in Metern.
- * Quelle: Herstellerübliche Rollenbreite 2,05 m abzüglich Überlappung; Darstellungsannahme (2026-12-21).
- */
-export const bahnBreite_m = 1.95;
-
-/**
- * Höhe der Notüberlauf-Unterkante (Speier) über der Dachfläche am Tiefpunkt in Metern.
- * Quelle: Annahme ohne Quelle (F6: Notüberlauf-Höhe bleibt Modellannahme).
- */
-export const speierHoehe_m = 0.05;
-
-/**
  * Lichte Innenhöhe einer Wandlage in Metern, gedämmter Container.
  * Quelle: F7, Entscheidung A (Simon, 2026-12-03); Schunk Mobilraum. Ungedämmt wären es etwa 2,390 m.
  */
@@ -196,8 +130,8 @@ export const pvModulBreite_m = 1.134;
 export const pvModulLeistung_W = 440;
 
 /**
- * Mindestabstand der PV-Module zur Attika-Innenseite in Metern.
- * Quelle: K2 D-Dome 6.10 Ausschreibungstext (Mindestabstand zum Dachrand 600 mm).
+ * Mindestabstand der PV-Module zu Traufe, Ortgang und First (gemessen ab Wandaußenseite) in Metern.
+ * Quelle: K2 D-Dome 6.10 Ausschreibungstext (Mindestabstand zum Dachrand 600 mm); Windsog-Randbereich.
  */
 export const pvRandabstand_m = 0.6;
 
@@ -208,14 +142,9 @@ export const pvRandabstand_m = 0.6;
 export const pvKaminAbstand_m = 1.0;
 
 /**
- * Modulneigung Ost-West-Aufständerung in Grad. Quelle: K2 D-Dome 6.10 (10°); photovoltaik.info (10–15°).
+ * Modulneigung Ost-West-Aufständerung gegen die Dachfläche in Grad. Quelle: K2 D-Dome 6.10 (10°); photovoltaik.info (10–15°).
  */
 export const pvOstWestNeigung_grad = 10;
-
-/**
- * Modulneigung Süd-Aufständerung in Grad. Quelle: photovoltaik.info (flache Aufständerung 10–15°).
- */
-export const pvSuedNeigung_grad = 15;
 
 /**
  * Fuge zwischen zwei Modulen einer Reihe (Klemme) in Metern. Quelle: Annahme (übliche Klemmbreite ~20 mm).
@@ -238,7 +167,25 @@ export const pvReihenGang_m = 0.3;
 export const pvUnterkante_m = 0.1;
 
 /**
- * Sonnenhöhe, bis zu der sich Süd-Reihen nicht verschatten, in Grad: 21.12. mittags bei 50° N (90 − 50 − 23,4).
- * Quelle: Sonnenstand (astronomisch), Auslegung Annahme 2026-12-21.
+ * Neigung des flach geneigten Dachs (Pult- bzw. flaches Satteldach aus Trapezblech/Sandwichpaneel) in Grad.
+ * Quelle: Simon 2026-12-21 („ein Flachdach ist doch nicht komplett flach“); Trapezblech-Dächer üblich 3–10°,
+ * Flachdach bis 5° (Baunetz Glossar). Annahme 5°.
  */
-export const pvSonnenhoehe_grad = 16.6;
+export const dachNeigung_grad = 5;
+
+/**
+ * Dicke des Dachpaneels (Sandwich-Trapezblech, gedämmt) in Metern. Quelle: übliche Paneele 80–140 mm, Annahme 0,12 m.
+ */
+export const dachpaneelDicke_m = 0.12;
+
+/** Dachüberstand an der Traufe (tiefe Seite, mit Rinne) in Metern. Quelle: Annahme (Container-/Modulbau), 2026-12-21. */
+export const dachUeberstandTraufe_m = 0.3;
+
+/** Dachüberstand am Ortgang (seitlich) und am Pultfirst in Metern. Quelle: Annahme, 2026-12-21. */
+export const dachUeberstandOrtgang_m = 0.15;
+
+/** Rippenabstand des Trapezblechs in Metern. Quelle: übliche Sandwichpaneele (1000 mm Deckbreite, 3 Rippen), Annahme. */
+export const trapezRippe_m = 0.333;
+
+/** Abstand eines Fallrohrs vom Ende der Traufe in Metern. Quelle: Annahme, 2026-12-21. */
+export const fallrohrEckAbstand_m = 0.3;

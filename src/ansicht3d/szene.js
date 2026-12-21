@@ -263,7 +263,6 @@ export function baueSzenenInhalt(konfig, {
 
   const dach = dachQuader(konfig);
   if (dach !== null) {
-    gruppe.add(koerperMitKontur('dach', quaderGeometrie(dach), s3d.dach, s3d.dachKante, { trefferArt: 'dach' }));
     // Die Teile des Aufbaus liegen flach in der Szene (nicht in einer Untergruppe), damit sie einzeln
     // gefunden und beim Dachaufsetzen mitbewegt werden.
     const aufbau = dachAufbau(konfig);
