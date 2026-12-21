@@ -82,6 +82,7 @@ describe('Projektdatei speichern und öffnen', () => {
     ['Heizhaus fehlt', datei(gueltig({ heizhaus: undefined }))],
     ['Verteiler ohne Inhalt', datei(gueltig({ verteiler: { name: 'x' } }))],
     ['Verteiler als Text', datei(gueltig({ verteiler: 'x' }))],
+    ['Verteiler mit Füllstoff (Speicher füllen, S-001)', datei(gueltig({ verteiler: { verteiler: { version: 1, f: 'x'.repeat(1024 * 1024) } } }))],
     ['Verteiler in fremdem Format', datei(gueltig({ verteiler: { name: 'x', verteiler: { version: 2 } } }))],
   ])('keine lesbare Projektdatei (%s) → verständlicher Fehler, keine Ausnahme anderer Art', (_, text) => {
     expect(() => liesProjektDatei(text)).toThrow(ProjektDateiFehler);

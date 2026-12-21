@@ -11,6 +11,8 @@ export const PROJEKT_ART = 'heizhaus-projekt';
 export const PROJEKT_VERSION = 1;
 /** Größer wird eine echte Projektdatei nicht (Verteiler mit vielen Abgängen ≈ 200 kB). */
 export const PROJEKT_DATEI_MAX_BYTES = 5 * 1024 * 1024;
+/** Ein echter Verteiler braucht weit unter 1 MB; mehr würde nur den Browser-Speicher füllen (Sicherheit S-001). */
+const VERTEILER_MAX_ZEICHEN = 1024 * 1024;
 
 /** Felder des Projektkopfs mit Höchstlänge in Zeichen; die Reihenfolge ist die der Oberfläche. */
 export const KOPF_FELDER = Object.freeze([
@@ -106,6 +108,9 @@ function verteilerAusRoh(roh) {
   // Gleiche Vorbedingung wie liesVerteiler im Verteiler-Konfigurator: sonst läge er dort nur als „unlesbar“.
   if (/** @type {Record<string, unknown>} */ (v.verteiler).version !== 1) {
     throw new ProjektDateiFehler('Der Verteiler in der Projektdatei hat ein unbekanntes Format.');
+  }
+  if (JSON.stringify(v.verteiler).length > VERTEILER_MAX_ZEICHEN) {
+    throw new ProjektDateiFehler('Der Verteiler in der Projektdatei ist zu groß.');
   }
   const id = typeof v.id === 'string' && VERTEILER_ID.test(v.id) ? v.id : null;
   const texte = {};
