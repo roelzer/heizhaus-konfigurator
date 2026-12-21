@@ -6,6 +6,7 @@ import {
   geraeteListe, fuegeGeraetEin, fuegeGeraetHinzu, verschiebeGeraet, dreheGeraet, spiegleGeraet, entferneGeraet,
   setzeRauchrohr,
 } from '../logik/konfiguration.js';
+import { setzePv, pvArt } from '../logik/pv-daten.js';
 import { rauchrohre, kaminAbstand } from '../logik/rauchrohr.js';
 import { innenwaendeListe, oeffnungenListe } from '../logik/ausbau-daten.js';
 import { vorschlagMultizyklon, vorschlagAschebehaelter } from '../logik/aufstellung.js';
@@ -23,7 +24,7 @@ import {
 } from './texte.js';
 import {
   TEXT, untertitel, ansageWand, ansageAlleWaende, ansageRaster, projektZaehler, raumhoeheAussenText, ansageLagen,
-  ansageGeraet, ansagePosition, geraeteSchild, auswahlLeisteText,
+  ansageGeraet, ansagePosition, geraeteSchild, auswahlLeisteText, pvHilfeText,
 } from './oberflaechen-texte.js';
 import { modellInfo, typName } from './geraete-auswahl.js';
 import {
@@ -35,6 +36,7 @@ import { erzeugeAusbauSteuerung } from './ausbau-steuerung.js';
 import { element, symbol } from './dom.js';
 import { liesAdresse, schreibeAdresse } from './adresszeile.js';
 import { erzeugeSchema } from './schema-dom.js';
+import { erzeugePvAuswahl } from './pv-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
 import { erzeugeVerteilerUebergabe } from './verteiler-knopf.js';
@@ -133,6 +135,10 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const hinweis = element('p', { class: 'hinweis-text', 'data-test': 'naechster-schritt', 'aria-live': 'polite' });
   const dachKnopf = element('button', { type: 'button', class: 'knopf breit', 'data-test': 'dach-knopf' });
   const dachHinweis = element('p', { class: 'hilfetext', 'data-test': 'dach-hinweis' });
+  const pvAuswahl = erzeugePvAuswahl(idPraefix, (wert) => {
+    if (pvArt(konfig) === wert) return;
+    aendere((k) => setzePv(k, wert), (vorher, nachher) => ({ ansage: pvHilfeText(nachher) }));
+  });
   const statusleiste = element('section', { class: 'statusleiste' }, [
     element('div', { class: 'hinweisleiste' }, [
       element('h2', { class: 'hinweis-titel', text: TEXT.naechsterSchritt }),
@@ -140,6 +146,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     ]),
     dachKnopf,
     dachHinweis,
+    pvAuswahl.element,
   ]);
 
   function baueStepper(achse, beschriftung, minusText, plusText) {
@@ -370,6 +377,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     dachKnopf.disabled = !status.dachKnopf.aktiv;
     dachKnopf.dataset.variante = status.dachKnopf.variante;
     zeigeHinweis(dachHinweis, status.dachKnopf.hinweis);
+    pvAuswahl.zeige(konfig);
     alleKnopf.disabled = !status.alleWaende.aktiv;
     zeigeHinweis(alleHinweis, status.alleWaende.hinweis);
   }

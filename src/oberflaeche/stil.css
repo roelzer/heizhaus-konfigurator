@@ -589,6 +589,8 @@ a.app-reiter-knopf:hover { background: var(--farbe-linie); }
 
 /* ---------- Wandlagen (A22) ---------- */
 .lagen-knopf { font-size: var(--schrift-stepperWert-px); }
+.pv-block { margin-top: var(--abstand-m, 12px); }
+.pv-knopf { min-width: 0; flex: 1 1 0; padding-inline: 8px; }
 
 /* ---------- Geräte im Grundriss (DESIGN.md §12.3) ---------- */
 /* Die Ebene fängt keine Zeigerereignisse ab; nur die Geräte selbst reagieren (Kanten-Knöpfe bleiben bedienbar). */

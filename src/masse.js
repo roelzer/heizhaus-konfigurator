@@ -128,6 +128,24 @@ export const tropfkanteHoehe_m = 0.03;
 export const ablaufAbstandMin_m = 0.3;
 
 /**
+ * Abstand eines Attikagullys von der Dachecke (Innenecke der Attika) entlang der Traufseite in Metern.
+ * Quelle: F6 (Ablauf mind. 30 cm von aufgehenden Bauteilen); 0,50 m Modellannahme (2026-12-21).
+ */
+export const gullyEckAbstand_m = 0.5;
+
+/**
+ * Versatz des Notüberlaufs neben dem Attikagully entlang der Attika in Metern.
+ * Quelle: Annahme ohne Quelle (2026-12-21).
+ */
+export const notueberlaufVersatz_m = 0.6;
+
+/**
+ * Breite einer Abdichtungsbahn (Kunststoffbahn FPO/PVC) für die Nahtlinien auf dem Dach in Metern.
+ * Quelle: Herstellerübliche Rollenbreite 2,05 m abzüglich Überlappung; Darstellungsannahme (2026-12-21).
+ */
+export const bahnBreite_m = 1.95;
+
+/**
  * Höhe der Notüberlauf-Unterkante (Speier) über der Dachfläche am Tiefpunkt in Metern.
  * Quelle: Annahme ohne Quelle (F6: Notüberlauf-Höhe bleibt Modellannahme).
  */
@@ -168,3 +186,59 @@ export const zuluftUnterkante_m = 0.3;
  * Quelle: Annahme (docs/ARCHITEKTUR.md §6.3), keine Norm.
  */
 export const abluftAbstandDecke_m = 0.1;
+
+/**
+ * PV-Modul (Standardmodul 108 Halbzellen): Länge, Breite in Metern und Nennleistung in Watt.
+ * Quelle: übliche Modulmaße 2025/26 (1722 × 1134 mm, 430–450 Wp); K2 D-Dome 6.10 nimmt 1448–2390 × 960–1196 mm. Annahme (2026-12-21).
+ */
+export const pvModulLaenge_m = 1.722;
+export const pvModulBreite_m = 1.134;
+export const pvModulLeistung_W = 440;
+
+/**
+ * Mindestabstand der PV-Module zur Attika-Innenseite in Metern.
+ * Quelle: K2 D-Dome 6.10 Ausschreibungstext (Mindestabstand zum Dachrand 600 mm).
+ */
+export const pvRandabstand_m = 0.6;
+
+/**
+ * Freihaltung um einen Kamin (ab Kaminaußenseite) für PV-Module in Metern.
+ * Quelle: Annahme ohne Quelle (Wärme, Ruß, Schornsteinfeger-Zugang), 2026-12-21.
+ */
+export const pvKaminAbstand_m = 1.0;
+
+/**
+ * Modulneigung Ost-West-Aufständerung in Grad. Quelle: K2 D-Dome 6.10 (10°); photovoltaik.info (10–15°).
+ */
+export const pvOstWestNeigung_grad = 10;
+
+/**
+ * Modulneigung Süd-Aufständerung in Grad. Quelle: photovoltaik.info (flache Aufständerung 10–15°).
+ */
+export const pvSuedNeigung_grad = 15;
+
+/**
+ * Fuge zwischen zwei Modulen einer Reihe (Klemme) in Metern. Quelle: Annahme (übliche Klemmbreite ~20 mm).
+ */
+export const pvModulFuge_m = 0.02;
+
+/**
+ * Spalt am First einer Ost-West-Doppelreihe in Metern. Quelle: Annahme (Darstellung), 2026-12-21.
+ */
+export const pvFirstSpalt_m = 0.05;
+
+/**
+ * Gang zwischen zwei Ost-West-Doppelreihen in Metern. Quelle: Annahme (Wartung, Hinterlüftung), 2026-12-21.
+ */
+export const pvReihenGang_m = 0.3;
+
+/**
+ * Höhe der Modul-Unterkante über der Dachfläche in Metern. Quelle: Annahme (Ballastwanne/Basisschiene), 2026-12-21.
+ */
+export const pvUnterkante_m = 0.1;
+
+/**
+ * Sonnenhöhe, bis zu der sich Süd-Reihen nicht verschatten, in Grad: 21.12. mittags bei 50° N (90 − 50 − 23,4).
+ * Quelle: Sonnenstand (astronomisch), Auslegung Annahme 2026-12-21.
+ */
+export const pvSonnenhoehe_grad = 16.6;

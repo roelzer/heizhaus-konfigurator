@@ -1,10 +1,10 @@
-// Dachaufbau als three.js-Objekte (A21, F6; DESIGN.md §15): Gefälleschicht, Attika mit Abdeckblech und
-// Tropfkante, Abläufe, Notüberlauf (Speier), Kehllinien und Gefällepfeile. Alle Maße kommen aus der
+// Dachaufbau als three.js-Objekte (A21, F6; DESIGN.md §15; Umbau 2026-12-21 „echtes Flachdach“): Gefälleschicht mit
+// Bahnnähten, Attika mit Abdeckblech und Tropfkante, Attikagullys mit Rinnenkessel und Fallrohr außen, Notüberläufe.
+// Keine Planzeichen auf der Dachfläche – so sieht ein gebautes Dach aus. Alle Maße kommen aus der
 // Logik (`dachAufbau`, `dachflaecheHoehe_m` – die einzige Formel der Dachfläche) und aus design/tokens.json.
 // Der Körper `dach` (Tragschicht) baut szene.js; hier entsteht alles darauf.
 import {
   BufferGeometry,
-  CircleGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Float32BufferAttribute,
@@ -12,40 +12,35 @@ import {
   LineBasicMaterial,
   LineSegments,
   Matrix4,
-  MeshBasicMaterial,
   MeshLambertMaterial,
-  RingGeometry,
   Shape,
 } from 'three';
 import tokens from '../../design/tokens.json';
 import { dachflaecheHoehe_m } from '../logik/dach.js';
-import { formatiereZahl, SCHMAL } from '../logik/format.js';
-import { farbe, quaderGeometrie, baueMesh, koerperMitKontur } from './koerper.js';
-import { musterLinie } from './linien.js';
-import { textSprite } from './text-sprite.js';
+import { farbe, quaderGeometrie, baueMesh, koerperMitKontur, zylinderY } from './koerper.js';
 
 const d3 = tokens.dach3d;
-/** Breite des Pfeilschafts im Verhältnis zur Breite der Pfeilspitze. */
-const SCHAFT_ANTEIL = 0.25;
-/** Länge, über die das Gefälle gemessen wird (1 m: Höhenunterschied in m je m, mal 100 = Prozent). */
-const MESSSTRECKE = 1;
-/** Pfeilspitze „2 %“ (quer zur Kehle) und „1 %“ (auf der Kehle): Länge × Breite aus den Tokens. */
-const PFEIL_FLAECHE = { spitze: d3.gefaellePfeilSpitze_m, anteil: d3.gefaellePfeilLaenge_anteil, max: d3.gefaellePfeilLaengeMax_m };
-const PFEIL_KEHLE = { spitze: d3.kehlPfeilSpitze_m, anteil: d3.kehlPfeilLaenge_anteil, max: d3.kehlPfeilLaengeMax_m };
+/** Genauigkeit beim Zusammenlegen gleicher Knickstellen (Meter). */
+const EPS = 1e-9;
 
 /** @typedef {import('../logik/dach.js').Dachaufbau} Dachaufbau */
 
+/** Sortierte, eindeutige Knickstellen. */
+function knicke(werte) {
+  return [...werte].sort((p, q) => p - q).filter((w, i, alle) => i === 0 || w - alle[i - 1] > EPS);
+}
+
 /**
- * Gefälleschicht eines Felds: vier Ebenen um Kehle (z) und Ablauf (x), Höhen aus `dachflaecheHoehe_m`.
- * Je Ebene eigene Eckpunkte, damit die Knicke an Kehle und Ablaufachse scharf bleiben.
+ * Gefälleschicht einer Teilfläche: Ebenen zwischen den Knicken an Gully-Achse und Traufe, Höhen aus
+ * `dachflaecheHoehe_m`. Je Ebene eigene Eckpunkte, damit die Knicke scharf bleiben.
  */
 function gefaelleGeometrie(aufbau, t) {
-  const xs = [t.minX_m, t.ablaufX_m, t.maxX_m];
-  const zs = [t.minZ_m, t.kehleZ_m, t.maxZ_m];
+  const xs = knicke([t.minX_m, t.ablaufX_m, t.maxX_m].filter((x) => x >= t.minX_m - EPS && x <= t.maxX_m + EPS));
+  const zs = knicke([t.minZ_m, t.ablaufZ_m, t.maxZ_m].filter((z) => z >= t.minZ_m - EPS && z <= t.maxZ_m + EPS));
   const ecke = (x, z) => [x, dachflaecheHoehe_m(aufbau, x, z), z];
   const punkte = [];
-  for (let i = 0; i < 2; i += 1) {
-    for (let j = 0; j < 2; j += 1) {
+  for (let i = 0; i + 1 < xs.length; i += 1) {
+    for (let j = 0; j + 1 < zs.length; j += 1) {
       const a = ecke(xs[i], zs[j]);
       const b = ecke(xs[i], zs[j + 1]);
       const c = ecke(xs[i + 1], zs[j]);
@@ -58,6 +53,26 @@ function gefaelleGeometrie(aufbau, t) {
   geometrie.setAttribute('position', new Float32BufferAttribute(punkte, 3));
   geometrie.computeVertexNormals();
   return geometrie;
+}
+
+/**
+ * Nähte der Abdichtungsbahnen: parallel zur Traufe im Abstand einer Bahnbreite, knapp über der Dachfläche.
+ * Die Linie knickt am Gully (Kehle), deshalb drei Punkte je Teilfläche.
+ */
+function nahtPunkte(aufbau, t, anhebung_m) {
+  const punkte = [];
+  const quer = t.achse === 'z' ? [t.minZ_m, t.maxZ_m] : [t.minX_m, t.maxX_m];
+  const traufe_m = t.achse === 'z' ? t.ablaufZ_m : t.ablaufX_m;
+  const richtung = traufe_m <= quer[0] + EPS ? 1 : -1;
+  const entlang = t.achse === 'z' ? [t.minX_m, t.ablaufX_m, t.maxX_m] : [t.minZ_m, t.ablaufZ_m, t.maxZ_m];
+  for (let k = 1; ; k += 1) {
+    const q = traufe_m + richtung * k * aufbau.bahnBreite_m;
+    if (q <= quer[0] + EPS || q >= quer[1] - EPS) break;
+    const p = entlang.map((e) => (t.achse === 'z' ? [e, q] : [q, e]))
+      .map(([x, z]) => [x, dachflaecheHoehe_m(aufbau, x, z) + anhebung_m, z]);
+    punkte.push(...p[0], ...p[1], ...p[1], ...p[2]);
+  }
+  return punkte;
 }
 
 /** Welche Seite ein Attika-Quader ist: dünne Achse, Richtung nach außen und Innenfläche. */
@@ -146,113 +161,67 @@ function tropfkanteLinie(lage, blech) {
   return linie;
 }
 
-/** Flacher Pfeil auf der Dachfläche: Schaft und Spitze, jeder Eckpunkt auf der Höhe der Dachfläche. */
-function pfeilGeometrie(aufbau, von, nach, spitze, anhebung_m) {
-  const [spitzeLaenge_m, spitzeBreite_m] = spitze;
-  const laenge = Math.hypot(nach.x - von.x, nach.z - von.z);
-  const richtung = { x: (nach.x - von.x) / laenge, z: (nach.z - von.z) / laenge };
-  const quer = { x: -richtung.z, z: richtung.x };
-  const fuss = { x: nach.x - richtung.x * spitzeLaenge_m, z: nach.z - richtung.z * spitzeLaenge_m };
-  const punkt = (p, seitlich_m) => {
-    const x = p.x + quer.x * seitlich_m;
-    const z = p.z + quer.z * seitlich_m;
-    return [x, dachflaecheHoehe_m(aufbau, x, z) + anhebung_m, z];
-  };
-  const schaft_m = (spitzeBreite_m * SCHAFT_ANTEIL) / 2;
-  const spitzeHalb_m = spitzeBreite_m / 2;
-  const a = punkt(von, -schaft_m);
-  const b = punkt(von, schaft_m);
-  const c = punkt(fuss, -schaft_m);
-  const e = punkt(fuss, schaft_m);
-  const geometrie = new BufferGeometry();
-  geometrie.setAttribute('position', new Float32BufferAttribute([
-    ...a, ...b, ...c, ...c, ...b, ...e,
-    ...punkt(fuss, -spitzeHalb_m), ...punkt(fuss, spitzeHalb_m), ...punkt(nach, 0),
-  ], 3));
-  return geometrie;
+/** Außenmaße der Seite: Richtung nach außen als Vektor (x, z). */
+function aussenRichtung(seite) {
+  return { hinten: [0, -1], vorne: [0, 1], links: [-1, 0], rechts: [1, 0] }[seite];
 }
 
-/** Gefälle in Prozent, abgeleitet aus der Dachfläche selbst (eine Formel für Logik, Modell und Text). */
-function prozentText(aufbau, t, richtung) {
-  const unten = dachflaecheHoehe_m(aufbau, t.ablaufX_m, t.kehleZ_m);
-  const gefaelle = richtung === 'quer'
-    ? (dachflaecheHoehe_m(aufbau, t.ablaufX_m, t.kehleZ_m + MESSSTRECKE) - unten) / MESSSTRECKE
-    : (dachflaecheHoehe_m(aufbau, t.ablaufX_m + MESSSTRECKE, t.kehleZ_m) - unten) / MESSSTRECKE;
-  return `${formatiereZahl(Math.round(gefaelle * 100), 0)}${SCHMAL}%`;
-}
-
-function planzeichenMaterial() {
-  return new MeshBasicMaterial({
-    color: farbe(d3.gefaellePfeil), side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  });
-}
-
-/** Gefällepfeile, Kehllinie und (optional) Texte eines Felds. */
-function planzeichenFeld(aufbau, t, feld, anhebung_m, beschriftung) {
+/**
+ * Attikagully mit Rohr durch die Attika, Rinnenkessel und Fallrohr außen an der Wand bis zum Boden.
+ * Der Gully sitzt an der Attika-Innenseite in der Kehle; alles Weitere ist außen am Haus.
+ */
+function entwaesserung(aufbau, g, anhebung_m) {
   const teile = [];
-  const radius_m = d3.ablaufDurchmesser_m / 2;
-  const pfeil = (art, von, nach, form) => {
-    const mesh = baueMesh('gefaellepfeil', pfeilGeometrie(aufbau, von, nach, form.spitze, anhebung_m), planzeichenMaterial(), { art, feld });
-    teile.push(mesh);
-    return mesh;
-  };
-  const text = (inhalt, x, z) => {
-    const sprite = textSprite('gefaelleText', inhalt, d3.gefaellePfeil, tokens.schrift.familieText.wert, false, 'beschriftung');
-    sprite.position.set(x, dachflaecheHoehe_m(aufbau, x, z) + anhebung_m, z);
-    sprite.userData.feld = feld;
-    teile.push(sprite);
-  };
-  const querText = beschriftung ? prozentText(aufbau, t, 'quer') : null;
-  const kehlText = beschriftung ? prozentText(aufbau, t, 'kehle') : null;
+  const [ax, az] = aussenRichtung(g.seite);
+  const rost_m = d3.gullyRost_m;
+  // Rost auf der Dachfläche, vor der Attika-Innenseite.
+  const rx = g.x_m - ax * (rost_m / 2);
+  const rz = g.z_m - az * (rost_m / 2);
+  const y_m = dachflaecheHoehe_m(aufbau, g.x_m, g.z_m) + anhebung_m;
+  teile.push(koerperMitKontur('gully', quaderGeometrie({
+    minX_m: rx - rost_m / 2, maxX_m: rx + rost_m / 2, minY_m: y_m - 0.01, maxY_m: y_m + 0.01,
+    minZ_m: rz - rost_m / 2, maxZ_m: rz + rost_m / 2,
+  }), d3.ablauf, d3.speier, {}));
 
-  // „2 %“ quer zur Kehle: je Reihenhälfte ein Pfeil, Spitze zur Kehle.
-  const x = t.minX_m + d3.gefaellePfeilLage_anteil * (t.maxX_m - t.minX_m);
-  for (const seite of [-1, 1]) {
-    const rand_m = seite < 0 ? t.minZ_m : t.maxZ_m;
-    const strecke_m = Math.abs(t.kehleZ_m - rand_m);
-    const laenge_m = Math.min(PFEIL_FLAECHE.anteil * strecke_m, PFEIL_FLAECHE.max);
-    const spitzeZ = t.kehleZ_m + seite * d3.gefaellePfeilAbstandKehle_m;
-    const endeZ = spitzeZ + seite * laenge_m;
-    pfeil('flaeche', { x, z: endeZ }, { x, z: spitzeZ }, PFEIL_FLAECHE);
-    if (beschriftung) text(querText, x + d3.gefaelleTextAbstand_m, (spitzeZ + endeZ) / 2);
-  }
+  // Rechteckrohr durch die Attika bis über die Außenseite.
+  const [rohrB_m, rohrH_m] = d3.gullyRohr_m;
+  const aussenWand = { x: g.x_m + ax * aufbau.wandDicke_m, z: g.z_m + az * aufbau.wandDicke_m };
+  const [kesselB_m, kesselH_m, kesselT_m] = d3.rinnenkessel_m;
+  const kesselMitte = { x: aussenWand.x + ax * (d3.fallrohrWandabstand_m + kesselT_m / 2), z: aussenWand.z + az * (d3.fallrohrWandabstand_m + kesselT_m / 2) };
+  const rohrEnde = { x: kesselMitte.x, z: kesselMitte.z };
+  const rohrY = g.y_m + 0.005;
+  const breiteX = ax === 0 ? rohrB_m : 0;
+  const breiteZ = az === 0 ? rohrB_m : 0;
+  teile.push(koerperMitKontur('gully', quaderGeometrie({
+    minX_m: Math.min(g.x_m, rohrEnde.x) - breiteX / 2, maxX_m: Math.max(g.x_m, rohrEnde.x) + breiteX / 2,
+    minY_m: rohrY, maxY_m: rohrY + rohrH_m,
+    minZ_m: Math.min(g.z_m, rohrEnde.z) - breiteZ / 2, maxZ_m: Math.max(g.z_m, rohrEnde.z) + breiteZ / 2,
+  }), d3.fallrohr, tokens.szene3d.dachKante, {}));
 
-  // „1 %“ auf der Kehle: Pfeile links und rechts vom Ablauf, Spitze zum Ablauf.
-  for (const seite of [-1, 1]) {
-    const ablaufRand = t.ablaufX_m + seite * radius_m;
-    const feldRand = seite < 0 ? t.minX_m : t.maxX_m;
-    const strecke_m = Math.abs(ablaufRand - feldRand);
-    const laenge_m = Math.min(PFEIL_KEHLE.anteil * strecke_m, PFEIL_KEHLE.max);
-    const spitzeX = ablaufRand + seite * d3.kehlPfeilAbstandAblauf_m;
-    const endeX = spitzeX + seite * laenge_m;
-    pfeil('kehle', { x: endeX, z: t.kehleZ_m }, { x: spitzeX, z: t.kehleZ_m }, PFEIL_KEHLE);
-    if (beschriftung) text(kehlText, (spitzeX + endeX) / 2, t.kehleZ_m + d3.gefaelleTextAbstand_m);
-
-    // Kehllinie vom Feldrand bis zur Lücke vor dem Ablauf (das Strichmuster beginnt am Feldrand).
-    const luecke = ablaufRand + seite * d3.kehllinieLueckeAblauf_m;
-    const anfang = seite < 0 ? feldRand : luecke;
-    const ende = seite < 0 ? luecke : feldRand;
-    const punktAuf = (px) => [px, dachflaecheHoehe_m(aufbau, px, t.kehleZ_m) + anhebung_m, t.kehleZ_m];
-    const linie = musterLinie(
-      seite < 0 ? [punktAuf(anfang), punktAuf(ende)] : [punktAuf(ende), punktAuf(anfang)],
-      [d3.kehllinie.strich_px, d3.kehllinie.luecke_px], d3.kehllinie, { name: 'kehllinie' },
-    );
-    linie.userData.feld = feld;
-    teile.push(linie);
-  }
+  // Rinnenkessel unter dem Rohrende, Fallrohr bis zum Gelände (Unterkante Bodenplatte).
+  const kesselOben_m = rohrY + rohrH_m / 2;
+  const kesselQuerX = ax === 0 ? kesselB_m : kesselT_m;
+  const kesselQuerZ = az === 0 ? kesselB_m : kesselT_m;
+  teile.push(koerperMitKontur('rinnenkessel', quaderGeometrie({
+    minX_m: kesselMitte.x - kesselQuerX / 2, maxX_m: kesselMitte.x + kesselQuerX / 2,
+    minY_m: kesselOben_m - kesselH_m, maxY_m: kesselOben_m,
+    minZ_m: kesselMitte.z - kesselQuerZ / 2, maxZ_m: kesselMitte.z + kesselQuerZ / 2,
+  }), d3.fallrohr, tokens.szene3d.dachKante, {}));
+  const radius_m = d3.fallrohrDurchmesser_m / 2;
+  teile.push(baueMesh('fallrohr', zylinderY(radius_m, aufbau.gelaendeY_m, kesselOben_m - kesselH_m, kesselMitte.x, kesselMitte.z),
+    new MeshLambertMaterial({ color: farbe(d3.fallrohr) }), {}));
   return teile;
 }
 
 /**
  * Baut den Dachaufbau. Die Kinder der Gruppe liegen alle auf einer Ebene (Namen siehe ARCHITEKTUR §6.2):
- * `dachgefaelle`, `attika`, `abdeckblech`, `ablauf`, `ablaufring`, `speier`, `gefaellepfeil`, `kehllinie`
- * und mit Beschriftung `gefaelleText`.
+ * `dachgefaelle`, `bahnnaht`, `attika`, `attikainnen`, `abdeckblech`, `gully`, `rinnenkessel`, `fallrohr`, `speier`.
  * @param {Dachaufbau} aufbau  Ergebnis von `dachAufbau(konfig)` (nicht null)
- * @param {{ beschriftung?: boolean }} [optionen]  Texte „2 %“/„1 %“ brauchen eine 2D-Zeichenfläche (Browser)
+ * @param {{ beschriftung?: boolean }} [_optionen]  bleibt für die Aufrufer; das Dach trägt keine Texte mehr
  * @returns {Group}
  * @throws {Error} ohne Dachaufbau
  */
-export function baueDachaufbau(aufbau, { beschriftung = false } = {}) {
+export function baueDachaufbau(aufbau, _optionen = {}) {
   if (aufbau === null || aufbau === undefined) {
     throw new Error('Dachaufbau nicht möglich: Es gibt kein Dach (dachAufbau liefert null).');
   }
@@ -261,11 +230,19 @@ export function baueDachaufbau(aufbau, { beschriftung = false } = {}) {
   const anhebung_m = tokens.wartung3d.hoehe_m;
   const innenAnhebung_m = tokens.wartung3d.wandstreifen.hoeheUeberFlaeche_m;
 
+  const naehte = [];
   aufbau.teilflaechen.forEach((t, feld) => {
     gruppe.add(baueMesh('dachgefaelle', gefaelleGeometrie(aufbau, t),
       new MeshLambertMaterial({ color: farbe(d3.abdichtung), side: DoubleSide }), { feld }));
-    gruppe.add(...planzeichenFeld(aufbau, t, feld, anhebung_m, beschriftung));
+    naehte.push(...nahtPunkte(aufbau, t, innenAnhebung_m));
   });
+  if (naehte.length > 0) {
+    const geometrie = new BufferGeometry();
+    geometrie.setAttribute('position', new Float32BufferAttribute(naehte, 3));
+    const linien = new LineSegments(geometrie, new LineBasicMaterial({ color: farbe(d3.naht) }));
+    linien.name = 'bahnnaht';
+    gruppe.add(linien);
+  }
 
   aufbau.attika.forEach((q) => {
     const lage = seitenLage(q);
@@ -293,30 +270,19 @@ export function baueDachaufbau(aufbau, { beschriftung = false } = {}) {
     gruppe.add(blechMesh);
   });
 
-  const radius_m = d3.ablaufDurchmesser_m / 2;
-  for (const a of aufbau.ablaeufe) {
-    const scheibe = new CircleGeometry(radius_m, tokens.geraete3d.teile.segmenteKlein);
-    scheibe.rotateX(-Math.PI / 2);
-    scheibe.translate(a.x_m, a.y_m + anhebung_m, a.z_m);
-    gruppe.add(baueMesh('ablauf', scheibe, new MeshLambertMaterial({ color: farbe(d3.ablauf), side: DoubleSide }), {}));
-    const ring = new RingGeometry(radius_m - d3.ablaufRing_m, radius_m, tokens.geraete3d.teile.segmenteKlein);
-    ring.rotateX(-Math.PI / 2);
-    ring.translate(a.x_m, a.y_m + anhebung_m + innenAnhebung_m, a.z_m);
-    gruppe.add(baueMesh('ablaufring', ring, new MeshLambertMaterial({ color: farbe(d3.speier), side: DoubleSide }), {}));
-  }
+  for (const g of aufbau.ablaeufe) gruppe.add(...entwaesserung(aufbau, g, innenAnhebung_m));
 
-  // Speier: Rechteckrohr durch die rechte (+x) Attika, von deren Innenseite bis über die Außenseite hinaus.
-  const rechts = aufbau.attika.map(seitenLage).find((l) => l.seite === 'rechts');
+  // Notüberlauf: Rechteckrohr durch die Attika der Traufseite, von der Innenseite bis über die Außenseite hinaus.
   const [speierBreite_m, speierHoehe_m] = d3.speierQuerschnitt_m;
   for (const s of aufbau.speier) {
-    gruppe.add(koerperMitKontur('speier', quaderGeometrie({
-      minX_m: rechts.innen_m,
-      maxX_m: rechts.innen_m + rechts.dicke_m + d3.speierAuskragung_m,
-      minY_m: s.unterkante_m,
-      maxY_m: s.unterkante_m + speierHoehe_m,
-      minZ_m: s.z_m - speierBreite_m / 2,
-      maxZ_m: s.z_m + speierBreite_m / 2,
-    }), d3.speier, tokens.szene3d.dachKante, {}));
+    const [ax, az] = aussenRichtung(s.seite);
+    const innen = ax === 0 ? s.z_m - az * (aufbau.wandDicke_m / 2) : s.x_m - ax * (aufbau.wandDicke_m / 2);
+    const aussen = (ax === 0 ? s.z_m : s.x_m) + (ax === 0 ? az : ax) * (aufbau.wandDicke_m / 2 + d3.speierAuskragung_m);
+    const [von, bis] = [Math.min(innen, aussen), Math.max(innen, aussen)];
+    gruppe.add(koerperMitKontur('speier', quaderGeometrie(ax === 0
+      ? { minX_m: s.x_m - speierBreite_m / 2, maxX_m: s.x_m + speierBreite_m / 2, minY_m: s.unterkante_m, maxY_m: s.unterkante_m + speierHoehe_m, minZ_m: von, maxZ_m: bis }
+      : { minX_m: von, maxX_m: bis, minY_m: s.unterkante_m, maxY_m: s.unterkante_m + speierHoehe_m, minZ_m: s.z_m - speierBreite_m / 2, maxZ_m: s.z_m + speierBreite_m / 2 }),
+    d3.speier, tokens.szene3d.dachKante, { seite: s.seite }));
   }
   return gruppe;
 }
