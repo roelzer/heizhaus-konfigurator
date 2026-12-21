@@ -14,3 +14,14 @@ Statt ein Programm zu zerlegen: Die Planungsregeln der ballastierten Flachdachsy
 
 ## Annahmen ohne Quelle (in src/masse.js gekennzeichnet)
 Modul 1722 × 1134 mm / 440 Wp, Kamin-Freihaltung 1,0 m, Gang zwischen Ost-West-Doppelreihen 0,30 m, Modul-Unterkante 0,10 m, Bahnbreite 1,95 m, Gully 0,50 m von der Ecke, Notüberlauf 0,60 m neben dem Gully. Nicht gegengeprüft (kein zweiter Rechercheur-Lauf).
+
+## Nachtrag 21.12.2026 abends: geneigtes Dach statt Attika-Flachdach
+
+Simon: „ein Flachdach ist doch nicht komplett flach … hat natürlich trotzdem einen Winkel, der halt nicht so spitz ist wie bei klassischen Häusern“. Die Attika-Fassung oben ist damit abgelöst.
+
+- „Flachdach“ heißt im Bauwesen Dachneigung bis etwa 5° (Baunetz Glossar Flachdach, https://www.baunetzwissen.de/glossar/f/flachdach-52709?thema=flachdach). Container- und Modul-Heizhäuser bekommen meist ein Pult- oder flaches Satteldach aus Sandwich-Trapezblech mit 3–10°.
+- Sandwich-Trapezblech: Mindestneigung je nach Hersteller 3–5° (ohne Querstoß), Rippen laufen in Fallrichtung; Dicke 80–160 mm üblich, Modell 120 mm.
+- Entwässerung: vorgehängte Rinne an der Traufe, Fallrohre außen, typischer Abstand ≤ 10–12 m je Rohr (Modell: Ecken und jeder zweite Containerstoß, also ≤ 12,1 m).
+- Überstand: Traufe 200–400 mm (Modell 300 mm, Rinne vor der Wand), Ortgang 100–200 mm mit Ortgangblech (Modell 150 mm).
+- PV auf Trapezblech: meist dachparallel auf Kurzschienen/Schienen direkt an den Hochsicken; Ost-West-Zeltform mit ~10° ebenfalls verbreitet. Randabstand wegen Windsog wie bisher 600 mm.
+- Unsicher (Annahme): genaue Neigung 5° (Simon kann einen anderen Wert nennen), Fallrohr-Lagen, Überstände. Gefälle-Werte der alten Attika-Fassung (2 %/1 %) gelten nicht mehr.
