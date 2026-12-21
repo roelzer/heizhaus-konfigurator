@@ -44,13 +44,13 @@ describe('Kopplung Verteiler → Heizhaus', () => {
 
   it('Knopf „Geplanten Verteiler einsetzen“: gesperrt ohne Planung, sonst ruft er mit den Maßen', () => {
     const leer = erzeugeVerteilerUebergabe({ holeKonfig: () => erzeugeKonfiguration(2, 1), speicher: speicher(), beiEinsetzen: () => {} });
-    expect(leer.element.querySelector('[data-test="verteiler-einsetzen"]').disabled).toBe(true);
+    expect(leer.element.querySelector('.verteiler-einsetzen').disabled).toBe(true);
     const { s } = geplanterSpeicher();
     const aufrufe = [];
     const mitPlan = erzeugeVerteilerUebergabe({ holeKonfig: () => erzeugeKonfiguration(2, 1), speicher: s, beiEinsetzen: (g) => aufrufe.push(g) });
-    const knopf = mitPlan.element.querySelector('[data-test="verteiler-einsetzen"]');
+    const knopf = mitPlan.element.querySelector('.verteiler-einsetzen');
     expect(knopf.disabled).toBe(false);
-    expect(mitPlan.element.querySelector('[data-test="verteiler-geplant"]').textContent).toContain('Heizhaus 400 kW');
+    expect(mitPlan.element.querySelector('.verteiler-geplant').textContent).toContain('Heizhaus 400 kW');
     knopf.click();
     expect(aufrufe).toHaveLength(1);
     expect(aufrufe[0].masse).toEqual(liesGeplantenVerteiler(s).masse);

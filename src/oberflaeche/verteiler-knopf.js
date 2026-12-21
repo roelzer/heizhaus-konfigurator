@@ -80,8 +80,8 @@ export function erzeugeVerteilerUebergabe({ holeKonfig, speicher = null, oeffne 
     if (speicher !== null) return speicher;
     try { return window.localStorage; } catch { return null; }
   };
-  const geplantText = element('p', { class: 'hilfetext', 'data-test': 'verteiler-geplant' });
-  const einsetzenKnopf = element('button', { type: 'button', class: 'knopf sekundaer breit', 'data-test': 'verteiler-einsetzen', text: TEXT.einsetzen });
+  const geplantText = element('p', { class: 'hilfetext verteiler-geplant', 'data-test': 'verteiler-geplant' });
+  const einsetzenKnopf = element('button', { type: 'button', class: 'knopf sekundaer breit verteiler-einsetzen', 'data-test': 'verteiler-einsetzen', text: TEXT.einsetzen });
   function aktualisiere() {
     const geplant = liesGeplantenVerteiler(sp());
     einsetzenKnopf.disabled = geplant === null || beiEinsetzen === null;
