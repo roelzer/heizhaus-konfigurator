@@ -229,6 +229,16 @@ export function volumenUeberWand_m3(aufbau, rasterX, rasterZ) {
 }
 
 /**
+ * Geneigte Blechfläche des Dachs mit Überständen: Grundriss jeder Ebene / cos(Neigung).
+ * @param {Dachaufbau} aufbau
+ * @returns {number}
+ */
+export function dachflaecheGeneigt_m2(aufbau) {
+  const grundriss_m2 = aufbau.teilflaechen.reduce((summe, t) => summe + (t.maxX_m - t.minX_m) * (t.maxZ_m - t.minZ_m), 0);
+  return grundriss_m2 / Math.cos(aufbau.neigung_grad * GRAD);
+}
+
+/**
  * Gesamthöhe von der Plattenoberkante bis zum höchsten Punkt des Dachs, ohne Dach bis Wandoberkante.
  * @param {Konfiguration} konfig
  * @returns {number}

@@ -4,7 +4,7 @@
 // - ra30 30 kW, ra40 40 kW, ak150 150 kW. Luftquerschnitt = max(150, 150 + 2 · (kW − 50)) cm².
 //   30 kW → 150; 30 + 40 = 70 kW → 190; 30 + 150 = 180 kW → 410.
 // - Fall „gerade“ (ak150 bei x −3,0, mc202 bei x 2,0) wie in a3-rauchrohr/a3-stueckliste: Rohr 3,2985 m
-//   („3,30 m“, 0 Bögen), Kamin auf dem Zyklon 4,593466 − 1,94 = 2,653466 m („2,65 m“).
+//   („3,30 m“, 0 Bögen), Kamin auf dem Zyklon 5,453930 − 1,94 = 3,513930 m („3,51 m“).
 import { describe, it, expect } from 'vitest';
 import {
   erzeugeKonfiguration, setzeAlleWaende, fuegeGeraetEin, geraeteListe, setzeRauchrohr,
@@ -39,7 +39,7 @@ describe('rauchrohre mit ausgemusterten Kesseln', () => {
     expect(fuehrungen[0].kessel).toBe(1);
     expect(fuehrungen[0].multizyklon).toBe(2);
     expect(fuehrungen[0].rohr.laenge_m).toBeCloseTo(3.2985, 6);
-    expect(fuehrungen[0].kamin.laenge_m).toBeCloseTo(2.653466, 6);
+    expect(fuehrungen[0].kamin.laenge_m).toBeCloseTo(3.513930, 6);
   });
 });
 
@@ -70,7 +70,7 @@ describe('ausbauZeilen mit ausgemusterten Kesseln', () => {
     expect(ausbauZeilen(mitGeraeten(haus(), G('ra30', 0, 0)))).toEqual([]);
     expect(ausbauZeilen(raMitGerade())).toEqual([
       { schluessel: 'rauchrohr-1', text: `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen` },
-      { schluessel: 'kamin-1', text: `Kamin Ø 300${S}mm 2,65${S}m` },
+      { schluessel: 'kamin-1', text: `Kamin Ø 300${S}mm 3,51${S}m` },
     ]);
   });
 });

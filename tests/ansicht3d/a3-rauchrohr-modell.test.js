@@ -1,9 +1,9 @@
 // Rauchrohr und Kamin in 3D (A26, A27; Bauplan A3-T2, DESIGN.md §22.4). Läuft in Node ohne WebGL.
 // Erwartete Werte von Hand (wie tests/logik/a3-rauchrohr.test.js):
 // - Fall „gerade“ (2 × 1, ak150 bei x −3,0, mc202 bei x 2,0): Rohr Ø 300 von x −1,81 bis 1,4885 auf Achshöhe 2,10;
-//   Kamin bei (2,0 | 0) von 1,94 bis zur Mündung 4,593466; Ringfugen alle 1 m ab dem Fuß → 2,94 und 3,94.
-// - ak30 ohne Zyklon: Kamin vom Boden (0) bis 4,593466 → Ringfugen bei 1, 2, 3, 4.
-// - First 4,193466, Mündung 0,40 m darüber → Maß „0,40 m über First (mind. 0,40 m)“.
+//   Kamin bei (2,0 | 0) von 1,94 bis zur Mündung 5,453930; Ringfugen alle 1 m ab dem Fuß → 2,94, 3,94 und 4,94.
+// - ak30 ohne Zyklon: Kamin vom Boden (0) bis 5,453930 → Ringfugen bei 1, 2, 3, 4, 5.
+// - First 5,053930 (Herleitung in a3-rauchrohr), Mündung 0,40 m darüber → Maß „0,40 m über First (mind. 0,40 m)“.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Box3, Mesh, Sprite } from 'three';
 import tokens from '../../design/tokens.json';
@@ -74,7 +74,7 @@ describe('Rauchrohr und Kamin in 3D (A26)', () => {
     const [kamin] = kinder(gruppe, 'kamin');
     expect(kamin.userData.kessel).toBe(0);
     const h = huelle(alle(kamin, 'kaminMantel')[0]);
-    expect(h.max.y).toBeCloseTo(4.593466, 6);
+    expect(h.max.y).toBeCloseTo(5.453930, 6);
     expect(h.min.y).toBeCloseTo(1.94, 6);
     expect((h.min.x + h.max.x) / 2).toBeCloseTo(2.0, 6);
     expect((h.min.z + h.max.z) / 2).toBeCloseTo(0, 6);
@@ -98,9 +98,10 @@ describe('Rauchrohr und Kamin in 3D (A26)', () => {
     rohr.traverse((o) => { if (o instanceof Mesh) expect(o.material.color.getHexString()).toBe(hex(tokens.rauchrohr3d.rohr)); });
     expect(alle(kamin, 'kaminMantel')[0].material.color.getHexString()).toBe(hex(tokens.rauchrohr3d.kamin));
     const ringHoehen = alle(kamin, 'kaminRing').map((l) => l.geometry.getAttribute('position').getY(0));
-    expect(ringHoehen).toHaveLength(2);
+    expect(ringHoehen).toHaveLength(3);
     expect(ringHoehen[0]).toBeCloseTo(2.94, 6);
     expect(ringHoehen[1]).toBeCloseTo(3.94, 6);
+    expect(ringHoehen[2]).toBeCloseTo(4.94, 6);
     const [reinigung] = alle(kamin, 'reinigung');
     const b = huelle(reinigung);
     expect(b.min.y).toBeGreaterThan(1.94);
@@ -108,7 +109,7 @@ describe('Rauchrohr und Kamin in 3D (A26)', () => {
 
     const vomBoden = baueRauchrohre(mitGeraeten(zweiMalEins(), G('ak30', -30, 0)), null, OHNE_TEXT);
     expect(alle(vomBoden, 'kaminRing').map((l) => l.geometry.getAttribute('position').getY(0)))
-      .toEqual([1, 2, 3, 4].map((y) => expect.closeTo(y, 6)));
+      .toEqual([1, 2, 3, 4, 5].map((y) => expect.closeTo(y, 6)));
   });
 
   it('Bogen: winklige Führung bekommt ein Bogenstück an der Ecke, Hülle reicht bis z 1,045 + 0,15', () => {
@@ -191,7 +192,7 @@ describe('Rauchrohr und Kamin in 3D (A26)', () => {
     const [linie] = mass.children.filter((o) => o.name === 'masslinie');
     const y = linie.geometry.getAttribute('position');
     const hoehen = Array.from({ length: y.count }, (_, i) => y.getY(i));
-    expect(Math.min(...hoehen)).toBeCloseTo(4.193466, 6);
-    expect(Math.max(...hoehen)).toBeCloseTo(4.593466, 6);
+    expect(Math.min(...hoehen)).toBeCloseTo(5.053930, 6);
+    expect(Math.max(...hoehen)).toBeCloseTo(5.453930, 6);
   });
 });

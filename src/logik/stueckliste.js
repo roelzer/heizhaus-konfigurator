@@ -10,7 +10,7 @@ import { eintrag, oeffnungEintrag } from '../katalog/katalog.js';
 import { innenwandLaenge_m } from './ausbau-daten.js';
 import { rauchrohre } from './rauchrohr.js';
 import { lichteHoehe_m, geraetMasse_mm } from './aufstellung.js';
-import { dachAufbau, volumenUeberWand_m3 } from './dach.js';
+import { dachAufbau, dachflaecheGeneigt_m2, volumenUeberWand_m3 } from './dach.js';
 import { pvBelegung } from './pv.js';
 import {
   SCHMAL, formatiereZahl, formatiereMassPaarZahl, formatiereKennung, wandMassText, formatiereMassMm,
@@ -29,7 +29,7 @@ import {
  * @property {number} anzahlWandmodule  Wände × Lagen
  * @property {number} anzahlAbschnitte
  * @property {number} grundflaeche_m2
- * @property {number | null} dachflaeche_m2  nur mit Dach
+ * @property {number | null} dachflaeche_m2  geneigte Blechfläche mit Überständen, nur mit Dach
  * @property {number | null} dachVolumen_m3  Rauminhalt über der Wandoberkante bis Oberkante Dach, nur mit Dach
  * @property {number | null} umbauterRaum_m3  nur mit Dach, bis Oberkante Dach (DIN 277)
  * @property {number | null} innenraum_m3  nur mit Dach, mit lichter Höhe (Entscheidung B2)
@@ -69,7 +69,8 @@ export function berechneStueckliste(konfig) {
   const innenLaenge_m = plattenLaenge_m - 2 * wandDicke_m;
   const innenBreite_m = plattenBreite_m - 2 * wandDicke_m;
   const lagen = wandLagen(konfig);
-  const dach_m3 = konfig.dach ? volumenUeberWand_m3(dachAufbau(konfig), konfig.rasterX, konfig.rasterZ) : null;
+  const aufbau = dachAufbau(konfig);
+  const dach_m3 = aufbau ? volumenUeberWand_m3(aufbau, konfig.rasterX, konfig.rasterZ) : null;
   return Object.freeze({
     rasterX: konfig.rasterX,
     rasterZ: konfig.rasterZ,
@@ -81,7 +82,7 @@ export function berechneStueckliste(konfig) {
     anzahlWandmodule: anzahlWaende(konfig) * lagen,
     anzahlAbschnitte: kantenAbschnitte(konfig).length,
     grundflaeche_m2,
-    dachflaeche_m2: konfig.dach ? grundflaeche_m2 : null,
+    dachflaeche_m2: aufbau ? dachflaecheGeneigt_m2(aufbau) : null,
     dachVolumen_m3: dach_m3,
     umbauterRaum_m3: konfig.dach ? grundflaeche_m2 * (plattenDicke_m + lagen * wandHoehe_m) + dach_m3 : null,
     innenraum_m3: konfig.dach ? innenLaenge_m * innenBreite_m * lichteHoehe_m(konfig) : null,

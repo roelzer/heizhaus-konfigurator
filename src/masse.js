@@ -80,12 +80,6 @@ export const innenwaendeMax = 16;
 export const oeffnungenMax = 16;
 
 /**
- * Oberkante des Abdeckblechs außen über Oberkante der obersten Wandlage in Metern.
- * Quelle: F6 (Containerbau-Beispiel, keine Norm).
- */
-export const attikaHoehe_m = 0.5;
-
-/**
  * Lichte Innenhöhe einer Wandlage in Metern, gedämmter Container.
  * Quelle: F7, Entscheidung A (Simon, 2026-12-03); Schunk Mobilraum. Ungedämmt wären es etwa 2,390 m.
  */
