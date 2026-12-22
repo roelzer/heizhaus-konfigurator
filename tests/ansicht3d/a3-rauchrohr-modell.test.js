@@ -3,7 +3,7 @@
 // - Fall „gerade“ (2 × 1, ak150 bei x −3,0, mc202 bei x 2,0): Rohr Ø 300 von x −1,81 bis 1,4885 auf Achshöhe 2,10;
 //   Kamin bei (2,0 | 0) von 1,94 bis zur Mündung 5,453930; Ringfugen alle 1 m ab dem Fuß → 2,94, 3,94 und 4,94.
 // - ak30 ohne Zyklon: Kamin vom Boden (0) bis 5,453930 → Ringfugen bei 1, 2, 3, 4, 5.
-// - First 5,053930 (Herleitung in a3-rauchrohr), Mündung 0,40 m darüber → Maß „0,40 m über First (mind. 0,40 m)“.
+// - First 5,053930 (Herleitung in a3-rauchrohr), Mündung 0,40 m darüber → Maß „0,40 m über fiktivem First (mind. 0,40 m)“.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Box3, Mesh, Sprite } from 'three';
 import tokens from '../../design/tokens.json';
@@ -183,12 +183,12 @@ describe('Rauchrohr und Kamin in 3D (A26)', () => {
     }
   });
 
-  it('Mündungsmaß: Linie vom First bis zur Mündung, Text „0,40 m über First (mind. 0,40 m)“', () => {
+  it('Mündungsmaß: Linie vom First bis zur Mündung, Text „0,40 m über fiktivem First (mind. 0,40 m)“', () => {
     const ctx = { font: '', fillStyle: '', textAlign: '', textBaseline: '', measureText: (t) => ({ width: t.length * 10 }), fillText() {} };
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
     const [mass] = kinder(baueRauchrohre(mitDach(gerade()), null), 'muendungsmass');
     const [text] = mass.children.filter((o) => o instanceof Sprite);
-    expect(text.userData.beschriftung).toBe('0,40 m über First (mind. 0,40 m)');
+    expect(text.userData.beschriftung).toBe('0,40 m über fiktivem First (mind. 0,40 m)');
     const [linie] = mass.children.filter((o) => o.name === 'masslinie');
     const y = linie.geometry.getAttribute('position');
     const hoehen = Array.from({ length: y.count }, (_, i) => y.getY(i));

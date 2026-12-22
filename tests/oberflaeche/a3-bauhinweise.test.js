@@ -27,6 +27,14 @@ const mitGeraeten = (k, ...g) => g.reduce((a, x) => ok(fuegeGeraetEin(a, x, gera
 const mitOeffnungen = (k, ...o) => o.reduce((a, x) => ok(fuegeOeffnungHinzu(a, x)), k);
 const haus = () => setzeAlleWaende(erzeugeKonfiguration(2, 1));
 const kessel150 = () => mitGeraeten(haus(), G('ak150', -30, 0));
+// Haus 2 × 2 (Satteldach, First in der Mitte), Kamin auf dem Multizyklon bei z = 0: firstnah, kein P18.
+const firstnah150 = () => mitGeraeten(setzeAlleWaende(erzeugeKonfiguration(2, 2)), G('ak150', -30, 0), G('mc202', 20, 0));
+// Haus 2 × 1, Kamin bei z = 0: 3,179 m vom First, Mündung müsste über 5,053930 + 3,179 = 8,232930 m liegen (→ 8,24).
+const P18_150 = {
+  nr: 'P18',
+  art: 'warnung',
+  text: `Kamin Heizkessel 150 kW: 3,18${S}m vom First entfernt, nicht firstnah (1. BImSchV § 19). Auf weniger als 0,40${S}m an den First rücken, die Mündung höher als 8,24${S}m über der Bodenplatte planen oder Nachweis nach VDI 3781 Blatt 4 durch den Schornsteinfeger.`,
+};
 
 beforeEach(() => {
   history.replaceState(null, '', '/');
@@ -36,14 +44,14 @@ beforeEach(() => {
 
 describe('Texte der Bauhinweise (§22.6)', () => {
   it('P10 beide, nur Abluft, nur Zuluft', () => {
-    expect(bauhinweisTexte(kessel150())).toEqual([{
+    expect(bauhinweisTexte(kessel150())).toEqual([P18_150, {
       nr: 'P10',
       art: 'warnung',
       text: `Zuluft fehlt: Der Heizraum braucht eine Öffnung ins Freie unten und eine oben (je mind. 350${S}cm² bei 150${S}kW).`,
     }]);
-    expect(bauhinweisTexte(mitOeffnungen(kessel150(), O('zl3030', 'vorne-0', 30)))[0].text)
+    expect(bauhinweisTexte(mitOeffnungen(kessel150(), O('zl3030', 'vorne-0', 30)))[1].text)
       .toBe(`Abluft oben fehlt: Der Heizraum braucht eine Öffnung ins Freie oben (mind. 350${S}cm² bei 150${S}kW).`);
-    expect(bauhinweisTexte(mitOeffnungen(kessel150(), O('al3030', 'vorne-0', 30)))[0].text)
+    expect(bauhinweisTexte(mitOeffnungen(kessel150(), O('al3030', 'vorne-0', 30)))[1].text)
       .toBe(`Zuluft unten fehlt: Der Heizraum braucht eine Öffnung ins Freie unten (mind. 350${S}cm² bei 150${S}kW).`);
   });
 
@@ -64,6 +72,7 @@ describe('Texte der Bauhinweise (§22.6)', () => {
     k = mitOeffnungen(k, O('tu1021', 'innen-0', 20), O('rt3530', 'hinten-0', 30));
     expect(bauhinweisTexte(k)).toEqual([
       { nr: 'P8', art: 'warnung', text: 'Rauchrohr Heizkessel 150 kW stößt an Puffer 5000 l.' },
+      P18_150,
       { nr: 'P10', art: 'warnung', text: `Zuluft fehlt: Der Heizraum braucht eine Öffnung ins Freie unten und eine oben (je mind. 350${S}cm² bei 150${S}kW).` },
       { nr: 'P14', art: 'hinweis', text: 'Öffnung zwischen Heizraum und Nebenraum: feuerhemmend und selbstschließend ausführen.' },
       { nr: 'P15', art: 'warnung', text: `Rolltor 3,50 × 3,00 m ist höher als die lichte Raumhöhe (2,30${S}m) – 2 Wandlagen wählen.` },
@@ -74,12 +83,15 @@ describe('Texte der Bauhinweise (§22.6)', () => {
     let k = mitGeraeten(haus(), G('ak300', -30, 0), G('at240', -30, 22));
     k = setzeRauchrohr(k, 0, { kamin: { lx_dm: 0, lz_dm: 25 } });
     const texte = bauhinweisTexte(k);
-    expect(texte.map((h) => h.nr)).toEqual(['P8', 'P9', 'P16', 'P10']);
+    expect(texte.map((h) => h.nr)).toEqual(['P8', 'P9', 'P16', 'P18', 'P10']);
     expect(texte[1]).toEqual({
       nr: 'P9', art: 'hinweis', text: 'Kamin Heizkessel 300 kW: Über 200 kW gilt VDI 3781 Blatt 4 – Mündungshöhe vom Schornsteinfeger prüfen lassen.',
     });
     expect(texte[2]).toEqual({
       nr: 'P16', art: 'warnung', text: 'Rauchrohr Heizkessel 300 kW: Das Ziel liegt nicht hinter dem Gebläse – kein Rohr geführt.',
+    });
+    expect(texte[3]).toEqual({
+      nr: 'P18', art: 'warnung', text: `Kamin Heizkessel 300 kW: 5,68${S}m vom First entfernt, nicht firstnah (1. BImSchV § 19). Auf weniger als 0,40${S}m an den First rücken oder Nachweis nach VDI 3781 Blatt 4 durch den Schornsteinfeger.`,
     });
   });
 
@@ -102,9 +114,11 @@ describe('Bauhinweise im Abschnitt 4 (AE-45)', () => {
   it('test_ae45_bauhinweise: P10 erscheint ohne Öffnungen, eigene Kennung, nicht unter den Prüfhinweisen', () => {
     starte(kessel150());
     const zeilen = mitKennung('bauhinweiszeile');
-    expect(zeilen.map((z) => z.dataset.nr)).toEqual(['P10']);
+    expect(zeilen.map((z) => z.dataset.nr)).toEqual(['P18', 'P10']);
     expect(zeilen[0].dataset.art).toBe('warnung');
-    expect(zeilen[0].textContent).toContain('Zuluft fehlt: Der Heizraum braucht');
+    expect(zeilen[0].textContent).toContain(P18_150.text);
+    expect(zeilen[1].dataset.art).toBe('warnung');
+    expect(zeilen[1].textContent).toContain('Zuluft fehlt: Der Heizraum braucht');
     expect(mitKennung('pruefhinweiszeile').some((z) => z.dataset.nr === 'P10')).toBe(false);
     expect($('bauhinweise').hidden).toBe(false);
     expect($('bauhinweise-grenze').textContent).toBe('Nur Hinweise nach Musterverordnung – Landesrecht prüfen.');
@@ -116,7 +130,7 @@ describe('Bauhinweise im Abschnitt 4 (AE-45)', () => {
   });
 
   it('test_ae45_bauhinweise_weg: mit zl3030 und al3030 verschwindet P10 samt Liste', () => {
-    starte(mitOeffnungen(kessel150(), O('zl3030', 'vorne-0', 30), O('al3030', 'vorne-1', 30)));
+    starte(mitOeffnungen(firstnah150(), O('zl3030', 'vorne-0', 30), O('al3030', 'vorne-1', 30)));
     expect(mitKennung('bauhinweiszeile')).toEqual([]);
     expect($('bauhinweise').hidden).toBe(true);
     expect($('bauhinweise-grenze').hidden).toBe(true);
