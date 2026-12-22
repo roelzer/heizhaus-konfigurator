@@ -5,6 +5,8 @@
  * sondern bekommen null bzw. false zurück.
  */
 import { liesUebergabeText, type HeizhausUebergabe } from './heizhausUebergabe';
+import type { Aufbau } from './aufbau';
+import { verteilerHuelle } from './heizhausPlatz';
 
 /** Das zuletzt bearbeitete Heizhaus (schreibt der Heizhaus-Konfigurator bei jeder Änderung, bleibt liegen) */
 export const AKTUELL_SCHLUESSEL = 'heizhaus-konfigurator:aktuell';
@@ -14,6 +16,38 @@ export const LETZTES_PROJEKT_SCHLUESSEL = 'verteiler-konfigurator:letztes-projek
 export const START_PLAN_SCHLUESSEL = 'verteiler-konfigurator:start-plan';
 
 const PROJEKT_ID = /^[\w-]{1,64}$/;
+
+/** Außenmaße des offenen Verteilers für den Reiter „Heizhaus“ (liest src/oberflaeche/verteiler-knopf.js dort) */
+export const VERTEILER_MASSE_SCHLUESSEL = 'verteiler-konfigurator:verteiler-masse';
+export const VERTEILER_MASSE_ART = 'verteiler-konfigurator:masse';
+
+export interface VerteilerMasse {
+  art: typeof VERTEILER_MASSE_ART;
+  version: 1;
+  name: string;
+  /** längs (Sammler), quer (Wandabstand), Höhe ab Boden; ohne Dämmung, in mm */
+  laenge_mm: number;
+  tiefe_mm: number;
+  hoehe_mm: number;
+}
+
+/** Außenmaße aus dem Aufbau: Hülle ohne Dämmung (wie beim Aufstellen im Heizhaus), Höhe ab Boden */
+export function verteilerMasse(aufbau: Aufbau, name: string): VerteilerMasse {
+  const h = verteilerHuelle(aufbau);
+  return {
+    art: VERTEILER_MASSE_ART,
+    version: 1,
+    name: name.slice(0, 80),
+    laenge_mm: Math.round(h.x1 - h.x0),
+    tiefe_mm: Math.round(h.z1 - h.z0),
+    hoehe_mm: Math.round(aufbau.max[1] - Math.min(0, aufbau.min[1])),
+  };
+}
+
+/** Legt die Maße für den Reiter „Heizhaus“ ab; false, wenn der Speicher gesperrt oder voll ist */
+export function merkeVerteilerMasse(speicher: Pick<Storage, 'setItem'>, masse: VerteilerMasse): boolean {
+  try { speicher.setItem(VERTEILER_MASSE_SCHLUESSEL, JSON.stringify(masse)); return true; } catch { return false; }
+}
 
 /** Läuft der Verteiler unter /verteiler/ derselben Adresse wie der Heizhaus-Konfigurator? */
 export function istGekoppelt(pfad: string): boolean {

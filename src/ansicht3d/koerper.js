@@ -166,6 +166,8 @@ export function geraetGruppe(teil, teile) {
   const modell = new Group();
   modell.name = 'modell';
   modell.scale.z = teil.gespiegelt ? -1 : 1;
+  // Eine angedockte Förderschnecke liegt auf ihrer Zellenradschleuse.
+  modell.position.y = teil.unterkante_m ?? 0;
   for (const t of teile) modell.add(t);
   const gruppe = new Group();
   gruppe.name = 'geraet';

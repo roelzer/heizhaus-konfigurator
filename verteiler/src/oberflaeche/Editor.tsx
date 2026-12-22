@@ -1,6 +1,7 @@
 /** Editor eines Projekts: Bauteilbaum, 3D/Stückliste/Prüfung/Kundenplan, Eigenschaften, Rückgängig, automatisches Speichern. */
 import { ActionIcon, AppShell, Badge, Button, Group, Loader, Menu, Modal, Stack, Table, Tabs, Text, TextInput, Tooltip } from '@mantine/core';
 import { START_REITER_SCHLUESSEL } from '../kern/heizhausUebergabe';
+import { lokalerSpeicher, merkeVerteilerMasse, verteilerMasse } from '../kern/kopplung';
 import { notifications } from '@mantine/notifications';
 import { IconArrowBackUp, IconArrowForwardUp, IconChevronLeft, IconDownload, IconHistory } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -60,6 +61,12 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const v = verlauf?.jetzt ?? null;
   const aufbau = useMemo(() => (v ? berechneAufbau(v) : null), [v]);
   const hinweise = useMemo(() => (v && aufbau ? pruefe(v, aufbau) : []), [v, aufbau]);
+  // Reiter „Heizhaus“: dort lässt sich der Verteiler mit diesen Maßen ins Heizhaus setzen (Simon, 21.12.2026)
+  const projektName = projekt?.name ?? '';
+  useEffect(() => {
+    const sp = lokalerSpeicher();
+    if (sp && aufbau) merkeVerteilerMasse(sp, verteilerMasse(aufbau, projektName));
+  }, [aufbau, projektName]);
   // katalogStand: nach Änderungen an der Bibliothek neu rechnen
   const st = useMemo(() => (v && aufbau ? berechneStueckliste(v, aufbau) : null), [v, aufbau, katalogStand]); // eslint-disable-line react-hooks/exhaustive-deps
 
