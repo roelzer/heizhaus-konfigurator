@@ -9,6 +9,9 @@ import {
 import { ausbauZeilen } from '../../src/logik/stueckliste.js';
 import { bauhinweise } from '../../src/logik/bauhinweise.js';
 import { exportZusatz } from '../../src/oberflaeche/export-zusatz.js';
+import { exportLayout, inhaltAusZusatz } from '../../src/export/layout.js';
+import { zeichneSchriftfeld } from '../../src/export/schriftfeld.js';
+import { KOPF, ZEILEN_2X1, erzeugeFakeKontext } from '../export/hilfsmittel.js';
 
 const S = '\u202f';
 const ENDE = ' – Höhe prüfen';
@@ -35,10 +38,9 @@ const P17 = (name) => `Kamin ${name}: Über 400 kW rechnet VDI 3781 Blatt 4 mit 
 function pruefeZeilen(k, betroffen) {
   const ohne = ausbauZeilen(k);
   const mit = zusatz(k).ausbauZeilen;
-  const soll = ohne.map((z) => ({
-    schluessel: z.schluessel,
-    text: betroffen.map((i) => `kamin-${i}`).includes(z.schluessel) ? `${z.text}${ENDE}` : z.text,
-  }));
+  const soll = ohne.map((z) => (betroffen.map((i) => `kamin-${i}`).includes(z.schluessel)
+    ? { schluessel: z.schluessel, text: `${z.text}${ENDE}`, hoehePruefen: true }
+    : { schluessel: z.schluessel, text: z.text }));
   expect(mit).toEqual(soll);
   expect(mit.filter((z) => z.text.endsWith(ENDE)).map((z) => z.schluessel)).toEqual(betroffen.map((i) => `kamin-${i}`));
 }
@@ -93,5 +95,64 @@ describe('Kamin-Hinweise im Export-Zusatz (A29)', () => {
     expect(texte[0]).toBe(P9('Heizkessel 300 kW'));
     expect(texte[1]).toContain('nicht firstnah (1. BImSchV § 19)');
     expect(zusatz(k).ausbauZeilen.find((z) => z.schluessel === 'kamin-0').text.split(ENDE)).toHaveLength(2);
+  });
+});
+
+// Voller Block: Wandlagen, 3 Geräte, 1 Prüfhinweis, Prüfgrenzen → Platz für 5 Zeilen. Bei 10 Ausbauzeilen sind
+// also 4 sichtbar (Index 0–3) und 6 in der Sammelzeile (Index 4–9).
+describe('Kamin-Warnung in der Sammelzeile des Schriftfelds (A29)', () => {
+  const PLAIN = 'und 6 weitere';
+  const WARNUNG = 'und 6 weitere – Kaminhöhe prüfen';
+  const geraet = (i) => ({ index: i, bezeichnung: `Gerät ${i + 1}`, kennwert: '', masse: '1 × 1 × 1 mm', geschaetzt: false });
+
+  function zeichne(zusatz) {
+    const flaeche = exportLayout(inhaltAusZusatz(zusatz)).schriftfeld;
+    const ctx = erzeugeFakeKontext();
+    zeichneSchriftfeld(ctx, KOPF, ZEILEN_2X1, flaeche, zusatz);
+    return { ctx, flaeche, sammel: ctx.texte.filter((t) => t.text.startsWith('und ')) };
+  }
+  const mitMarken = (...marken) => zeichne({
+    wandlagenZeile: { schluessel: 'wandlagen', bezeichnung: 'Wandlagen', zahl: '2', einheit: '', wert: '2' },
+    geraeteZeilen: [geraet(0), geraet(1), geraet(2)],
+    pruefhinweise: 1,
+    pruefgrenzen: 'Hinweis.',
+    ausbauZeilen: Array.from({ length: 10 }, (_, i) => ({
+      schluessel: `z${i}`, text: `Zeile ${i + 1}`, ...(marken.includes(i) ? { hoehePruefen: true } : {}),
+    })),
+  });
+
+  it.each([
+    ['keine Warnung', [], PLAIN],
+    ['nur in sichtbaren Zeilen (erste und letzte)', [0, 3], PLAIN],
+    ['in der ersten nicht gezeigten Zeile', [4], WARNUNG],
+    ['in der letzten Zeile', [9], WARNUNG],
+    ['sichtbar und nicht gezeigt', [0, 7], WARNUNG],
+    ['mehrfach nicht gezeigt → ein Zusatz', [5, 8], WARNUNG],
+  ])('test_a29_sammelzeile: %s', (_, marken, soll) => {
+    expect(mitMarken(...marken).sammel.map((t) => t.text)).toEqual([soll]);
+  });
+
+  it('test_a29_sammelzeile_breite: der Zusatz steht ungekürzt innerhalb des Schriftfelds', () => {
+    const { flaeche, sammel: [zeile] } = mitMarken(9);
+    expect(zeile.text).toBe(WARNUNG);
+    expect(zeile.links).toBeGreaterThanOrEqual(flaeche.links_px + 16);
+    expect(zeile.rechts).toBeLessThanOrEqual(flaeche.links_px + flaeche.breite_px - 16);
+  });
+
+  // Ganzer Weg: Konfiguration → Export-Zusatz → Bild. 5 Kessel, nur der genannte hat 500 kW (P17). Je Kessel eine
+  // Kamin-Zeile; bei 5 Geräten, Wandlagen und Prüfhinweisen passen 3 Blockzeilen: 2 Kamine und „und 3 weitere“.
+  const fuenfKessel = (gross) => haus(...[-96, -48, 0, 48, 96].map((x, i) => [i === gross ? 'ak500' : 'ak150', x, 0]));
+
+  it.each([
+    ['letzten Kessel (Zeile nicht gezeigt)', 4, 'und 3 weitere – Kaminhöhe prüfen'],
+    ['ersten Kessel (Zeile sichtbar)', 0, 'und 3 weitere'],
+  ])('test_a29_sammelzeile_export: Warnung am %s', (_, gross, soll) => {
+    const k = fuenfKessel(gross);
+    expect(nummern(k)).toEqual([`${gross}:P17`]);
+    const z = zusatz(k);
+    const { ctx, sammel } = zeichne(z);
+    const kamin = z.ausbauZeilen.find((a) => a.schluessel === `kamin-${gross}`).text;
+    expect(ctx.texte.some((t) => t.text === kamin)).toBe(gross === 0);
+    expect(sammel.filter((t) => t.text.includes(' weitere')).map((t) => t.text)).toEqual([soll]);
   });
 });

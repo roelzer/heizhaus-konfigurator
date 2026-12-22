@@ -90,6 +90,20 @@ describe('PDF-Hinweisseiten (A7)', () => {
     }
   });
 
+  // Der lange Hinweis hat rund zehn Zeilen: Wird nur seine erste Zeile eingerechnet, läuft er unten aus der Seite.
+  it('test_a7_hinweise_gemischt: 0 bis 30 kurze, dann ein langer Hinweis – Umbruch rechnet dessen Zeilenzahl ein', async () => {
+    const sehrLang = `Langer Hinweis. ${'Vom Schornsteinfeger prüfen lassen. '.repeat(30)}Ende.`;
+    for (let n = 0; n <= 30; n += 1) {
+      const hinweise = [...Array.from({ length: n }, (_, i) => `Hinweis ${i}.`), sehrLang];
+      const pdf = await erzeuge(hinweise);
+      pruefe(pdf, hinweise);
+      // Ein Hinweis wird nicht über zwei Seiten zerrissen.
+      const anfang = pdf.geschrieben.findIndex((t) => t.text.startsWith('Langer Hinweis.'));
+      expect(new Set(pdf.geschrieben.slice(anfang).map((t) => t.seite)).size).toBe(1);
+      expect(pdf.geschrieben.length - anfang).toBeGreaterThanOrEqual(8);
+    }
+  });
+
   it('test_a7_hinweise_viele: 100 kurze Hinweise → mehrere Hinweisseiten', async () => {
     const hinweise = Array.from({ length: 100 }, (_, i) => `Hinweis ${i}.`);
     const pdf = await erzeuge(hinweise);
