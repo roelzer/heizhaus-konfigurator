@@ -37,6 +37,7 @@ import { liesAdresse, schreibeAdresse } from './adresszeile.js';
 import { erzeugeProjektBereich } from './projekt-dom.js';
 import { projektZeilen } from '../logik/projekt.js';
 import { erzeugeSchema } from './schema-dom.js';
+import { erzeugePvSteuerung } from './pv-dom.js';
 import { baueStepper } from './stepper-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
@@ -140,13 +141,12 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const hinweis = element('p', { class: 'hinweis-text', 'data-test': 'naechster-schritt', 'aria-live': 'polite' });
   const dachKnopf = element('button', { type: 'button', class: 'knopf breit', 'data-test': 'dach-knopf' });
   const dachHinweis = element('p', { class: 'hilfetext', 'data-test': 'dach-hinweis' });
+  const pvAuswahl = erzeugePvSteuerung(idPraefix, () => konfig, aendere);
   const statusleiste = element('section', { class: 'statusleiste' }, [
     element('div', { class: 'hinweisleiste' }, [
-      element('h2', { class: 'hinweis-titel', text: TEXT.naechsterSchritt }),
-      hinweis,
+      element('h2', { class: 'hinweis-titel', text: TEXT.naechsterSchritt }), hinweis,
     ]),
-    dachKnopf,
-    dachHinweis,
+    dachKnopf, dachHinweis, pvAuswahl.element,
   ]);
 
   const stepperX = baueStepper(idPraefix, grenzen.x, 'x', TEXT.stepperLaenge, TEXT.laengeVerringern, TEXT.laengeErhoehen);
@@ -372,6 +372,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     dachKnopf.disabled = !status.dachKnopf.aktiv;
     dachKnopf.dataset.variante = status.dachKnopf.variante;
     zeigeHinweis(dachHinweis, status.dachKnopf.hinweis);
+    pvAuswahl.zeige(konfig);
     alleKnopf.disabled = !status.alleWaende.aktiv;
     zeigeHinweis(alleHinweis, status.alleWaende.hinweis);
   }

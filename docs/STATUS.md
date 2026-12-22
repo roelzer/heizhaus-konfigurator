@@ -4,6 +4,8 @@
 **Nachbesserung 2026-12-08:** W1 Tastaturfokus behoben und gemergt (30cf5d7, Review 🟢). Innenwände bündig/„Bis zur Wand“/„90° drehen“ (A3-W) in Fix-Runde nach Review; danach GitHub-Export.
 **Restpunkte 2026-12-08 (A3-R, gemergt 5d8b143, Review 🟡 ohne wichtige Befunde):** parallele Innenwände überlappen nicht mehr (AE-51, alte Links mit Doppelwand ungültig), Kamin-Abstandstext + Ansage, Abstandsfeld zeigt gerundeten Wert, Kamin-Steuerkreuz als Kreuz. 1262 Tests grün.
 
+**Echtes Flachdach + PV (2026-12-21, Zweig claude/project-thread-liolwp):** Dach mit Gefälle zur Traufe, Attikagully, Fallrohr außen, Bahnnähte; PV Ost-West/Süd mit Stückliste. Offen für den Architekten: ARCHITEKTUR §6.2 Teilnamen (gefaellepfeil/kehllinie entfallen; bahnnaht, gully, rinnenkessel, fallrohr, pvModul, pvGestell neu), neue Dateien logik/pv.js, logik/pv-daten.js, ansicht3d/pv-modell.js, oberflaeche/pv-dom.js.
+
 **App:** https://heizhaus-konfigurator.simon-roelz.workers.dev (Cloudflare Access, 3 freigegebene Adressen; jeder Push auf GitHub-main geht automatisch online)
 
 ## Auftrag 3 – zurückgestellt

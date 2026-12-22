@@ -71,31 +71,48 @@ describe('Wände je Lage (A22)', () => {
 });
 
 describe('Dachaufbau in der Szene (A21)', () => {
-  const AUFBAU = ['dachgefaelle', 'attika', 'abdeckblech', 'ablauf', 'speier', 'gefaellepfeil'];
+  const AUFBAU = ['trapezrippe', 'ortgang', 'giebel', 'rinne', 'fallrohr'];
+  // Abgelöst durch das geneigte Dach (2026-12-21): darf in der Szene nicht mehr vorkommen.
+  const ABGELOEST = ['attika', 'abdeckblech', 'gully', 'rinnenkessel', 'speier', 'bahnnaht', 'dachgefaelle', 'gefaellepfeil', 'kehllinie', 'gefaelleText'];
 
-  it('test_a21_dachaufbau: 2×1 voll + Dach → ein dach bei y 2,591 bis 2,841, Attika bis 3,091, 2 Abläufe, 1 Speier', () => {
+  it('test_a21_dachaufbau: 2×1 voll + Dach → ein dach zwischen y 2,5647534 und 3,254588, Rinne, 2 Fallrohre, 3 Giebel', () => {
     const gruppe = inhalt(voll(2, 1, 1, true));
     const dach = kinder(gruppe, 'dach');
     expect(dach).toHaveLength(1);
-    expect(box(dach[0]).min.y).toBeCloseTo(2.591, 6);
-    expect(box(dach[0]).max.y).toBeCloseTo(2.841, 6);
+    // Tiefste Unterseite an der Traufkante: 2,591 − 0,30 · tan 5° = 2,5647534; höchste Oberseite am Pultfirst-Rand
+    // 2,591 + 6,208 · tan 5° + 0,12 / cos 5° = 3,254588.
+    expect(box(dach[0]).min.y).toBeCloseTo(2.5647534, 5);
+    expect(box(dach[0]).max.y).toBeCloseTo(3.254588, 5);
     expect(dach[0].userData.trefferArt).toBe('dach');
-    expect(huelle(kinder(gruppe, 'attika')).max.y).toBeCloseTo(3.091, 6);
-    expect(kinder(gruppe, 'ablauf')).toHaveLength(2);
-    expect(kinder(gruppe, 'speier')).toHaveLength(1);
+    // Pult: zwei Giebeldreiecke an den Ortgängen plus Stirnwand; eine Rinne; je Rohr drei Teile, zwei Rohre.
+    expect(kinder(gruppe, 'giebel')).toHaveLength(3);
+    expect(kinder(gruppe, 'rinne')).toHaveLength(1);
+    expect(kinder(gruppe, 'fallrohr')).toHaveLength(6);
+    expect(kinder(gruppe, 'ortgang')).toHaveLength(2);
+    expect(kinder(gruppe, 'trapezrippe')).toHaveLength(1);
+    for (const name of ABGELOEST) expect(kinder(gruppe, name), name).toHaveLength(0);
+  });
+
+  it('test_a21_dachaufbau_sattel: 2×2 → zwei dach-Flächen, zwei Giebel, zwei Rinnen, vier Fallrohre', () => {
+    const gruppe = inhalt(voll(2, 2, 1, true));
+    expect(kinder(gruppe, 'dach')).toHaveLength(2);
+    expect(kinder(gruppe, 'giebel')).toHaveLength(2);
+    expect(kinder(gruppe, 'rinne')).toHaveLength(2);
+    expect(kinder(gruppe, 'fallrohr')).toHaveLength(12); // vier Rohre · drei Teile
+    expect(huelle(kinder(gruppe, 'dach')).max.y).toBeCloseTo(3.2414647, 5); // First
   });
 
   it('test_a21_ohne_dach: ohne Dach gibt es keines der Dachaufbau-Teile', () => {
     const gruppe = inhalt(voll(2, 1));
-    for (const name of [...AUFBAU, 'dach']) expect(kinder(gruppe, name), name).toHaveLength(0);
+    for (const name of [...AUFBAU, ...ABGELOEST, 'dach']) expect(kinder(gruppe, name), name).toHaveLength(0);
   });
 
-  it('test_a21_dach_auf_oberster_lage: bei 2 Lagen liegt die Tragschicht bei 5,182 bis 5,432 und die Attika darüber', () => {
+  it('test_a21_dach_auf_oberster_lage: bei 2 Lagen sitzt das Dach auf 5,182: Unterseite 5,1557534 bis Oberseite 5,845588', () => {
     const gruppe = inhalt(voll(1, 1, 2, true));
     const dach = box(kinder(gruppe, 'dach')[0]);
-    expect(dach.min.y).toBeCloseTo(5.182, 6);
-    expect(dach.max.y).toBeCloseTo(5.432, 6);
-    expect(huelle(kinder(gruppe, 'attika')).max.y).toBeCloseTo(5.682, 6);
+    // 5,182 − 0,30 · tan 5° = 5,1557534; 5,182 + 6,208 · tan 5° + 0,1204584 = 5,845588 (1×1 ist Pult wie 2×1).
+    expect(dach.min.y).toBeCloseTo(5.1557534, 5);
+    expect(dach.max.y).toBeCloseTo(5.845588, 5);
   });
 });
 
@@ -200,31 +217,32 @@ describe('Höhenmaßkette (A19)', () => {
 
   afterEach(() => { vi.unstubAllGlobals(); gezeichnet.length = 0; });
 
-  it('test_a19_hoehenmass: 1 Lage mit Dach → „3,091 m“ an der vorderen linken Ecke, 1 m außerhalb der Platte', () => {
+  it('test_a19_hoehenmass: 1 Lage mit Dach → „3,255 m“ an der vorderen linken Ecke, 1 m außerhalb der Platte', () => {
     const lage = hoehenkettenLage(voll(2, 1, 1, true), 1.0);
-    expect(lage.text).toBe('3,091 m');
-    expect(lage.hoehe_m).toBeCloseTo(3.091, 9);
+    // Höchster Punkt der Dachoberseite 2,591 + 6,208 · tan 5° + 0,1204584 = 3,254588.
+    expect(lage.text).toBe('3,255 m');
+    expect(lage.hoehe_m).toBeCloseTo(3.254588, 6);
     expect(lage.punkt.x_m).toBeCloseTo(-7.058, 9);
     expect(lage.punkt.z_m).toBeCloseTo(4.029, 9);
   });
 
-  it('test_a19_hoehenmass_lagen: 2 Lagen mit Dach „5,682 m“, ohne Dach „5,182 m“; ohne Wände keine Kette', () => {
-    expect(hoehenkettenLage(voll(1, 1, 2, true), 1.0).text).toBe('5,682 m');
+  it('test_a19_hoehenmass_lagen: 2 Lagen mit Dach „5,846 m“, ohne Dach „5,182 m“; ohne Wände keine Kette', () => {
+    expect(hoehenkettenLage(voll(1, 1, 2, true), 1.0).text).toBe('5,846 m'); // 5,182 + 0,663588 = 5,845588
     expect(hoehenkettenLage(voll(1, 1, 2), 1.0).text).toBe('5,182 m');
     expect(hoehenkettenLage(erzeugeKonfiguration(2, 1), 1.0)).toBeNull();
   });
 
-  it('test_a19_hoehenkette_szene: senkrechte Linie von 0 bis 3,091 m, Text als Beschriftung (nicht als Plattentext)', () => {
+  it('test_a19_hoehenkette_szene: senkrechte Linie von 0 bis 3,2546 m, Text als Beschriftung (nicht als Plattentext)', () => {
     vi.stubGlobal('document', { createElement: leinwand });
     const gruppe = baueSzenenInhalt(voll(2, 1, 1, true));
     const ketten = kinder(gruppe, 'hoehenkette');
     expect(ketten).toHaveLength(1);
     const linie = box(ketten[0].children.find((o) => o.isLineSegments));
     expect(linie.min.y).toBeCloseTo(0, 6);
-    expect(linie.max.y).toBeCloseTo(3.091, 6);
+    expect(linie.max.y).toBeCloseTo(3.254588, 5);
     expect(linie.min.x).toBeCloseTo(-7.058, 6);
     const text = ketten[0].children.find((o) => o instanceof Sprite);
-    expect(text.userData.beschriftung).toBe('3,091 m');
+    expect(text.userData.beschriftung).toBe('3,255 m');
     expect(text.userData.text).toBeUndefined();
     // Die Plattenbeschriftung (2 Maßketten) bleibt unverändert.
     expect(kinder(gruppe, 'masskette')).toHaveLength(2);

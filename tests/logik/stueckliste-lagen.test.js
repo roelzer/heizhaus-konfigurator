@@ -16,15 +16,16 @@ function zeilen(konfig) {
 }
 
 describe('Stückliste mit Wandlagen und Gefälle (stueckliste.js)', () => {
-  it('test_a22_stueckliste: 2×1 mit Dach, 1 Lage – Innenraum mit lichter Höhe (B2), umbauter Raum mit Gefälle (C2)', () => {
+  it('test_a22_stueckliste: 2×1 mit Dach, 1 Lage – Innenraum mit lichter Höhe (B2), umbauter Raum mit Dachkörper (C2)', () => {
     const s = berechneStueckliste(mitDach(2, 1));
     expect(s.lagen).toBe(1);
     expect(s.anzahlWandmodule).toBe(6);
     expect(s.innenraum_m3).toBeCloseTo(156.484014, 6);
-    expect(s.umbauterRaum_m3).toBeCloseTo(229.839787, 6);
+    // 73,398728 · (0,25 + 2,591) + 28,292387 (Dach über der Wand) = 208,525786 + 28,292387 = 236,818173
+    expect(s.umbauterRaum_m3).toBeCloseTo(236.818173, 5);
     const z = zeilen(mitDach(2, 1));
     expect(z.innenraum.zahl).toBe('156,48');
-    expect(z.umbauterRaum.zahl).toBe('229,84');
+    expect(z.umbauterRaum.zahl).toBe('236,82');
     expect(z.waende.wert).toBe('6 / 6');
     expect(Object.keys(z)).toHaveLength(7);
   });
@@ -36,34 +37,40 @@ describe('Stückliste mit Wandlagen und Gefälle (stueckliste.js)', () => {
     expect(s.anzahlWandmodule).toBe(12);
     expect(s.anzahlWaende).toBe(6);
     expect(s.innenraum_m3).toBeCloseTo(312.968029, 6);
-    expect(s.umbauterRaum_m3).toBeCloseTo(420.015891, 6);
+    // 73,398728 · (0,25 + 5,182) = 398,701890 + 28,292387 (Dach, unabhängig von den Lagen) = 426,994277
+    expect(s.umbauterRaum_m3).toBeCloseTo(426.994277, 5);
     const z = zeilen(k);
     expect(z.innenraum.zahl).toBe('312,97');
-    expect(z.umbauterRaum.zahl).toBe('420,02');
+    expect(z.umbauterRaum.zahl).toBe('426,99');
     expect(z.waende.wert).toBe('12 / 12 (2 Lagen)');
     expect(wandlagenZeile(s)).toMatchObject({ schluessel: 'wandlagen', bezeichnung: 'Wandlagen', zahl: '2' });
     expect(wandlagenZeile(berechneStueckliste(mitDach(2, 1))).zahl).toBe('1');
   });
 
-  it('test_a22_stueckliste: ohne Dach bleiben Raum und Gefälle leer, Wände zählen Module', () => {
+  it('test_a22_stueckliste: ohne Dach bleiben Raum und Dachvolumen leer, Wände zählen Module', () => {
     const ohne = setzeLagen(erzeugeKonfiguration(1, 1), 2);
     const s = berechneStueckliste(ohne);
-    expect(s.gefaelleVolumen_m3).toBeNull();
+    expect(s.dachVolumen_m3).toBeNull();
     expect(s.umbauterRaum_m3).toBeNull();
     expect(zeilen(ohne).waende.wert).toBe('0 / 8 (2 Lagen)');
   });
 
-  it('test_a21_gefaellevolumen: sechs Plattengrößen von Hand hergeleitet (AE-33)', () => {
+  it('test_a21_dachvolumen: Rauminhalt über der Wand für sieben Plattengrößen von Hand hergeleitet', () => {
+    // Pult (quer 1 Modul): Länge · s · 0,1204584 + ½ · s · (s · tan 5°) · Länge mit s = 6,058.
+    // Sattel (quer n ≥ 2): zweimal dasselbe mit s = n · 3,029. Herleitung der Zahlen: dach.test.js.
     const faelle = [
-      [1, 1, 1.43178],
-      [2, 1, 2.964319],
-      [3, 2, 9.39043],
-      [4, 4, 25.712419],
-      [1, 4, 6.107882],
-      [4, 1, 6.029397],
+      [1, 1, 14.146193],
+      [2, 1, 28.292387],
+      [3, 2, 84.877161],
+      [4, 4, 381.946255],
+      [1, 4, 56.584774],
+      [4, 1, 56.584774],
+      [2, 2, 56.584774],
     ];
     for (const [x, z, erwartet] of faelle) {
-      expect(berechneStueckliste(mitDach(x, z)).gefaelleVolumen_m3, `${x}×${z}`).toBeCloseTo(erwartet, 6);
+      expect(berechneStueckliste(mitDach(x, z)).dachVolumen_m3, `${x}×${z}`).toBeCloseTo(erwartet, 5);
     }
+    // Zwei Lagen: der Dachkörper wird nicht größer, nur die Wand darunter.
+    expect(berechneStueckliste(mitDach(3, 2, 2)).dachVolumen_m3).toBeCloseTo(84.877161, 5);
   });
 });

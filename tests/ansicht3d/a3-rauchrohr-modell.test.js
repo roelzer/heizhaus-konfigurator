@@ -146,12 +146,26 @@ describe('Rauchrohr und Kamin in 3D (A26)', () => {
     expect(konturFarben(kinder(stoss, 'kamin')[0])).toEqual(new Set([hex(tokens.farbe.warnung)]));
   });
 
-  it('Kamin außerhalb der Dachfläche (in der Attika): kein Kragen, keine Ausnahme', () => {
-    const aussen = setzeRauchrohr(mitGeraeten(zweiMalEins(), G('ak30', 40, 0)), 0, { kamin: { lx_dm: 20, lz_dm: 0 } });
+  it('Kamin außerhalb der Dachfläche (hinter dem Ortgang-Überstand): kein Kragen, keine Ausnahme', () => {
+    // ak30 bei x = 4,0, Kamin 2,5 m weiter → x = 6,5; das Dach endet bei 6,058 + 0,15 = 6,208.
+    const aussen = setzeRauchrohr(mitGeraeten(zweiMalEins(), G('ak30', 40, 0)), 0, { kamin: { lx_dm: 25, lz_dm: 0 } });
     const gruppe = baueRauchrohre(mitDach(aussen), null, OHNE_TEXT);
     expect(kinder(gruppe, 'kamin')).toHaveLength(1);
     expect(kinder(gruppe, 'dachkragen')).toHaveLength(0);
     expect(kinder(gruppe, 'muendungsmass')).toHaveLength(1);
+  });
+
+  it('Kamin nahe der Ortgangwand (x = 6,0) steht auf dem Dach: Kragen auf der geneigten Dachfläche', () => {
+    // Kamin bei x = 6,0 (ak30 bei 4,0 + 2,0), innerhalb des Dachs (bis 6,208) → Kragen sitzt auf der Dachoberseite dort.
+    const k = setzeRauchrohr(mitGeraeten(zweiMalEins(), G('ak30', 40, 0)), 0, { kamin: { lx_dm: 20, lz_dm: 0 } });
+    const haus = mitDach(k);
+    const gruppe = baueRauchrohre(haus, null, OHNE_TEXT);
+    const kragen = kinder(gruppe, 'dachkragen');
+    expect(kragen).toHaveLength(1);
+    const unten = huelle(kragen[0]).min.y;
+    // Pult 2×1, Abstand von der vorderen Traufwand: 3,029 − 0 = 3,029 → 2,591 + 3,029 · 0,0874887 + 0,1204584 = 2,9764615.
+    expect(unten).toBeCloseTo(2.9764615, 5);
+    expect(unten).toBeCloseTo(dachflaecheHoehe_m(dachAufbau(haus), 6, 0), 5);
   });
 
   it('Auswahl art rauchrohr mit Kessel-Nummer: Auswahl-Kontur nur an Rohr und Kamin dieses Kessels', () => {

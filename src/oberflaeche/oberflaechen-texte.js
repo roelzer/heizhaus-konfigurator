@@ -12,6 +12,7 @@ import { berechneStueckliste, geraeteZeilen, pufferEmpfehlung_l } from '../logik
 import { wandKoerper } from '../logik/geometrie.js';
 import { zuordnung, pruefhinweise, abstandZumInnenrand, geraeteTeile } from '../logik/aufstellung.js';
 import { geraeteTitel } from '../export/schriftfeld.js';
+import { pvBelegung } from '../logik/pv.js';
 import { typName } from './geraete-auswahl.js';
 import { geraeteNamen, nummerierterTitel } from './ausbau-texte.js';
 import { kantenName, kantenNameLang } from './texte.js';
@@ -56,6 +57,7 @@ export const TEXT = Object.freeze({
   verloren: 'Die 3D-Ansicht wurde vom Browser beendet (zu wenig Grafikspeicher). Ihre Konfiguration ist erhalten.',
   neustart: '3D-Ansicht neu starten',
   dachAufgesetzt: 'Flachdach aufgesetzt.',
+  pvTitel: 'PV-Module auf dem Dach',
   dachAbgenommen: 'Flachdach abgenommen.',
   hilfe: Object.freeze([
     'Drehen: linke Maustaste ziehen / 1 Finger',
@@ -355,4 +357,25 @@ export function pufferText(konfig) {
  */
 export function auswahlLeisteText(typ) {
   return `${typ} ausgewählt · Werkzeuge ↓`;
+}
+
+/** Auswahl der PV-Montage (Reihenfolge der Knöpfe). */
+export const PV_WAHL = Object.freeze([
+  Object.freeze({ wert: null, text: 'Keine' }),
+  Object.freeze({ wert: 'parallel', text: 'Parallel' }),
+  Object.freeze({ wert: 'ostwest', text: 'Ost-West' }),
+]);
+
+/**
+ * Hilfetext unter der PV-Auswahl: Anzahl, Leistung und Montage, sonst wozu die Auswahl dient.
+ * @param {import('../logik/konfiguration.js').Konfiguration} konfig
+ * @returns {string}
+ */
+export function pvHilfeText(konfig) {
+  const pv = pvBelegung(konfig);
+  if (pv === null) return 'Module auf Schienen über dem Trapezblech, dachparallel oder Ost-West aufgeständert.';
+  const art = pv.art === 'ostwest' ? `Ost-West ${pv.neigung_grad}° aufgeständert` : `dachparallel ${pv.dachNeigung_grad}°`;
+  const rand = formatiereZahl(pv.randabstand_m, 2);
+  if (pv.anzahl === 0) return `Kein Platz für Module (${art}, ${rand}${SCHMAL}m Randabstand).`;
+  return `${pv.anzahl} Module · ${formatiereZahl(pv.leistung_kWp, 2)}${SCHMAL}kWp · ${art}, ${rand}${SCHMAL}m Randabstand. Statik und Befestigung prüfen lassen.`;
 }

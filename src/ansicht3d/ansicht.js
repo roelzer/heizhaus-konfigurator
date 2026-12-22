@@ -69,8 +69,7 @@ const OHNE_IM_BILD = new Set(['markierung', 'trefferband', 'geist']);
 const BESCHRIFTUNG = new Set(['masskette', 'seitenLabel', 'hoehenkette']);
 /** Alles, was zum Dach gehört: Tragschicht und Aufbau. Es senkt sich und hebt ab, als wäre es ein Stück. */
 const DACH_TEILE = new Set([
-  'dach', 'dachgefaelle', 'attika', 'attikainnen', 'abdeckblech', 'ablauf', 'ablaufring', 'speier',
-  'gefaellepfeil', 'kehllinie', 'gefaelleText',
+  'dach', 'trapezrippe', 'ortgang', 'giebel', 'rinne', 'fallrohr', 'pvModul', 'pvGestell',
 ]);
 /** Flächen und Linien der Wartungsflächen eines Geräts; sie erscheinen erst nach dem Einschweben. */
 const WARTUNG_TEILE = new Set(['wartungsflaeche', 'wandstreifen', 'mindestmass', 'wartung-verstellt']);

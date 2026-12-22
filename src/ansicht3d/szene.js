@@ -33,6 +33,8 @@ import {
   farbe, kontur, quaderGeometrie, baueMesh, koerperMitKontur,
 } from './koerper.js';
 import { baueDachaufbau } from './dach-modell.js';
+import { bauePv } from './pv-modell.js';
+import { pvBelegung } from '../logik/pv.js';
 import { baueGeraetModell } from './geraete-modelle.js';
 import { baueWartungsflaechen } from './wartung-modell.js';
 import { baueInnenausbau } from './ausbau-modell.js';
@@ -261,10 +263,12 @@ export function baueSzenenInhalt(konfig, {
 
   const dach = dachQuader(konfig);
   if (dach !== null) {
-    gruppe.add(koerperMitKontur('dach', quaderGeometrie(dach), s3d.dach, s3d.dachKante, { trefferArt: 'dach' }));
     // Die Teile des Aufbaus liegen flach in der Szene (nicht in einer Untergruppe), damit sie einzeln
     // gefunden und beim Dachaufsetzen mitbewegt werden.
-    fuege(gruppe, baueDachaufbau(dachAufbau(konfig), { beschriftung }).children);
+    const aufbau = dachAufbau(konfig);
+    fuege(gruppe, baueDachaufbau(aufbau, { beschriftung }).children);
+    const pv = pvBelegung(konfig);
+    if (pv !== null) fuege(gruppe, bauePv(aufbau, pv).children);
   }
 
   const geraete = geraeteTeile(konfig).map(baueGeraetModell);

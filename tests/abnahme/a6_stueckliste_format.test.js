@@ -1,6 +1,7 @@
 // Verdeckte Abnahmetests (Tester) – A6 Stückliste mit Maßen, Zahlenformat (DESIGN §8, U+202F).
 // Werte von Hand: L, B = Raster × 6,058; Grundfläche = L·B;
-// umbauter Raum = L·B·(0,25 + 2,591 + 0,25) + Gefällevolumen (C2, AE-20/AE-33: Kehle 1 %, Fläche 2 %);
+// umbauter Raum = L·B·(0,25 + 2,591) + Dachvolumen über der Wand (DIN 277, nur über der Grundfläche; geneigtes Dach 5°,
+// Umbau 2026-12-21: Paneel 0,12 m senkrecht + Keil tan 5°, Pult bei einem Modul quer, sonst Sattel);
 // Innenraum = (L − 0,30)·(B − 0,30)·2,30 (B2, lichte Höhe 1 Lage; Freigabe auftrag2-raumwerte).
 // Zielort nach dem Aufdecken: tests/abnahme/a6_stueckliste_format.test.js
 import { describe, it, expect } from 'vitest';
@@ -42,14 +43,16 @@ function mitWaenden(x, z, ids) {
 function vollMitDach(x, z) {
   return setzeDach(setzeAlleWaende(erzeugeKonfiguration(x, z)), true);
 }
-// Gefällevolumen je Plattengröße (rasterX x rasterZ), von Hand nach AE-33: je Feld
-// 0,01·(c₁² + c₂²)/2·(a + b) + 0,02·(a² + b²)/2·(c₁ + c₂); c = Ablauf–Feldrand in x, a/b = Kehle–Reihenrand in z
-// (3,029 m, am Außenrand 3,029 − 0,15 = 2,879 m).
-const GEFAELLE_M3 = {
-  '1x1': 1.431779846340, '1x2': 2.990480407680, '1x3': 4.549180969020, '1x4': 6.107881530360,
-  '2x1': 2.964318934680, '2x2': 6.190455099360, '2x3': 9.416591264040, '2x4': 12.642727428720,
-  '3x1': 4.496858023020, '3x2': 9.390429791040, '3x3': 14.284001559060, '3x4': 19.177573327080,
-  '4x1': 6.029397111360, '4x2': 12.590404482720, '4x3': 19.151411854080, '4x4': 25.712419225440,
+// Dachvolumen über der Wand je Plattengröße (rasterX x rasterZ), von Hand:
+// quer = kürzere Richtung · 6,058 (bei Gleichstand z), entlang = längere Richtung · 6,058; Paneel senkrecht 0,12 / cos 5° = 0,1204584.
+// Pult (quer 1 Modul), s = quer:      entlang·s·0,1204584 + ½·s·(s·tan 5°)·entlang
+// Sattel (quer ≥ 2 Module), s = quer/2: dasselbe zweimal. Z. B. 3×2: s = 6,058, entlang 18,174:
+//   2 · (18,174·6,058·0,1204584 + ½·6,058·(6,058·0,0874887)·18,174) = 2 · (13,262 + 29,177) = 84,877
+const DACH_M3 = {
+  '1x1': 14.146193450, '1x2': 28.292386900, '1x3': 42.438580349, '1x4': 56.584773799,
+  '2x1': 28.292386900, '2x2': 56.584773799, '2x3': 84.877160699, '2x4': 113.169547598,
+  '3x1': 42.438580349, '3x2': 84.877160699, '3x3': 171.080254784, '3x4': 228.107006378,
+  '4x1': 56.584773799, '4x2': 113.169547598, '4x3': 228.107006378, '4x4': 381.946255145,
 };
 /** '1.361,25' → 1361.25 (unabhängiger Rückleser für deutsche Zahlen) */
 function liesDeutsch(text) {
@@ -112,10 +115,11 @@ describe('A6 Stückliste (Zahlen)', () => {
 
   it('test_a6_stueckliste_mit_dach_3x2_4x1_1x3_3x4', () => {
     const faelle = [
-      [3, 2, 220.196184, 690.016834535, 485.758123200, 10],
-      [4, 1, 146.797456, 459.780333607, 316.941048800, 10],
-      [1, 3, 110.098092, 344.862383341, 236.712531600, 8],
-      [3, 4, 440.392368, 1380.430382815, 983.849306400, 14],
+      // Umbauter Raum = Fläche · 2,841 + Dachvolumen (Tabelle DACH_M3), z. B. 3×2: 220,196184 · 2,841 = 625,577359 + 84,877161 = 710,454519
+      [3, 2, 220.196184, 710.454519443, 485.758123200, 10],
+      [4, 1, 146.797456, 473.636346295, 316.941048800, 10],
+      [1, 3, 110.098092, 355.227259721, 236.712531600, 8],
+      [3, 4, 440.392368, 1479.261723866, 983.849306400, 14],
     ];
     for (const [x, z, a, v, i, n] of faelle) {
       const s = berechneStueckliste(vollMitDach(x, z));
@@ -138,7 +142,7 @@ describe('A6 Stückliste (Zahlen)', () => {
     expect(berechneStueckliste(k).anzahlWaende).toBe(8);
     expect(berechneStueckliste(k).umbauterRaum_m3).toBeNull();
     k = setzeDach(k, true);
-    expect(berechneStueckliste(k).umbauterRaum_m3).toBeCloseTo(344.862383341, 6);
+    expect(berechneStueckliste(k).umbauterRaum_m3).toBeCloseTo(355.227259721, 6);
     k = schalteWand(k, 'vorne-0');
     expect(berechneStueckliste(k).umbauterRaum_m3).toBeNull();
     expect(berechneStueckliste(k).innenraum_m3).toBeNull();
@@ -163,7 +167,7 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
     expect(nach.waende.wert).toBe('8 / 8');
     expect(nach.grundflaeche.wert).toBe(`110,10${S}m²`);
     expect(nach.dachflaeche.wert).toBe(`110,10${S}m²`);
-    expect(nach.umbauterRaum.wert).toBe(`344,86${S}m³`);
+    expect(nach.umbauterRaum.wert).toBe(`355,23${S}m³`);
     expect(nach.innenraum.wert).toBe(`236,71${S}m³`);
     expect(nach.flachdach.wert).toBe('ja');
   });
@@ -187,7 +191,7 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
   it('test_a6_zeilen_3x4_tausenderpunkt', () => {
     const nach = Object.fromEntries(stuecklistenZeilen(berechneStueckliste(vollMitDach(3, 4)))
       .map((r) => [r.schluessel, r]));
-    expect(nach.umbauterRaum.wert).toBe(`1.380,43${S}m³`);
+    expect(nach.umbauterRaum.wert).toBe(`1.479,26${S}m³`);
     expect(nach.innenraum.wert).toBe(`983,85${S}m³`);
     expect(nach.grundflaeche.wert).toBe(`440,39${S}m²`);
   });
@@ -213,7 +217,7 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
       expect(zeilen.waende.wert).toBe(`${k.waende.length} / ${2 * (x + z)}`);
       expect(Math.abs(liesDeutsch(zeilen.grundflaeche.zahl) - L * B)).toBeLessThanOrEqual(0.005 + 1e-9);
       if (k.dach) {
-        const V = L * B * (0.25 + 2.591 + 0.25) + GEFAELLE_M3[`${x}x${z}`];
+        const V = L * B * (0.25 + 2.591) + DACH_M3[`${x}x${z}`];
         const I = (L - 0.3) * (B - 0.3) * 2.3;
         expect(s.dachflaeche_m2).toBeCloseTo(L * B, 9);
         expect(s.umbauterRaum_m3).toBeCloseTo(V, 9);

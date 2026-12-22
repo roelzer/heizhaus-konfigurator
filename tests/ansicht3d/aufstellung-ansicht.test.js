@@ -404,55 +404,41 @@ describe('Wandlagen und Dachaufbau in der Ansicht (A21, A22)', () => {
     expect(sofort.length()).toBeGreaterThan(vorher.length());
   });
 
-  it('test_a21_dach_senkt_mit_aufbau: Attika und Gefälle senken sich mit der Tragschicht', () => {
+  const TEILE = ['trapezrippe', 'ortgang', 'giebel', 'rinne', 'fallrohr'];
+
+  it('test_a21_dach_senkt_mit_aufbau: alle Teile des Dachaufbaus (Rippen, Ortgang, Giebel, Rinne, Fallrohre) senken sich mit dem Dach', () => {
     const a = erzeuge();
     zeige(a, haus());
     zeige(a, haus(1, true));
     const hub = objekte('dach')[0].position.y;
     expect(hub).toBeGreaterThan(0);
-    for (const name of ['attika', 'dachgefaelle', 'abdeckblech', 'ablauf']) {
+    for (const name of TEILE) {
+      expect(objekte(name).length, name).toBeGreaterThan(0);
       for (const teil of objekte(name)) expect(teil.position.y, name).toBeCloseTo(hub, 9);
     }
     bild(0);
     bild(tokens.bewegung.dachSenken_ms);
-    for (const name of ['dach', 'attika', 'dachgefaelle']) {
+    for (const name of ['dach', ...TEILE]) {
       for (const teil of objekte(name)) expect(teil.position.y, name).toBeCloseTo(0, 9);
     }
   });
 
-  it('test_a21_dachtext_bleibt_auf_dach: die Gefälletexte tragen ihre Höhe in der Position und senken sich relativ dazu', () => {
+  it('test_a21_keine_planzeichen_in_der_ansicht: keine Gefälletexte, Pfeile oder Kehllinien auf dem Dach', () => {
     const a = erzeuge();
     zeige(a, haus());
     zeige(a, haus(1, true));
-    const texte = objekte('gefaelleText');
-    expect(texte.length).toBeGreaterThan(0);
-    const hub = objekte('dach')[0].position.y;
-    const start = texte.map((t) => t.position.y);
-    bild(0);
     bild(tokens.bewegung.dachSenken_ms);
-    // Endhöhe = Starthöhe − Hub; die Dachfläche liegt über dem Ablauf (2,591 + 0,25 = 2,841 m).
-    texte.forEach((t, i) => {
-      expect(t.position.y).toBeCloseTo(start[i] - hub, 9);
-      expect(t.position.y).toBeGreaterThan(2.841);
-    });
-  });
-
-  it('test_a21_dachtext_reduzierte_bewegung: bei reduzierter Bewegung liegen die Texte sofort auf der Dachfläche', () => {
-    reduziert = true;
-    const a = erzeuge();
-    zeige(a, haus());
-    zeige(a, haus(1, true));
-    for (const t of objekte('gefaelleText')) expect(t.position.y).toBeGreaterThan(2.841);
+    for (const name of ['gefaelleText', 'gefaellepfeil', 'kehllinie', 'attika', 'gully', 'bahnnaht']) expect(objekte(name), name).toHaveLength(0);
   });
 
   it('test_a21_dach_abheben_mit_aufbau: beim Abnehmen heben alle Dachteile ab und verschwinden danach', () => {
     const a = erzeuge();
     zeige(a, haus(1, true));
     zeige(a, haus());
-    expect(objekte('attika').length).toBeGreaterThan(0);
+    expect(objekte('trapezrippe').length).toBeGreaterThan(0);
     bild(0);
     bild(tokens.bewegung.dachAbheben_ms);
-    for (const name of ['dach', 'attika', 'dachgefaelle', 'abdeckblech']) expect(objekte(name), name).toHaveLength(0);
+    for (const name of ['dach', ...TEILE]) expect(objekte(name), name).toHaveLength(0);
   });
 });
 

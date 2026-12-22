@@ -36,7 +36,7 @@ export { wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe };
  * @property {number} rasterX  Länge in Wandlängen (x), 1…4
  * @property {number} rasterZ  Breite in Wandlängen (z), 1…4
  * @property {KantenId[]} waende  sortiert wie kantenAbschnitte(), ohne Doppelte
- * @property {boolean} dach  true nur, wenn jeder Abschnitt eine Wand hat
+ * @property {boolean} dach  true nur, wenn jeder Abschnitt eine Wand hat; Feld `pv` nur mit Dach (lesen/setzen: pv-daten.js)
  * @property {1 | 2} [lagen]  Wandlagen; fehlt das Feld, gilt 1 (nur über wandLagen lesen)
  * @property {ReadonlyArray<Geraet>} [geraete]  Geräte in Einsetz-Reihenfolge; fehlt das Feld, gibt es keine (nur über geraeteListe lesen)
  * @property {ReadonlyArray<Innenwand>} [innenwaende]  nur über innenwaendeListe lesen (AE-43)
@@ -76,7 +76,7 @@ function abschnitteFuer(rasterX, rasterZ) {
  * Die Felder `lagen`, `geraete`, `innenwaende` und `oeffnungen` stehen nur im Objekt, wenn sie vom Start
  * abweichen: So bleibt eine Konfiguration ohne sie gleich zu der aus Auftrag 1 (Adresse v=1, Tests).
  */
-function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = [], innenwaende = [], oeffnungen = []) {
+function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = [], innenwaende = [], oeffnungen = [], pv = null) {
   const vorhanden = new Set(waende);
   const sortiert = abschnitteFuer(rasterX, rasterZ).map((a) => a.id).filter((id) => vorhanden.has(id));
   const konfig = { rasterX, rasterZ, waende: Object.freeze(sortiert), dach };
@@ -84,15 +84,15 @@ function baue(rasterX, rasterZ, waende, dach, lagen = 1, geraete = [], innenwaen
   if (geraete.length > 0) konfig.geraete = Object.isFrozen(geraete) ? geraete : Object.freeze([...geraete]);
   if (innenwaende.length > 0) konfig.innenwaende = Object.isFrozen(innenwaende) ? innenwaende : Object.freeze([...innenwaende]);
   if (oeffnungen.length > 0) konfig.oeffnungen = Object.isFrozen(oeffnungen) ? oeffnungen : Object.freeze([...oeffnungen]);
-  return Object.freeze(konfig);
+  return Object.freeze(dach && pv !== null ? { ...konfig, pv } : konfig);
 }
 
-/** Kopie mit geänderten Feldern; alles andere bleibt, wie es ist. */
-function mit(konfig, aenderung) {
+/** Kopie mit geänderten Feldern; alles andere bleibt, wie es ist (auch für pv-daten.js). */
+export function mit(konfig, aenderung) {
   return baue(
     konfig.rasterX, konfig.rasterZ, aenderung.waende ?? konfig.waende, aenderung.dach ?? konfig.dach,
     aenderung.lagen ?? wandLagen(konfig), aenderung.geraete ?? geraeteListe(konfig),
-    aenderung.innenwaende ?? innenwaendeListe(konfig), aenderung.oeffnungen ?? oeffnungenListe(konfig),
+    aenderung.innenwaende ?? innenwaendeListe(konfig), aenderung.oeffnungen ?? oeffnungenListe(konfig), 'pv' in aenderung ? aenderung.pv : (konfig.pv ?? null),
   );
 }
 

@@ -1,6 +1,8 @@
 // Stückliste, Schriftfeld-Zeilen und Schriftfeld-Kopf (docs/ARCHITEKTUR.md §6, AE-5).
 // Einzige Quelle für Standardtitel und Fußzeile; Bildschirm, PNG und PDF lesen von hier.
-import { wandLaenge_m, wandHoehe_m, wandDicke_m, plattenDicke_m, dachDicke_m, dachGefaelle, kehlGefaelle } from '../masse.js';
+import {
+  wandLaenge_m, wandHoehe_m, wandDicke_m, plattenDicke_m,
+} from '../masse.js';
 import {
   anzahlWaende, kantenAbschnitte, wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe,
 } from './konfiguration.js';
@@ -8,7 +10,8 @@ import { eintrag, oeffnungEintrag } from '../katalog/katalog.js';
 import { innenwandLaenge_m } from './ausbau-daten.js';
 import { rauchrohre } from './rauchrohr.js';
 import { lichteHoehe_m, geraetMasse_mm } from './aufstellung.js';
-import { dachAufbau } from './dach.js';
+import { dachAufbau, volumenUeberWand_m3 } from './dach.js';
+import { pvBelegung } from './pv.js';
 import {
   SCHMAL, formatiereZahl, formatiereMassPaarZahl, formatiereKennung, wandMassText, formatiereMassMm,
 } from './format.js';
@@ -27,10 +30,11 @@ import {
  * @property {number} anzahlAbschnitte
  * @property {number} grundflaeche_m2
  * @property {number | null} dachflaeche_m2  nur mit Dach
- * @property {number | null} gefaelleVolumen_m3  Volumen der Gefälleschicht, nur mit Dach
- * @property {number | null} umbauterRaum_m3  nur mit Dach, einschließlich Gefälleschicht (DIN 277, Entscheidung C2)
+ * @property {number | null} dachVolumen_m3  Rauminhalt über der Wandoberkante bis Oberkante Dach, nur mit Dach
+ * @property {number | null} umbauterRaum_m3  nur mit Dach, bis Oberkante Dach (DIN 277)
  * @property {number | null} innenraum_m3  nur mit Dach, mit lichter Höhe (Entscheidung B2)
  * @property {boolean} dach
+ * @property {{ anzahl: number, leistung_kWp: number, art: string, neigung_grad: number } | null} pv  PV-Module, null ohne
  */
 /** @typedef {{ schluessel: string, bezeichnung: string, zahl: string, einheit: string, wert: string }} Zeile */
 /** @typedef {{ projekt: string, datum: string, kennung: string, fusszeile: string }} Kopf */
@@ -40,21 +44,16 @@ const STRICH = '–';
 /** Puffer-Richtwert (F8). */
 const LITER_JE_KW = 20;
 
-/**
- * Volumen der Gefälleschicht über der Tragschicht (AE-33): je Teilfläche das Integral von
- * kehlGefaelle · |x − Ablauf| + dachGefaelle · |z − Kehle|; c = Abstand Ablauf–Feldrand in x,
- * a und b = Abstand Kehle–Reihenrand in z.
- */
-function gefaelleVolumen(aufbau) {
-  let summe_m3 = 0;
-  for (const t of aufbau.teilflaechen) {
-    const c1 = t.ablaufX_m - t.minX_m;
-    const c2 = t.maxX_m - t.ablaufX_m;
-    const a = t.kehleZ_m - t.minZ_m;
-    const b = t.maxZ_m - t.kehleZ_m;
-    summe_m3 += kehlGefaelle * ((c1 * c1 + c2 * c2) / 2) * (a + b) + dachGefaelle * ((a * a + b * b) / 2) * (c1 + c2);
-  }
-  return summe_m3;
+function pvKurz(konfig) {
+  const pv = pvBelegung(konfig);
+  return pv === null ? null : Object.freeze({ anzahl: pv.anzahl, leistung_kWp: pv.leistung_kWp, art: pv.art, neigung_grad: pv.neigung_grad });
+}
+
+/** „ja“, mit PV „ja + PV 7,04 kWp“ (Modulzahl steht in der PV-Auswahl, die Zeile muss ins Schriftfeld passen). */
+function flachdachText(s) {
+  if (!s.dach) return 'nein';
+  if (s.pv === null || s.pv === undefined) return 'ja';
+  return `ja + PV ${formatiereZahl(s.pv.leistung_kWp, 2)}${SCHMAL}kWp`;
 }
 
 /**
@@ -70,7 +69,7 @@ export function berechneStueckliste(konfig) {
   const innenLaenge_m = plattenLaenge_m - 2 * wandDicke_m;
   const innenBreite_m = plattenBreite_m - 2 * wandDicke_m;
   const lagen = wandLagen(konfig);
-  const gefaelle_m3 = konfig.dach ? gefaelleVolumen(dachAufbau(konfig)) : null;
+  const dach_m3 = konfig.dach ? volumenUeberWand_m3(dachAufbau(konfig), konfig.rasterX, konfig.rasterZ) : null;
   return Object.freeze({
     rasterX: konfig.rasterX,
     rasterZ: konfig.rasterZ,
@@ -83,10 +82,11 @@ export function berechneStueckliste(konfig) {
     anzahlAbschnitte: kantenAbschnitte(konfig).length,
     grundflaeche_m2,
     dachflaeche_m2: konfig.dach ? grundflaeche_m2 : null,
-    gefaelleVolumen_m3: gefaelle_m3,
-    umbauterRaum_m3: konfig.dach ? grundflaeche_m2 * (plattenDicke_m + lagen * wandHoehe_m + dachDicke_m) + gefaelle_m3 : null,
+    dachVolumen_m3: dach_m3,
+    umbauterRaum_m3: konfig.dach ? grundflaeche_m2 * (plattenDicke_m + lagen * wandHoehe_m) + dach_m3 : null,
     innenraum_m3: konfig.dach ? innenLaenge_m * innenBreite_m * lichteHoehe_m(konfig) : null,
     dach: konfig.dach,
+    pv: pvKurz(konfig),
   });
 }
 
@@ -122,7 +122,7 @@ export function stuecklistenZeilen(stueckliste) {
     zeileOderStrich('dachflaeche', 'Dachfläche', s.dachflaeche_m2, 'm²'),
     zeileOderStrich('umbauterRaum', 'Umbauter Raum (brutto)', s.umbauterRaum_m3, 'm³'),
     zeileOderStrich('innenraum', 'Innenraum (lichte Maße)', s.innenraum_m3, 'm³'),
-    zeile('flachdach', 'Flachdach', s.dach ? 'ja' : 'nein', ''),
+    zeile('flachdach', 'Flachdach', flachdachText(s), ''),
   ]);
 }
 

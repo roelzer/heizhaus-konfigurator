@@ -20,6 +20,7 @@ import {
   fuegeInnenwandHinzu,
   fuegeOeffnungHinzu,
 } from './konfiguration.js';
+import { setzePv, pvArt } from './pv-daten.js';
 
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
 /** @typedef {{ konfig: Konfiguration, status: 'leer' | 'ok' | 'ungueltig', entfallen?: string[] }} Leseergebnis */
@@ -36,6 +37,15 @@ const SCHLUESSEL = {
   3: ['v', 'r', 'w', 'd', 'l', 'g', 'i', 'o'],
 };
 const ALLE_SCHLUESSEL = SCHLUESSEL[3];
+/** Dach-Angabe `d`: 0 kein Dach, 1 Dach, 2 mit PV dachparallel, 3 mit PV Ost-West (2026-12-21, alle Versionen). */
+const DACH_WERTE = Object.freeze({ 0: null, 1: 'dach', 2: 'parallel', 3: 'ostwest' });
+
+function dachText(konfig) {
+  if (!konfig.dach) return '0';
+  const pv = pvArt(konfig);
+  return pv === null ? '1' : pv === 'parallel' ? '2' : '3';
+}
+
 const ERLAUBTE_ZEICHEN = /^[a-z0-9=&,x.-]+$/;
 const RASTER = /^(\d)x(\d)$/;
 /** Dezimeter-Zahl: bis 4 Stellen, keine führende Null; „-0“ wird gesondert abgelehnt. */
@@ -75,7 +85,7 @@ function brauchtV3(konfig) {
  * @returns {string}  z. B. 'v=1&r=2x1&w=hinten-0,vorne-1&d=0' (ohne führendes „#“)
  */
 export function schreibeKonfiguration(konfig) {
-  const basis = `r=${konfig.rasterX}x${konfig.rasterZ}&w=${konfig.waende.join(',')}&d=${konfig.dach ? 1 : 0}`;
+  const basis = `r=${konfig.rasterX}x${konfig.rasterZ}&w=${konfig.waende.join(',')}&d=${dachText(konfig)}`;
   const lagen = wandLagen(konfig);
   const geraete = geraeteListe(konfig);
   if (lagen === 1 && geraete.length === 0 && !brauchtV3(konfig)) return `v=1&${basis}`;
@@ -250,10 +260,11 @@ function baueAus(werte, version, entfallen) {
   for (const id of ids) konfig = schalteWand(konfig, id);
 
   const dach = werte.get('d');
-  if (dach !== '0' && dach !== '1') return null;
-  if (dach === '1') {
+  if (!['0', '1', '2', '3'].includes(dach)) return null;
+  if (dach !== '0') {
     if (!dachMoeglich(konfig)) return null;
     konfig = setzeDach(konfig, true);
+    if (dach !== '1') konfig = setzePv(konfig, DACH_WERTE[dach]);
   }
   if (version === 1) return konfig;
   const lagen = werte.get('l');
