@@ -33,6 +33,11 @@ const KAMIN_MAX_DM = 999;
 const RUNDUNG_M = 1e-9;
 const mm = (feld) => feld.wert / 1000;
 
+/** Lage einer Dachfläche auf der Fallachse, Traufe und First eingeschlossen. */
+function fallstrecke(t) {
+  return t.achse === 'z' ? [t.minZ_m, t.maxZ_m] : [t.minX_m, t.maxX_m];
+}
+
 /**
  * Höhe des fiktiven Firsts (F12, 1. BImSchV § 19 Abs. 1 Satz 3; LAI-Auslegungsfragen Stand 13.03.2026, Fragen 30/31):
  * 20°-Dach ab der Traufe (Tropfkante des Dachs) bis senkrecht über den gebauten First. Pultdach also über die ganze
@@ -42,10 +47,9 @@ const mm = (feld) => feld.wert / 1000;
  */
 export function firstHoehe_m(konfig) {
   const aufbau = dachAufbau({ ...konfig, dach: true });
-  const [t] = aufbau.teilflaechen;
-  const traufeBisFirst_m = t.achse === 'z' ? t.maxZ_m - t.minZ_m : t.maxX_m - t.minX_m;
+  const [von_m, bis_m] = fallstrecke(aufbau.teilflaechen[0]);
   const neigung = Math.tan((fiktiverFirstNeigung_grad * Math.PI) / 180);
-  return aufbau.rinnen[0].y_m + traufeBisFirst_m * neigung;
+  return aufbau.rinnen[0].y_m + (bis_m - von_m) * neigung;
 }
 
 /**
@@ -55,6 +59,27 @@ export function firstHoehe_m(konfig) {
  */
 export function kaminMuendung_m(konfig) {
   return firstHoehe_m(konfig) + kaminUeberFirst_m;
+}
+
+/**
+ * Lage eines Kamins zum First (F12, 1. BImSchV § 19 Abs. 1 Satz 2). Firstnah heißt: waagerecht näher am First als an
+ * der Traufe und senkrecht weiter über dem (fiktiven) First als waagerecht von ihm entfernt. Gemessen ab Kaminmitte.
+ * @param {Konfiguration} konfig
+ * @param {{ x_m: number, z_m: number, muendung_m: number }} kamin
+ * @returns {Readonly<{ abstandFirst_m: number, firstnah: boolean, muendungAb_m: number | null }>}
+ *   muendungAb_m: Höhe, über der die Mündung an dieser Stelle liegen müsste; null, wenn die Traufe näher ist
+ */
+export function kaminZumFirst(konfig, kamin) {
+  const [t] = dachAufbau({ ...konfig, dach: true }).teilflaechen;
+  const [von_m, bis_m] = fallstrecke(t);
+  const abstandFirst_m = Math.abs((t.achse === 'z' ? kamin.z_m : kamin.x_m) - (t.richtung > 0 ? von_m : bis_m));
+  const naeherAmFirst = abstandFirst_m < bis_m - von_m - abstandFirst_m - RUNDUNG_M;
+  const first_m = firstHoehe_m(konfig);
+  return Object.freeze({
+    abstandFirst_m,
+    firstnah: naeherAmFirst && kamin.muendung_m - first_m > abstandFirst_m + RUNDUNG_M,
+    muendungAb_m: naeherAmFirst ? first_m + abstandFirst_m : null,
+  });
 }
 
 /** Ausgemusterte HSK-RA (ra*, AE-41) haben keine Rauchrohr-Achse im Katalog und darum kein Rohr und keinen Kamin. */

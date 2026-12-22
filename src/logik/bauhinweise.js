@@ -5,12 +5,13 @@ import { eintrag, oeffnungEintrag } from '../katalog/katalog.js';
 import { geraeteListe, lichteHoehe_m } from './aufstellung.js';
 import { oeffnungenListe } from './ausbau-daten.js';
 import { oeffnungLage } from './innenausbau.js';
-import { rauchrohre } from './rauchrohr.js';
+import { rauchrohre, kaminZumFirst } from './rauchrohr.js';
 
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
 /**
  * @typedef {{ nr: 'P8', kessel: number, mit: 'geraet' | 'innenwand' | 'aussenwand', index: number | null }
- *   | { nr: 'P9', kessel: number } | { nr: 'P16', kessel: number }
+ *   | { nr: 'P9', kessel: number } | { nr: 'P16', kessel: number } | { nr: 'P17', kessel: number }
+ *   | { nr: 'P18', kessel: number, abstandFirst_m: number, muendungAb_m: number | null }
  *   | { nr: 'P10', art: 'beide' | 'zuluft' | 'abluft', noetig_cm2: number, leistung_kw: number }
  *   | { nr: 'P11', art: 'zuluft' | 'abluft', ist_cm2: number, noetig_cm2: number, leistung_kw: number }
  *   | { nr: 'P14', oeffnung: number } | { nr: 'P15', oeffnung: number, hoehe_m: number, lichteHoehe_m: number }} Bauhinweis
@@ -18,6 +19,8 @@ import { rauchrohre } from './rauchrohr.js';
 
 /** Ab dieser Leistung (darüber) gilt die Schornsteinhöhe nach F12 nur noch als Richtwert. */
 const P9_AB_KW = 200;
+/** Darüber rechnet VDI 3781 Blatt 4 mit 1,0 m statt 0,4 m Zuschlag (LAI-Auslegungsfragen 1. BImSchV, 13.03.2026). */
+const P17_AB_KW = 400;
 /** F13: Grundwert 150 cm², darüber 2 cm² je kW über 50 kW (MFeuV § 3 Abs. 3). */
 const LUFT_GRUND_CM2 = 150;
 const LUFT_JE_KW_CM2 = 2;
@@ -62,7 +65,7 @@ function luftHinweise(konfig) {
 }
 
 /**
- * Bauhinweise in fester Reihenfolge (AE-45): je Kessel P8 (Reihenfolge der Stöße), P9, P16; dann P10/P11
+ * Bauhinweise in fester Reihenfolge (AE-45): je Kessel P8 (Reihenfolge der Stöße), P9 bzw. über 400 kW P17, P16, P18; dann P10/P11
  * (Zuluft vor Abluft); dann P14 und P15 je in Öffnungs-Reihenfolge.
  * @param {Konfiguration} konfig
  * @returns {ReadonlyArray<Bauhinweis>}
@@ -72,8 +75,11 @@ export function bauhinweise(konfig) {
   const liste = geraeteListe(konfig);
   for (const r of rauchrohre(konfig)) {
     for (const s of r.stoesse) hinweise.push({ nr: 'P8', kessel: r.kessel, mit: s.mit, index: s.index });
-    if (eintrag(liste[r.kessel].modell).leistung_kw.wert > P9_AB_KW) hinweise.push({ nr: 'P9', kessel: r.kessel });
+    const kw = eintrag(liste[r.kessel].modell).leistung_kw.wert;
+    if (kw > P9_AB_KW) hinweise.push({ nr: kw > P17_AB_KW ? 'P17' : 'P9', kessel: r.kessel });
     if (r.rohr === null) hinweise.push({ nr: 'P16', kessel: r.kessel });
+    const { abstandFirst_m, firstnah, muendungAb_m } = kaminZumFirst(konfig, r.kamin);
+    if (!firstnah) hinweise.push({ nr: 'P18', kessel: r.kessel, abstandFirst_m, muendungAb_m });
   }
   hinweise.push(...luftHinweise(konfig));
   const lagen = oeffnungenListe(konfig).map((_, i) => oeffnungLage(konfig, i));
