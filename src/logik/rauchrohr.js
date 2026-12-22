@@ -1,13 +1,12 @@
 // Rauchrohr und Kamin als reine Rechnung (A26, F9–F12; docs/ARCHITEKTUR.md §6.3, AE-44).
 // 3D, Grundriss und Stückliste lesen die Führung nur hier, damit die Geometrie nicht doppelt entsteht.
 // Vereinfachungen laut AE-44: keine Steigung, nur 90°-Bögen, Kamin fest auf Sollhöhe (Schornsteinfeger klärt).
-import {
-  wandLaenge_m, wandHoehe_m, attikaHoehe_m, kaminUeberFirst_m, fiktiverFirstNeigung_grad,
-} from '../masse.js';
+import { kaminUeberFirst_m, fiktiverFirstNeigung_grad } from '../masse.js';
 import { eintrag } from '../katalog/katalog.js';
 import {
   wandLagen, geraeteListe, geraetGrundflaeche, innenflaeche, zuordnung, lokalZuWelt, weltZuLokal, geraetMasse_mm,
 } from './aufstellung.js';
+import { dachAufbau } from './dach.js';
 import { innenwaendeListe, innenwandRechteck, rechteckeUeberlappen } from './ausbau-daten.js';
 
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
@@ -35,14 +34,18 @@ const RUNDUNG_M = 1e-9;
 const mm = (feld) => feld.wert / 1000;
 
 /**
- * Höhe des fiktiven Satteldach-Firsts über der kürzeren Plattenseite (F12-Modell, unabhängig vom Flachdach).
+ * Höhe des fiktiven Firsts (F12, 1. BImSchV § 19 Abs. 1 Satz 3; LAI-Auslegungsfragen Stand 13.03.2026, Fragen 30/31):
+ * 20°-Dach ab der Traufe (Tropfkante des Dachs) bis senkrecht über den gebauten First. Pultdach also über die ganze
+ * Dachtiefe, Satteldach über die halbe. Gilt auch ohne aufgesetztes Dach, damit der Kamin beim Aufsetzen nicht springt.
  * @param {Konfiguration} konfig
  * @returns {number}  Meter über Plattenoberkante
  */
 export function firstHoehe_m(konfig) {
-  const kurzeSeite_m = Math.min(konfig.rasterX, konfig.rasterZ) * wandLaenge_m;
+  const aufbau = dachAufbau({ ...konfig, dach: true });
+  const [t] = aufbau.teilflaechen;
+  const traufeBisFirst_m = t.achse === 'z' ? t.maxZ_m - t.minZ_m : t.maxX_m - t.minX_m;
   const neigung = Math.tan((fiktiverFirstNeigung_grad * Math.PI) / 180);
-  return wandLagen(konfig) * wandHoehe_m + attikaHoehe_m + (kurzeSeite_m / 2) * neigung;
+  return aufbau.rinnen[0].y_m + traufeBisFirst_m * neigung;
 }
 
 /**
