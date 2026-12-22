@@ -250,7 +250,9 @@ export function zeichneSchriftfeld(ctx, kopf, zeilen, flaeche, zusatz = null) {
       y += e.schriftfeldGeraetZeile_px;
     }
     if (ausbau.length > sichtbar) {
-      schreibe(ctx, `und ${ausbau.length - sichtbar} weitere`, textLinks, y + e.schriftfeldGeraetZeile_px / 2, { font: zeilenFont, farbWert: leise, ausrichtung: 'left' });
+      // Eine Kamin-Warnung darf auch in den nicht gezeigten Zeilen nicht verloren gehen (das PNG hat keine Hinweisseite)
+      const warnung = ausbau.slice(sichtbar).some((z) => z.hoehePruefen) ? ' – Kaminhöhe prüfen' : '';
+      schreibe(ctx, `und ${ausbau.length - sichtbar} weitere${warnung}`, textLinks, y + e.schriftfeldGeraetZeile_px / 2, { font: zeilenFont, farbWert: leise, ausrichtung: 'left' });
       trennlinie(y, e.schriftfeldGeraetZeile_px);
       y += e.schriftfeldGeraetZeile_px;
     }

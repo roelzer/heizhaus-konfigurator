@@ -622,7 +622,6 @@ a.app-reiter-knopf:hover { color: var(--farbe-text); background: var(--farbe-fla
 /* ---------- Wandlagen (A22) ---------- */
 .lagen-knopf { font-size: var(--schrift-stepperWert-px); }
 .pv-block { margin-top: var(--abstand-m, 12px); }
-.pv-knopf { min-width: 0; flex: 1 1 0; padding-inline: 8px; }
 
 /* ---------- Geräte im Grundriss (DESIGN.md §12.3) ---------- */
 /* Die Ebene fängt keine Zeigerereignisse ab; nur die Geräte selbst reagieren (Kanten-Knöpfe bleiben bedienbar). */
@@ -1446,7 +1445,10 @@ a.app-reiter-knopf:hover { color: var(--farbe-text); background: var(--farbe-fla
   justify-content: center;
   border-block: var(--masse-linieDuenn_px) solid var(--farbe-linieStark);
 }
-.lagen-knopf[aria-checked="true"] { background: var(--farbe-bedienHell); color: var(--farbe-bedien); }
+/* Die PV-Auswahl trägt Wörter statt Ziffern: Breite nach Text, nicht das feste Stepper-Quadrat. */
+.app .stepper-zeile > .pv-knopf { width: auto; padding-inline: var(--abstand-s); white-space: nowrap; }
+.lagen-knopf[aria-checked="true"],
+.pv-knopf[aria-checked="true"] { background: var(--farbe-bedienHell); color: var(--farbe-bedien); }
 
 /* Das Ausgabe-Menü liegt über dem Panel. */
 .programmkopf { z-index: var(--ebene-menue); }

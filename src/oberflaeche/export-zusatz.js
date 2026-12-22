@@ -4,9 +4,27 @@ import { pruefhinweise } from '../logik/aufstellung.js';
 import {
   berechneStueckliste, wandlagenZeile, geraeteZeilen, ausbauZeilen,
 } from '../logik/stueckliste.js';
-import { geraeteNamen } from './ausbau-texte.js';
+import { bauhinweise } from '../logik/bauhinweise.js';
+import { geraeteNamen, bauhinweisText } from './ausbau-texte.js';
+
+/** Bauhinweise zur Kaminhöhe (P9 über 200 kW, P17 über 400 kW, P18 nicht firstnah). */
+const KAMIN_HINWEISE = ['P9', 'P17', 'P18'];
 
 /** @typedef {import('../logik/konfiguration.js').Konfiguration} Konfiguration */
+
+/**
+ * Kamin-Hinweise für den Export: Die Kamin-Zeile im Schriftfeld (PNG und PDF) bekommt „– Höhe prüfen“, der Volltext
+ * steht im PDF auf einer eigenen Seite. Ohne Hinweis bleiben die Zeilen unverändert.
+ */
+function mitKaminHinweisen(konfig, ausbau) {
+  const hinweise = bauhinweise(konfig).filter((h) => KAMIN_HINWEISE.includes(h.nr));
+  if (hinweise.length === 0) return { ausbauZeilen: ausbau };
+  const betroffen = new Set(hinweise.map((h) => `kamin-${h.kessel}`));
+  return {
+    ausbauZeilen: ausbau.map((z) => (betroffen.has(z.schluessel) ? { ...z, text: `${z.text} – Höhe prüfen`, hoehePruefen: true } : z)),
+    hinweise: { titel: 'Hinweise zum Kamin', texte: hinweise.map((h) => bauhinweisText(konfig, h).text) },
+  };
+}
 
 /**
  * Zusatz des Exports: Wandlagen, Geräteblock (mit Namen gleicher Kessel „… (2)“), Prüfhinweise, Innenausbau-Zeilen
@@ -29,7 +47,7 @@ export function exportZusatz(konfig, pruefgrenzen, projektZeilen = []) {
     geraeteZeilen: geraeteZeilen(konfig),
     geraeteNamen: geraeteNamen(konfig),
     pruefhinweise: pruefhinweise(konfig).length,
-    ausbauZeilen: ausbau,
+    ...mitKaminHinweisen(konfig, ausbau),
     pruefgrenzen,
   };
 }

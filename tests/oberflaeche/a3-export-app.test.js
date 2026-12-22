@@ -54,7 +54,7 @@ describe('Export-Zusatz mit Innenausbau (A29)', () => {
     const { zusatz, vorgabe } = await exportZusatz(ausgebaut(KESSEL_ZYKLON));
     expect(zusatz.ausbauZeilen.map((z) => z.text)).toEqual([
       `Innenwände 4,00${S}m`, 'Tore 1', 'Türen 1', 'Lüftungsöffnungen 1',
-      `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen`, `Kamin Ø 300${S}mm 3,51${S}m`,
+      `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen`, `Kamin Ø 300${S}mm 3,51${S}m – Höhe prüfen`,
     ]);
     expect(zusatz.geraeteNamen[0]).toBe('Heizkessel 150 kW');
     expect(zusatz.geraeteZeilen).toHaveLength(2);

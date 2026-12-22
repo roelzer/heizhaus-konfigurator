@@ -25,3 +25,4 @@ Automatisch von der Test-Schranke geschrieben.
 | 2026-12-02 22:26 | 01ecfda | projektleiter | 🟢 | 630 | 0 | 2026-12-02 / setup-ignore-scripts / .claude/dev-team.json / Setup npm ci --ignor |
 | 2026-12-03 08:10 | f00a2ea | projektleiter | 🟢 | 630 | 0 | 2026-12-02 / setup-ignore-scripts / .claude/dev-team.json / Setup npm ci --ignor |
 | 2026-12-03 08:14 | f00a2ea | merge | 🔴 | 630 | 1 | – |
+| 2026-12-22 07:46 | 5ba814a | tester | 🔴 | 1580 | 10 | – |
