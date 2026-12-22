@@ -66,7 +66,8 @@ export function kaminMuendung_m(konfig) {
  * der Traufe und senkrecht weiter über dem (fiktiven) First als waagerecht von ihm entfernt. Gemessen ab Kaminmitte.
  * @param {Konfiguration} konfig
  * @param {{ x_m: number, z_m: number, muendung_m: number }} kamin
- * @returns {Readonly<{ abstandFirst_m: number, firstnah: boolean, muendungAb_m: number | null }>}
+ * @returns {Readonly<{ abstandFirst_m: number, firstnah: boolean, abstandUnter_m: number, muendungAb_m: number | null }>}
+ *   abstandUnter_m: so nah muss der Kamin bei der gezeigten Mündung am First stehen (kleiner als dieser Wert);
  *   muendungAb_m: Höhe, über der die Mündung an dieser Stelle liegen müsste; null, wenn die Traufe näher ist
  */
 export function kaminZumFirst(konfig, kamin) {
@@ -75,9 +76,11 @@ export function kaminZumFirst(konfig, kamin) {
   const abstandFirst_m = Math.abs((t.achse === 'z' ? kamin.z_m : kamin.x_m) - (t.richtung > 0 ? von_m : bis_m));
   const naeherAmFirst = abstandFirst_m < bis_m - von_m - abstandFirst_m - RUNDUNG_M;
   const first_m = firstHoehe_m(konfig);
+  const abstandUnter_m = kamin.muendung_m - first_m;
   return Object.freeze({
     abstandFirst_m,
-    firstnah: naeherAmFirst && kamin.muendung_m - first_m > abstandFirst_m + RUNDUNG_M,
+    firstnah: naeherAmFirst && abstandUnter_m > abstandFirst_m + RUNDUNG_M,
+    abstandUnter_m,
     muendungAb_m: naeherAmFirst ? first_m + abstandFirst_m : null,
   });
 }

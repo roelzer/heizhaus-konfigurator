@@ -95,6 +95,8 @@ export { nummerierterTitel } from '../export/schriftfeld.js';
 const cm2 = (wert) => `${formatiereZahl(wert, 0)}${SCHMAL}cm²`;
 const kw = (wert) => `${formatiereZahl(wert, 0)}${SCHMAL}kW`;
 const meter = (wert_m) => `${formatiereZahl(wert_m, 2)}${SCHMAL}m`;
+/** Mindesthöhen auf volle Zentimeter aufgerundet, damit der gezeigte Wert nie zu klein ist. */
+const meterAufgerundet = (wert_m) => meter(Math.ceil(wert_m * 100 - 1e-6) / 100);
 
 /** Zuluft liegt unten, Abluft oben (F13). */
 const LUFT = Object.freeze({
@@ -130,12 +132,10 @@ export function bauhinweisText(konfig, h) {
     case 'P16':
       return warnung(`Rauchrohr ${namen[h.kessel]}: Das Ziel liegt nicht hinter dem Gebläse – kein Rohr geführt.`);
     case 'P17':
-      return warnung(`Kamin ${namen[h.kessel]}: Über 400 kW verlangt VDI 3781 Blatt 4 mehr Höhe (1,0 m statt 0,4 m Zuschlag) – die gezeigte Mündung kann zu niedrig sein, vom Schornsteinfeger prüfen lassen.`);
+      return warnung(`Kamin ${namen[h.kessel]}: Über 400 kW rechnet VDI 3781 Blatt 4 mit 1,0 m statt 0,4 m Zuschlag. Die gezeigte Mündung kann zu niedrig sein, vom Schornsteinfeger prüfen lassen.`);
     case 'P18': {
-      const rat = h.muendungAb_m === null
-        ? 'Kamin näher an den First rücken.'
-        : `Kamin näher an den First rücken oder die Mündung höher als ${meter(h.muendungAb_m)} über der Bodenplatte planen.`;
-      return warnung(`Kamin ${namen[h.kessel]}: ${meter(h.abstandFirst_m)} vom First entfernt, nicht firstnah (1. BImSchV § 19). ${rat}`);
+      const hoeher = h.muendungAb_m === null ? '' : `, die Mündung höher als ${meterAufgerundet(h.muendungAb_m)} über der Bodenplatte planen`;
+      return warnung(`Kamin ${namen[h.kessel]}: ${meter(h.abstandFirst_m)} vom First entfernt, nicht firstnah (1. BImSchV § 19). Auf weniger als ${meter(h.abstandUnter_m)} an den First rücken${hoeher} oder Nachweis nach VDI 3781 Blatt 4 durch den Schornsteinfeger.`);
     }
     case 'P10': {
       const bedarf = `mind. ${cm2(h.noetig_cm2)} bei ${kw(h.leistung_kw)}`;

@@ -11,7 +11,7 @@ import { rauchrohre, kaminZumFirst } from './rauchrohr.js';
 /**
  * @typedef {{ nr: 'P8', kessel: number, mit: 'geraet' | 'innenwand' | 'aussenwand', index: number | null }
  *   | { nr: 'P9', kessel: number } | { nr: 'P16', kessel: number } | { nr: 'P17', kessel: number }
- *   | { nr: 'P18', kessel: number, abstandFirst_m: number, muendungAb_m: number | null }
+ *   | { nr: 'P18', kessel: number, abstandFirst_m: number, abstandUnter_m: number, muendungAb_m: number | null }
  *   | { nr: 'P10', art: 'beide' | 'zuluft' | 'abluft', noetig_cm2: number, leistung_kw: number }
  *   | { nr: 'P11', art: 'zuluft' | 'abluft', ist_cm2: number, noetig_cm2: number, leistung_kw: number }
  *   | { nr: 'P14', oeffnung: number } | { nr: 'P15', oeffnung: number, hoehe_m: number, lichteHoehe_m: number }} Bauhinweis
@@ -78,8 +78,8 @@ export function bauhinweise(konfig) {
     const kw = eintrag(liste[r.kessel].modell).leistung_kw.wert;
     if (kw > P9_AB_KW) hinweise.push({ nr: kw > P17_AB_KW ? 'P17' : 'P9', kessel: r.kessel });
     if (r.rohr === null) hinweise.push({ nr: 'P16', kessel: r.kessel });
-    const { abstandFirst_m, firstnah, muendungAb_m } = kaminZumFirst(konfig, r.kamin);
-    if (!firstnah) hinweise.push({ nr: 'P18', kessel: r.kessel, abstandFirst_m, muendungAb_m });
+    const { firstnah, ...lage } = kaminZumFirst(konfig, r.kamin);
+    if (!firstnah) hinweise.push({ nr: 'P18', kessel: r.kessel, ...lage });
   }
   hinweise.push(...luftHinweise(konfig));
   const lagen = oeffnungenListe(konfig).map((_, i) => oeffnungLage(konfig, i));
