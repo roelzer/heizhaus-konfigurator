@@ -445,3 +445,4 @@ Wird automatisch geschrieben. Jede Zeile: Zeit, Agent, was er bekommen bzw. geme
 | 2026-12-21 | reviewer (paket, sonnet) | PR 16 Flachdach + PV | 🔴 Code korrekt; fehlende Tests (behoben), Abnahme-Freigabe offen (Simon), ARCHITEKTUR nachziehen |
 | 2026-12-21 | reviewer (paket, sonnet) | geneigtes Dach 5° + PV parallel/Ost-West | 🟡 Geometrie/Orientierung/Volumen nachgerechnet korrekt; Kaminhöhe rechnet noch mit Attika 0,5 m, ein paar veraltete Kommentare |
 | 2026-12-21 | tester | Tests an geneigtes Dach + PV parallel/Ost-West | 🟢 71 rote Tests umgestellt (Sollwerte von Hand), volle Suite 1334 grün, 22 Fehlerproben erkannt; Abnahme-Dateien geändert → Prüfsummen neu freigeben; Bericht docs/pruefberichte/tests-geneigtes-dach-2026-12-21.md |
+| 2026-12-21 | reviewer (leicht, sonnet) | PR 17 Andocken + Verteiler aus der Planung | 🟢 keine Befunde; Rundweg Adresse, Andocken bei Drehen/Spiegeln, fremder Speicher, XSS geprüft |

@@ -4,9 +4,8 @@
 import {
   rasterGrenzen, schalteWand, setzeAlleWaende, aendereRaster, setzeDach, anzahlWaende, setzeLagen, wandLagen,
   geraeteListe, fuegeGeraetEin, fuegeGeraetHinzu, verschiebeGeraet, dreheGeraet, spiegleGeraet, entferneGeraet,
-  setzeRauchrohr,
+  setzeRauchrohr, kantenAbschnitte,
 } from '../logik/konfiguration.js';
-import { setzePv, pvArt } from '../logik/pv-daten.js';
 import { rauchrohre, kaminAbstand } from '../logik/rauchrohr.js';
 import { innenwaendeListe, oeffnungenListe } from '../logik/ausbau-daten.js';
 import { vorschlagMultizyklon, vorschlagAschebehaelter } from '../logik/aufstellung.js';
@@ -24,7 +23,7 @@ import {
 } from './texte.js';
 import {
   TEXT, untertitel, ansageWand, ansageAlleWaende, ansageRaster, projektZaehler, raumhoeheAussenText, ansageLagen,
-  ansageGeraet, ansagePosition, geraeteSchild, auswahlLeisteText, pvHilfeText,
+  ansageGeraet, ansagePosition, geraeteSchild, auswahlLeisteText,
 } from './oberflaechen-texte.js';
 import { modellInfo, typName } from './geraete-auswahl.js';
 import {
@@ -35,12 +34,17 @@ import { erzeugeHeiztechnik } from './heiztechnik-dom.js';
 import { erzeugeAusbauSteuerung } from './ausbau-steuerung.js';
 import { element, symbol } from './dom.js';
 import { liesAdresse, schreibeAdresse } from './adresszeile.js';
+import { erzeugeProjektBereich } from './projekt-dom.js';
+import { projektZeilen } from '../logik/projekt.js';
 import { erzeugeSchema } from './schema-dom.js';
-import { erzeugePvAuswahl } from './pv-dom.js';
+import { erzeugePvSteuerung } from './pv-dom.js';
+import { baueStepper } from './stepper-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
-import { erzeugeVerteilerUebergabe } from './verteiler-knopf.js';
+import { erzeugeVerteilerUebergabe, bieteGeplantenVerteilerAn } from './verteiler-knopf.js';
+import { setzeVerteilerAusPlanung } from '../logik/verteiler-planung.js';
 import { erzeugeAppReiter } from './reiter.js';
+import { erzeugeProgrammkopf, erzeugePanelReiter, erzeugeStatusleiste, erzeugeSchriftfeldDock } from './programmrahmen.js';
 import { erzeugeMeldungsplatz } from './meldung.js';
 import { erzeugeHilfe } from './hilfe.js';
 import { setzeTokenVariablen } from './tokens-css.js';
@@ -99,12 +103,14 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     return knopf;
   }
 
-  const kopfleiste = element('header', { class: 'kopfleiste' }, [
-    erzeugeAppReiter({ holeKonfig: () => konfig }),
-    element('h1', { class: 'titel', text: TEXT.titel }),
-    element('p', { class: 'untertitel', text: untertitel() }),
-    hilfeKnopf('nur-handy'),
-  ]);
+  // Programmkopf (DESIGN §23.2.1): Befehle lösen die vorhandenen Knöpfe aus, damit es je Befehl nur einen Weg gibt.
+  const programmkopf = erzeugeProgrammkopf({
+    titel: element('h1', { class: 'titel', text: TEXT.titel }), appReiter: erzeugeAppReiter({ holeKonfig: () => konfig }),
+    hilfeKnopf: hilfeKnopf('kopf-hilfe'), beiProjekt: () => springeZuSpeichern(),
+    beiOeffnen: () => projektBereich.oeffnen(), beiSpeichern: () => projektBereich.speichern(),
+    ausgabe: { pdf: () => pdfKnopf.click(), png: () => pngKnopf.click(), datei: () => appEl.querySelector('[data-test="heizhaus-datei"]')?.click() },
+  });
+  const kopfleiste = programmkopf.element;
 
   const ansichtEl = element('div', { class: 'ansicht', 'data-test': 'ansicht' });
   const zuruecksetzenKnopf = element('button', {
@@ -135,41 +141,16 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const hinweis = element('p', { class: 'hinweis-text', 'data-test': 'naechster-schritt', 'aria-live': 'polite' });
   const dachKnopf = element('button', { type: 'button', class: 'knopf breit', 'data-test': 'dach-knopf' });
   const dachHinweis = element('p', { class: 'hilfetext', 'data-test': 'dach-hinweis' });
-  const pvAuswahl = erzeugePvAuswahl(idPraefix, (wert) => {
-    if (pvArt(konfig) === wert) return;
-    aendere((k) => setzePv(k, wert), (vorher, nachher) => ({ ansage: pvHilfeText(nachher) }));
-  });
+  const pvAuswahl = erzeugePvSteuerung(idPraefix, () => konfig, aendere);
   const statusleiste = element('section', { class: 'statusleiste' }, [
     element('div', { class: 'hinweisleiste' }, [
-      element('h2', { class: 'hinweis-titel', text: TEXT.naechsterSchritt }),
-      hinweis,
+      element('h2', { class: 'hinweis-titel', text: TEXT.naechsterSchritt }), hinweis,
     ]),
-    dachKnopf,
-    dachHinweis,
-    pvAuswahl.element,
+    dachKnopf, dachHinweis, pvAuswahl.element,
   ]);
 
-  function baueStepper(achse, beschriftung, minusText, plusText) {
-    const { min, max } = grenzen[achse];
-    const labelId = `${idPraefix}-stepper-${achse}`;
-    const label = element('span', { id: labelId, class: 'stepper-beschriftung', text: beschriftung });
-    const minus = element('button', { type: 'button', class: 'knopf sekundaer stepper-knopf', 'data-test': `raster-${achse}-minus`, 'aria-label': minusText, text: '–' });
-    const plus = element('button', { type: 'button', class: 'knopf sekundaer stepper-knopf', 'data-test': `raster-${achse}-plus`, 'aria-label': plusText, text: '+' });
-    const wert = element('span', {
-      class: 'stepper-wert',
-      role: 'spinbutton',
-      tabindex: '0',
-      'data-test': `raster-${achse}-wert`,
-      'aria-labelledby': labelId,
-      'aria-valuemin': min,
-      'aria-valuemax': max,
-    });
-    const mass = element('span', { class: 'stepper-mass' });
-    const el = element('div', { class: 'stepper' }, [label, element('div', { class: 'stepper-zeile' }, [minus, wert, plus]), mass]);
-    return { el, minus, plus, wert, mass, min, max };
-  }
-  const stepperX = baueStepper('x', TEXT.stepperLaenge, TEXT.laengeVerringern, TEXT.laengeErhoehen);
-  const stepperZ = baueStepper('z', TEXT.stepperBreite, TEXT.breiteVerringern, TEXT.breiteErhoehen);
+  const stepperX = baueStepper(idPraefix, grenzen.x, 'x', TEXT.stepperLaenge, TEXT.laengeVerringern, TEXT.laengeErhoehen);
+  const stepperZ = baueStepper(idPraefix, grenzen.z, 'z', TEXT.stepperBreite, TEXT.breiteVerringern, TEXT.breiteErhoehen);
   const lagenLabelId = `${idPraefix}-lagen`;
   const lagenKnoepfe = [1, 2].map((anzahl) => element('button', {
     type: 'button',
@@ -228,7 +209,11 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const pngKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'png-knopf' });
   const pdfKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'pdf-knopf' });
   const exportHinweis = element('p', { class: 'hilfetext' });
-  const verteilerUebergabe = erzeugeVerteilerUebergabe({ holeKonfig: () => konfig });
+  const verteilerUebergabe = erzeugeVerteilerUebergabe({ holeKonfig: () => konfig, beiEinsetzen: setzeGeplantenVerteiler });
+  const projektBereich = erzeugeProjektBereich({
+    idPraefix, holeKonfig: () => konfig, holeProjektname: () => projektname, beiOeffnen: (p) => oeffneProjekt(p),
+    beiAenderung: () => zeigeRahmen(),
+  });
   const speichernAbschnitt = element('section', { class: 'abschnitt' }, [
     element('h2', { class: 'abschnitt-titel', text: TEXT.abschnittSpeichern }),
     element('label', { class: 'feld-beschriftung' }, [
@@ -241,6 +226,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     ]),
     element('div', { class: 'export-knoepfe' }, [pngKnopf, pdfKnopf]),
     exportHinweis,
+    projektBereich.element,
     verteilerUebergabe.element,
   ]);
 
@@ -263,15 +249,20 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     melde: (meldung) => meldungen.zeige(meldung),
     sage: (text) => { ansage.textContent = text; },
     zeigeNeu: () => zeigeAuswahl(),
-    beiAuswahl: () => { ausgewaehlt = null; rauchrohrGewaehlt = null; },
+    beiAuswahl: () => { ausgewaehlt = null; rauchrohrGewaehlt = null; panel.zeige('innenausbau'); },
     beiZuSpeichern: () => springeZuSpeichern(),
   });
   const schriftfeld = erzeugeSchriftfeld();
-  const bedienleiste = element('aside', { class: 'bedienleiste' }, [
-    statusleiste, bodenplatte, waendeAbschnitt, speichernAbschnitt, heiztechnik.element, ausbau.element,
+  const schriftDock = erzeugeSchriftfeldDock();
+  const panel = erzeugePanelReiter([
+    { schluessel: 'huelle', name: 'Hülle', inhalt: [bodenplatte, waendeAbschnitt, speichernAbschnitt] },
+    { schluessel: 'heiztechnik', name: 'Heiztechnik', inhalt: [heiztechnik.element] },
+    { schluessel: 'innenausbau', name: 'Innenausbau', inhalt: [ausbau.element] },
   ]);
+  const bedienleiste = element('aside', { class: 'bedienleiste' }, [statusleiste, panel.leiste, panel.inhalt]);
+  const programmStatus = erzeugeStatusleiste({ untertitel: untertitel(), beiPruefhinweisen: () => panel.zeige('heiztechnik') });
   const ansage = element('p', { class: 'ansage nur-vorleser', 'aria-live': 'polite' });
-  const appEl = element('div', { class: 'app' }, [kopfleiste, buehne, bedienleiste, ansage, hilfe.element]);
+  const appEl = element('div', { class: 'app' }, [kopfleiste, buehne, bedienleiste, programmStatus.element, ansage, hilfe.element]);
   wurzel.replaceChildren(appEl);
 
   // ---------- Anordnung (DESIGN.md §3) ----------
@@ -291,8 +282,11 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     if (neu === aktuelleAnordnung) return false;
     aktuelleAnordnung = neu;
     appEl.dataset.layout = neu;
-    if (neu === 'desktop') buehne.append(schriftfeld.element);
-    else if (neu === 'niedrig') bedienleiste.prepend(schriftfeld.element);
+    // §23: am Desktop schwebt der nächste Schritt als Band in der 3D-Fläche, das Schriftfeld ist im Panel angedockt.
+    if (neu === 'desktop') { buehne.append(statusleiste); bedienleiste.append(schriftDock.mit(schriftfeld.element)); return true; }
+    schriftDock.element.remove();
+    bedienleiste.prepend(statusleiste);
+    if (neu === 'niedrig') bedienleiste.prepend(schriftfeld.element);
     else statusleiste.after(schriftfeld.element);
     return true;
   }
@@ -354,6 +348,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     }
     const grund = { laden: TEXT.exportLaden, keinWebgl: TEXT.exportOhne3d, verloren: TEXT.exportOhne3d, bereit: null };
     zeigeHinweis(exportHinweis, grund[ansichtZustand]);
+    zeigeRahmen(); // Ausgabe-Menü im Kopf: PDF/PNG erst mit fertiger 3D-Ansicht
   }
 
   function zeigeHinweis(el, text) {
@@ -419,6 +414,13 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     zeigeStepper(stepperZ, konfig.rasterZ, s.plattenBreite_m);
     zeigeAnsichtsBedienung();
     zeigeExport();
+    zeigeRahmen();
+  }
+
+  function zeigeRahmen() {
+    panel.zaehler('heiztechnik', programmStatus.zeige(konfig));
+    panel.punkt('huelle', anzahlWaende(konfig) < kantenAbschnitte(konfig).length);
+    programmkopf.zeige({ projektname, kopf: projektBereich.holeKopf(), stand: projektBereich.stand(), exportMoeglich: ansichtZustand === 'bereit' });
   }
 
   // ---------- Änderungen ----------
@@ -542,7 +544,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     if (index === ausgewaehlt) return;
     ausgewaehlt = index;
     if (index !== null) rauchrohrGewaehlt = null;
-    if (index !== null) ausbau.hebeAuf();
+    if (index !== null) { ausbau.hebeAuf(); panel.zeige('heiztechnik'); }
     zeigeAuswahl();
     if (index !== null) ansage.textContent = ansageGeraet('ausgewaehlt', geraetTyp(konfig, index));
   }
@@ -575,6 +577,20 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     }
     if (ergebnis.konfig === konfig) return true;
     return aendere(() => ergebnis.konfig, rueckmeldung);
+  }
+
+  /** Verteiler aus dem Reiter „Verteiler“ mit seinen echten Maßen ins Heizhaus (Simon, 21.12.2026). */
+  function setzeGeplantenVerteiler(geplant) {
+    const typ = 'Verteiler';
+    geraeteAktion('einsetzen', typ, (k) => {
+      const ergebnis = setzeVerteilerAusPlanung(k, geplant.masse);
+      if (ergebnis.ok) ausgewaehlt = ergebnis.index;
+      return ergebnis;
+    }, (vorher) => ({
+      meldung: { nr: 'M17', art: 'erfolg', text: 'Verteiler aus der Planung steht im Heizhaus. Ziehen Sie ihn an seinen Platz.' },
+      aktion: { text: TEXT.rueckgaengig, beiKlick: () => aendere(() => vorher) },
+      ansage: ansageGeraet('eingesetzt', typ),
+    }));
   }
 
   function setzeGeraetEin(modell) {
@@ -700,6 +716,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   }
 
   function springeZuSpeichern() {
+    panel.zeige('huelle');
     // scrollIntoView gibt es nicht in jedem Umfeld (Test-DOM); focus() scrollt im Browser ohnehin.
     if (typeof speichernAbschnitt.scrollIntoView === 'function') speichernAbschnitt.scrollIntoView({ block: 'start' });
     projektEingabe.focus();
@@ -738,6 +755,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     projektname = normiereProjektname(projektEingabe.value);
     projektZaehlerEl.textContent = projektZaehler(projektEingabe.value.length);
     schriftfeld.zeige(konfig, projektname, new Date());
+    zeigeRahmen();
   });
 
   async function exportieren(art) {
@@ -747,7 +765,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     const datum = new Date();
     try {
       const dateiname = exportDateiname(art, konfig.rasterX, konfig.rasterZ, datum);
-      const zusatz = exportZusatz(konfig, TEXT.pruefgrenzen);
+      const zusatz = exportZusatz(konfig, TEXT.pruefgrenzen, projektZeilen(projektBereich.holeKopf()));
       await exportiere(
         art,
         ansicht.bildAufnehmen(exportAufnahmeVorgabe(inhaltAusZusatz(zusatz))),
@@ -869,6 +887,14 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     if (meldung !== null) meldungen.zeige(meldung);
   }
 
+  /** Projektdatei geöffnet: Projektname setzen, Heizhaus wie einen Link übernehmen (gleiche Prüfung, gleiche Meldung). */
+  function oeffneProjekt({ projektname: name, adresse }) {
+    projektEingabe.value = name;
+    projektname = normiereProjektname(name);
+    projektZaehlerEl.textContent = projektZaehler(name.length);
+    uebernimmAdresse(adresse);
+  }
+
   // Eine Oberfläche, deren Wurzel nicht mehr im Dokument hängt, darf die Adresse nicht mehr umschreiben.
   window.addEventListener('hashchange', () => {
     if (wurzel.isConnected) uebernimmAdresse(liesAdresse());
@@ -883,6 +909,9 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   ordneAn();
   starteAnsicht();
   uebernimmAdresse(start);
+  projektBereich.merkeStand();
+  zeigeRahmen();
+  bieteGeplantenVerteilerAn(geraeteListe(konfig), meldungen, setzeGeplantenVerteiler);
 
   return {
     holeKonfiguration: () => konfig,

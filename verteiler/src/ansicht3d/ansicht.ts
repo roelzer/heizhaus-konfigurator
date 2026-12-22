@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { detailForm, type MatArt } from './details';
+import { bauteilAusTreffer, fasseZusammen } from './zusammenfassen';
 import { eingepasst, passendesModell, type TeilModell } from './teilmodelle';
-import type { Aufbau, Koerper } from '../kern/aufbau';
-import { AUSWAHL_FARBE, BODEN_FARBE, HINTERGRUND, ROLLEN_FARBE, ROLLEN_FARBE_STAHL, WERKSTOFF, type Farbschema } from './farben';
+import type { Aufbau, Koerper, Rolle } from '../kern/aufbau';
+import { skalenTextur } from './skalen';
+import { AUSWAHL_FARBE, AUSWAHL_LEUCHTEN, BODEN_FARBE, HINTERGRUND, LACK, OHNE_KANTE, ROLLEN_FARBE, ROLLEN_FARBE_STAHL, ROLLEN_STAHL_OBERFLAECHE, SAMMLER_STAHL, WERKSTOFF, type Farbschema } from './farben';
 
 export type Blick = 'iso' | 'vorne' | 'oben' | 'seite';
 const MM = 0.001; // Szene in Metern
@@ -40,8 +42,10 @@ export class VerteilerAnsicht {
   private umgebung: THREE.Texture;
   private teilmodelle: TeilModell[] = [];
   private hervorCache = new Map<THREE.Material, THREE.Material>();
-  private sonne = new THREE.DirectionalLight(0xffffff, 1.5);
-  private schattenBoden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16, depthWrite: false }));
+  private sonne = new THREE.DirectionalLight(0xffffff, 2.2);
+  /** Gegenlicht ohne Schatten: helle Kante an den Silhouetten, löst die Figur vom Hintergrund (DESIGN-3D V2) */
+  private gegenlicht = new THREE.DirectionalLight(0xdfe8ff, 0.7);
+  private schattenBoden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.28, depthWrite: false }));
 
   constructor(private behaelter: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -57,24 +61,25 @@ export class VerteilerAnsicht {
     this.steuerung.enableDamping = true;
     this.steuerung.screenSpacePanning = true;
 
-    // Licht wie in einer hellen Halle: Umgebungsreflexe (Metall glänzt), weiche Schatten, filmische Tonwerte
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    // Licht wie in einer hellen Halle: Umgebungsreflexe (Metall glänzt), weiche Schatten; neutrale Tonwerte,
+    // damit Herstellerfarben (grün, gelb, rot) farbtreu bleiben (DESIGN-3D V2)
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.umgebung = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
     this.szene.environment = this.umgebung;
-    this.szene.environmentIntensity = 0.85;
-    this.szene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.55));
-    this.sonne.position.set(4, 9, 6);
+    this.szene.environmentIntensity = 0.8;
+    this.szene.add(new THREE.HemisphereLight(0xffffff, 0x6b7580, 0.5));
+    this.sonne.position.set(-3, 8, 6);
     this.sonne.castShadow = true;
     this.sonne.shadow.mapSize.set(2048, 2048);
     this.sonne.shadow.bias = -0.0004;
     this.sonne.shadow.normalBias = 0.02;
-    this.sonne.shadow.radius = 4;
-    this.szene.add(this.sonne, this.sonne.target);
+    this.sonne.shadow.radius = 3;
+    this.szene.add(this.sonne, this.sonne.target, this.gegenlicht, this.gegenlicht.target);
     this.schattenBoden.rotation.x = -Math.PI / 2;
     this.schattenBoden.position.y = 0.0005;
     this.schattenBoden.receiveShadow = true;
@@ -120,6 +125,8 @@ export class VerteilerAnsicht {
     leere(this.beschriftungGruppe);
     // Schema „Stahl“ zeigt wie der Werkstattplan den blanken Stahl: Dämmung ausgeblendet (sie steht im Modell und in der Stückliste)
     for (const k of aufbau.koerper) if (!(this.farbschema === 'stahl' && k.rolle === 'daemmung')) this.verteilerGruppe.add(this.netz(k));
+    // Wenige große Netze statt hunderter kleiner, dazu Plan-Kantenlinien (DESIGN-3D V0, V1)
+    fasseZusammen(this.verteilerGruppe, auswahl, AUSWAHL_FARBE);
     this.schattenAnpassen(aufbau);
     for (const b of aufbau.beschriftungen) {
       const s = textSprite(b.text, b.bauteil === auswahl);
@@ -162,17 +169,21 @@ export class VerteilerAnsicht {
   }
 
   /** Lackierter Stahl für Rohre und Gehäuse in der Rollenfarbe; Dämmung als Alu-Mantel durchscheinend */
-  private material(farbe: number, rolle: string, gewaehlt: boolean): THREE.Material {
-    const key = `${farbe}-${rolle}-${gewaehlt}`;
+  private material(farbe: number, rolle: string, gewaehlt: boolean, sammler = false): THREE.Material {
+    const key = `${farbe}-${rolle}-${gewaehlt}-${sammler}`;
     let m = this.materialCache.get(key);
     if (!m) {
       const daemm = rolle === 'daemmung';
       const gestell = rolle === 'gestell';
+      // Schema „Stahl“: Rohr, Sammler, Flansch, Armatur und Gestell in eigenen Grautönen und Oberflächen (DESIGN-3D V2)
+      const stahl = this.farbschema === 'stahl' ? (sammler ? SAMMLER_STAHL : ROLLEN_STAHL_OBERFLAECHE[rolle as Rolle]) : undefined;
+      // Auswahl: Teil bleibt in seiner Farbe, leuchtet leicht und bekommt gelbe Kanten (statt gelb übermalt)
       m = new THREE.MeshStandardMaterial({
-        color: gewaehlt && !daemm ? AUSWAHL_FARBE : farbe,
-        metalness: daemm ? 0.75 : gestell ? 0.7 : 0.25, roughness: daemm ? 0.38 : gestell ? 0.42 : 0.42,
+        color: stahl?.farbe ?? farbe,
+        metalness: stahl?.metall ?? (daemm ? 0.75 : gestell ? 0.7 : 0.25), roughness: stahl?.rauheit ?? (daemm ? 0.38 : 0.42),
         transparent: daemm, opacity: daemm ? 0.32 : 1, depthWrite: !daemm,
-        emissive: gewaehlt && !daemm ? 0x332200 : 0x000000,
+        emissive: gewaehlt && !daemm ? AUSWAHL_LEUCHTEN : 0x000000,
+        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
       });
       this.materialCache.set(key, m);
     }
@@ -185,10 +196,15 @@ export class VerteilerAnsicht {
     let m = this.materialCache.get(key);
     if (!m) {
       const w = WERKSTOFF[art];
-      m = new THREE.MeshStandardMaterial({
+      const werte = {
         color: w.farbe, metalness: w.metall, roughness: w.rauheit,
-        emissive: gewaehlt ? 0x664400 : (w.leuchten ?? 0x000000),
-      });
+        emissive: gewaehlt ? AUSWAHL_LEUCHTEN : (w.leuchten ?? 0x000000),
+        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+      };
+      // Lackglanz auf Pumpen, Behältern und Griffen (DESIGN-3D V2)
+      m = LACK.has(art) ? new THREE.MeshPhysicalMaterial({ ...werte, clearcoat: 0.5, clearcoatRoughness: 0.25 }) : new THREE.MeshStandardMaterial(werte);
+      if (art === 'skalaThermo' || art === 'skalaMano') (m as THREE.MeshStandardMaterial).map = skalenTextur(art === 'skalaThermo' ? 'thermo' : 'mano');
+      if (OHNE_KANTE.has(art)) m.userData.ohneKante = true;
       this.materialCache.set(key, m);
     }
     return m;
@@ -217,14 +233,16 @@ export class VerteilerAnsicht {
     this.verteilerGruppe.updateMatrixWorld(true);
     const welt = mitte.clone().applyMatrix4(this.verteilerGruppe.matrixWorld);
     this.sonne.target.position.copy(welt);
-    this.sonne.position.copy(welt).add(new THREE.Vector3(3, 9, 5));
+    this.sonne.position.copy(welt).add(new THREE.Vector3(-3, 8, 6));
+    this.gegenlicht.target.position.copy(welt);
+    this.gegenlicht.position.copy(welt).add(new THREE.Vector3(4, 5, -7));
     this.schattenBoden.scale.set(r * 4, r * 4, 1);
     this.schattenBoden.position.set(welt.x, 0.0005, welt.z);
   }
 
   private netz(k: Koerper): THREE.Object3D {
     const gewaehlt = this.auswahl !== null && k.bauteil === this.auswahl;
-    const mat = this.material((this.farbschema === 'stahl' ? ROLLEN_FARBE_STAHL : ROLLEN_FARBE)[k.rolle], k.rolle, gewaehlt);
+    const mat = this.material((this.farbschema === 'stahl' ? ROLLEN_FARBE_STAHL : ROLLEN_FARBE)[k.rolle], k.rolle, gewaehlt, k.bauteil.startsWith('sammler'));
     if (k.teil && this.teilmodelle.length) {
       const m = passendesModell(this.teilmodelle, k.teil);
       if (m && k.teil.neben) return new THREE.Group(); // steckt schon im Herstellermodell
@@ -242,10 +260,16 @@ export class VerteilerAnsicht {
       }
     }
     const detail = detailForm(k, (art) => (art === 'grund' ? mat : this.werkstoff(art, gewaehlt)));
+    if (detail && k.form === 'sieb') this.siebSchraeg(detail, k);
     if (detail) {
       detail.traverse((o) => {
         o.userData.bauteil = k.bauteil;
-        if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; }
+        const netz = o as THREE.Mesh;
+        if (!netz.isMesh) return;
+        // Nur Teile über 30 mm werfen Schatten (Schrauben, Muttern, Zeiger nicht) – spart den Schattenpass (DESIGN-3D V0)
+        netz.geometry.computeBoundingSphere();
+        netz.castShadow = (netz.geometry.boundingSphere?.radius ?? 1) * 2 > 0.03;
+        netz.receiveShadow = true;
       });
       return detail;
     }
@@ -265,6 +289,26 @@ export class VerteilerAnsicht {
     if (k.rolle === 'daemmung') mesh.renderOrder = 2;
     else { mesh.castShadow = true; mesh.receiveShadow = true; }
     return mesh;
+  }
+
+  /**
+   * Schmutzfänger in Y-Form (DESIGN-3D V7): Den Siebstutzen um 45° zur Abströmseite neigen, Drehpunkt auf der
+   * Rohrachse. Ohne passenden Schmutzfänger-Körper bleibt er senkrecht. Nur Darstellung, die Hülle bleibt.
+   */
+  private siebSchraeg(g: THREE.Group, k: Koerper) {
+    if (k.art !== 'zylinder' || !this.aufbau) return;
+    const koerper = this.aufbau.koerper.find((x) => x.bauteil === k.bauteil && x.form === 'schmutzfaenger');
+    if (!koerper || koerper.art !== 'zylinder' || koerper.achse === k.achse) return;
+    const einheit = (achse: 'x' | 'y' | 'z', r: number) => new THREE.Vector3(achse === 'x' ? r : 0, achse === 'y' ? r : 0, achse === 'z' ? r : 0);
+    const stutzen = einheit(k.achse, k.richtung ?? 1);
+    const fluss = einheit(koerper.achse, koerper.richtung ?? 1);
+    const achse = new THREE.Vector3().crossVectors(stutzen, fluss).normalize();
+    const drehung = new THREE.Quaternion().setFromAxisAngle(achse, Math.PI / 4);
+    const drehpunkt = new THREE.Vector3(...k.mitte).multiplyScalar(MM);
+    const i = k.achse === 'x' ? 0 : k.achse === 'y' ? 1 : 2;
+    drehpunkt.setComponent(i, koerper.mitte[i] * MM);
+    g.position.sub(drehpunkt).applyQuaternion(drehung).add(drehpunkt);
+    g.quaternion.premultiply(drehung);
   }
 
   blick(b: Blick) {
@@ -334,6 +378,7 @@ export class VerteilerAnsicht {
     const r = this.renderer.domElement.getBoundingClientRect();
     const zeiger = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const strahl = new THREE.Raycaster();
+    strahl.params.Line.threshold = 0.005; // Kantenlinien zählen ohnehin nicht, nur kurz prüfen
     strahl.setFromCamera(zeiger, this.kamera);
     if (this.bodenKlick) {
       const planTreffer = strahl.intersectObjects(this.planGruppe.children, true).find((t) => t.object.visible && !(t.object instanceof THREE.LineSegments) && !(t.object instanceof THREE.Points));
@@ -342,10 +387,11 @@ export class VerteilerAnsicht {
       return;
     }
     const treffer = strahl.intersectObjects(this.verteilerGruppe.children, true).find((t) => {
+      if (!(t.object as THREE.Mesh).isMesh) return false; // Kantenlinien zählen nicht
       const m = (t.object as THREE.Mesh).material as THREE.Material;
       return !m.transparent;
     });
-    const bauteil = (treffer?.object.userData.bauteil as string | undefined) ?? null;
+    const bauteil = treffer ? bauteilAusTreffer(treffer) : null;
     this.beiAuswahl(bauteil);
   };
 
@@ -384,6 +430,7 @@ export class VerteilerAnsicht {
     this.schattenBoden.geometry.dispose();
     (this.schattenBoden.material as THREE.Material).dispose();
     this.sonne.dispose();
+    this.gegenlicht.dispose();
     this.steuerung.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -398,6 +445,7 @@ export function leere(g: THREE.Object3D) {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
       const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (o.userData.kanten && mat && !Array.isArray(mat)) mat.dispose();
       if (o instanceof THREE.Sprite && mat && !Array.isArray(mat)) {
         (mat as THREE.SpriteMaterial).map?.dispose();
         mat.dispose();
@@ -407,26 +455,33 @@ export function leere(g: THREE.Object3D) {
 }
 
 function textSprite(text: string, hervor: boolean): THREE.Sprite {
+  // Doppelt aufgelöst gezeichnet, damit die Schrift auch vergrößert scharf bleibt (DESIGN-3D §4)
+  const f = 2 * Math.min(2, Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1));
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
-  const font = '600 44px "IBM Plex Sans", "Segoe UI", sans-serif';
+  const font = `600 ${22 * f}px "IBM Plex Sans", "Segoe UI", sans-serif`;
   ctx.font = font;
-  const b = Math.ceil(ctx.measureText(text).width) + 40;
+  const hoehe = 36 * f;
+  const b = Math.ceil(ctx.measureText(text).width) + 20 * f;
   c.width = b;
-  c.height = 72;
+  c.height = hoehe;
   ctx.font = font;
   ctx.fillStyle = hervor ? '#F2B134' : 'rgba(255,255,255,0.92)';
   ctx.beginPath();
-  ctx.roundRect(0, 0, b, 72, 16);
+  ctx.roundRect(f / 2, f / 2, b - f, hoehe - f, 8 * f);
   ctx.fill();
+  ctx.strokeStyle = '#C9D0D6';
+  ctx.lineWidth = f;
+  ctx.stroke();
   ctx.fillStyle = '#14212B';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 20, 38);
+  ctx.fillText(text, 10 * f, hoehe / 2 + f);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   const h = 0.11;
-  s.scale.set((h * b) / 72, h, 1);
+  s.scale.set((h * b) / hoehe, h, 1);
   s.renderOrder = 10;
   return s;
 }

@@ -1,6 +1,6 @@
 // Auswahl der PV-Module auf dem Dach (2026-12-21): drei Knöpfe als Optionsgruppe (keine / Parallel / Ost-West)
 // mit Hilfetext. Nur sichtbar, wenn das Dach drauf ist; geändert wird über den Rückruf der Oberfläche.
-import { pvArt } from '../logik/pv-daten.js';
+import { pvArt, setzePv } from '../logik/pv-daten.js';
 import { TEXT, PV_WAHL, pvHilfeText } from './oberflaechen-texte.js';
 import { element } from './dom.js';
 
@@ -46,4 +46,18 @@ export function erzeugePvAuswahl(idPraefix, beiWahl) {
   }
 
   return { element: block, zeige };
+}
+
+/**
+ * PV-Auswahl samt Änderung des Modells: wählt der Nutzer eine andere Art, ändert `aendere` die Konfiguration und
+ * sagt den Hilfetext an (ausgelagert aus app.js wegen deren Zeilengrenze).
+ * @param {string} idPraefix
+ * @param {() => import('../logik/konfiguration.js').Konfiguration} gibKonfig
+ * @param {(aenderung: Function, ansage: Function) => void} aendere  `aendere` der Oberfläche
+ */
+export function erzeugePvSteuerung(idPraefix, gibKonfig, aendere) {
+  return erzeugePvAuswahl(idPraefix, (wert) => {
+    if (pvArt(gibKonfig()) === wert) return;
+    aendere((k) => setzePv(k, wert), (vorher, nachher) => ({ ansage: pvHilfeText(nachher) }));
+  });
 }

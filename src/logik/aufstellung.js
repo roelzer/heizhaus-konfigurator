@@ -5,6 +5,12 @@
 import { wandLaenge_m, wandDicke_m, lichteHoeheEineLage_m, achsToleranz_m } from '../masse.js';
 import { eintrag, modelle } from '../katalog/katalog.js';
 import { innenwaendeListe, innenwandRechteck, rechteckeUeberlappen } from './ausbau-daten.js';
+import {
+  COS, SIN, mm, ganz, rechteck, halbMasse, lokalZuWelt, weltZuLokal, lokalesRechteck, geraetGrundflaeche, geraetMasse_mm,
+} from './geraet-geometrie.js';
+import { partnerVon, sindAngedockt, unterkante_m } from './andocken.js';
+
+export { lokalZuWelt, weltZuLokal, geraetGrundflaeche, geraetMasse_mm };
 
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
 /** @typedef {import('./konfiguration.js').Geraet} Geraet */
@@ -14,8 +20,6 @@ import { innenwaendeListe, innenwandRechteck, rechteckeUeberlappen } from './aus
 const TOLERANZ_M = 1e-9;
 /** Rundungsreserve beim Umrechnen von Metern in ganze Dezimeter (AE-26). */
 const RUNDUNG = 1e-6;
-const COS = [1, 0, -1, 0];
-const SIN = [0, 1, 0, -1];
 const NR_REIHENFOLGE = { P1: 1, P2: 2, P3: 3, P4: 4, P5: 5, P6: 6 };
 
 const KEINE_GERAETE = Object.freeze([]);
@@ -49,14 +53,6 @@ export function lichteHoehe_m(konfig) {
 
 // ---------------------------------------------------------------- Grundbausteine
 
-const mm = (feld) => feld.wert / 1000;
-/** Vermeidet −0 (sonst unterscheiden sich 0 und −0 in Vergleichen und Adressen). */
-const ganz = (zahl) => zahl + 0;
-
-function rechteck(minX_m, maxX_m, minZ_m, maxZ_m) {
-  return Object.freeze({ minX_m, maxX_m, minZ_m, maxZ_m });
-}
-
 function pruefeIndex(liste, index) {
   if (!Number.isInteger(index) || index < 0 || index >= liste.length) {
     throw new RangeError(`Es gibt kein Gerät mit der Nummer ${String(index)} (vorhanden: ${liste.length}).`);
@@ -77,67 +73,6 @@ function plattenflaeche(konfig) {
 export function innenflaeche(konfig) {
   const platte = plattenflaeche(konfig);
   return rechteck(platte.minX_m + wandDicke_m, platte.maxX_m - wandDicke_m, platte.minZ_m + wandDicke_m, platte.maxZ_m - wandDicke_m);
-}
-
-const HALBMASSE = new Map();
-
-/** Lokale Halbmaße der Grundfläche: x entlang der Gerätelänge, z entlang der Breite (AE-30, AE-36). */
-function halbMasse(modell) {
-  let masse = HALBMASSE.get(modell);
-  if (masse === undefined) {
-    const e = eintrag(modell);
-    masse = e.typ === 'kessel'
-      ? { hx_m: Math.max(mm(e.aufstellLaenge_mm), mm(e.laenge_mm)) / 2, hz_m: mm(e.aufstellBreite_mm) / 2 }
-      : { hx_m: mm(e.laenge_mm) / 2, hz_m: mm(e.breite_mm) / 2 };
-    HALBMASSE.set(modell, masse);
-  }
-  return masse;
-}
-
-/**
- * Lokaler Punkt des Geräts → Welt (three.js rotation.y; gespiegelt kehrt lokal z um).
- * @param {Geraet} g
- * @param {number} lx_m  entlang der Gerätelänge, +x = Gebläse-Ende
- * @param {number} lz_m  quer
- * @returns {{ x_m: number, z_m: number }}
- */
-export function lokalZuWelt(g, lx_m, lz_m) {
-  const i = g.drehung / 90;
-  const z_m = g.gespiegelt ? -lz_m : lz_m;
-  return { x_m: g.x_dm / 10 + lx_m * COS[i] + z_m * SIN[i], z_m: g.z_dm / 10 - lx_m * SIN[i] + z_m * COS[i] };
-}
-
-/**
- * Welt → lokaler Punkt des Geräts (Umkehrung von lokalZuWelt).
- * @param {Geraet} g
- * @param {number} x_m
- * @param {number} z_m
- * @returns {{ x_m: number, z_m: number }}
- */
-export function weltZuLokal(g, x_m, z_m) {
-  const i = g.drehung / 90;
-  const dx_m = x_m - g.x_dm / 10;
-  const dz_m = z_m - g.z_dm / 10;
-  const lz_m = dx_m * SIN[i] + dz_m * COS[i];
-  return { x_m: dx_m * COS[i] - dz_m * SIN[i], z_m: g.gespiegelt ? -lz_m : lz_m };
-}
-
-/** Lokales Rechteck des Geräts als Rechteck in Welt-Koordinaten (Drehungen in 90°-Schritten bleiben Rechtecke). */
-function lokalesRechteck(g, x0_m, x1_m, z0_m, z1_m) {
-  const ecken = [[x0_m, z0_m], [x0_m, z1_m], [x1_m, z0_m], [x1_m, z1_m]].map(([x, z]) => lokalZuWelt(g, x, z));
-  const xs = ecken.map((p) => p.x_m);
-  const zs = ecken.map((p) => p.z_m);
-  return rechteck(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
-}
-
-/**
- * Grundfläche eines Geräts in Welt-Koordinaten (Kessel: Aufstellmaß, AE-30/AE-36).
- * @param {Geraet} geraet
- * @returns {Rechteck}
- */
-export function geraetGrundflaeche(geraet) {
-  const { hx_m, hz_m } = halbMasse(geraet.modell);
-  return lokalesRechteck(geraet, -hx_m, hx_m, -hz_m, hz_m);
 }
 
 /** Überschneidung zweier Rechtecke (mehr als die Toleranz tief), sonst null. */
@@ -182,14 +117,20 @@ export function pruefeLage(konfig, index, geraet) {
     if (rechteckeUeberlappen(flaeche, innenwandRechteck(innenwaende[w]))) return { ok: false, grund: 'wand', mit: w };
   }
   const liste = geraeteListe(konfig);
+  // Angedockte Teile dürfen übereinander liegen (Förderschnecke auf ihrer Zellenradschleuse).
+  const stelle = index ?? liste.length;
+  let probe = null;
   for (let j = 0; j < liste.length; j += 1) {
-    if (j !== index && schneide(flaeche, geraetGrundflaeche(liste[j])) !== null) return { ok: false, grund: 'geraet', mit: j };
+    if (j === index || schneide(flaeche, geraetGrundflaeche(liste[j])) === null) continue;
+    if (probe === null) probe = index === null ? [...liste, geraet] : liste.map((g, i) => (i === index ? geraet : g));
+    if (!sindAngedockt(probe, stelle, j)) return { ok: false, grund: 'geraet', mit: j };
   }
   return { ok: true };
 }
 
-function neuesGeraet(modell, x_dm, z_dm, drehung) {
-  return Object.freeze({ modell, x_dm: ganz(x_dm), z_dm: ganz(z_dm), drehung, gespiegelt: false });
+function neuesGeraet(modell, x_dm, z_dm, drehung, masse = undefined) {
+  const g = { modell, x_dm: ganz(x_dm), z_dm: ganz(z_dm), drehung, gespiegelt: false };
+  return Object.freeze(masse === undefined ? g : { ...g, masse });
 }
 
 /** Kleinstes Rechteck um alle Wartungsflächen eines Kessels, der bei (0, 0) steht (Versatz zur Kesselmitte). */
@@ -238,9 +179,10 @@ function koennteWartungStoeren(kandidat, istKessel, bestehendeBereiche) {
  * Warnung P1/P6, sonst die erste kollisionsfreie.
  * @param {Konfiguration} konfig
  * @param {string} modell
+ * @param {{ laenge_cm: number, breite_cm: number, hoehe_cm: number }} [masse]  eigene Maße (Verteiler aus der Planung)
  * @returns {{ x_dm: number, z_dm: number, drehung: number } | null}
  */
-export function freieLage(konfig, modell) {
+export function freieLage(konfig, modell, masse = undefined) {
   const innen = innenflaeche(konfig);
   const liste = geraeteListe(konfig);
   const bekannt = new Set(wartungsHinweise(konfig).map(hinweisSchluessel));
@@ -249,10 +191,10 @@ export function freieLage(konfig, modell) {
   const bestehende = liste.map((g) => ({ flaeche: geraetGrundflaeche(g), typ: eintrag(g.modell).typ }));
   for (const strenger of [true, false]) {
     for (const drehung of [0, 270]) {
-      const nullLage = geraetGrundflaeche(neuesGeraet(modell, 0, 0, drehung));
+      const nullLage = geraetGrundflaeche(neuesGeraet(modell, 0, 0, drehung, masse));
       const hx_m = nullLage.maxX_m;
       const hz_m = nullLage.maxZ_m;
-      const huelle = strenger && istKessel ? wartungsHuelle(neuesGeraet(modell, 0, 0, drehung)) : null;
+      const huelle = strenger && istKessel ? wartungsHuelle(neuesGeraet(modell, 0, 0, drehung, masse)) : null;
       const minX = Math.ceil((innen.minX_m + hx_m) * 10 - RUNDUNG);
       const maxX = Math.floor((innen.maxX_m - hx_m) * 10 + RUNDUNG);
       const minZ = Math.ceil((innen.minZ_m + hz_m) * 10 - RUNDUNG);
@@ -267,7 +209,7 @@ export function freieLage(konfig, modell) {
           const kollidiert = bestehende.some((b) => mitteX_m + hx_m - b.flaeche.minX_m > TOLERANZ_M && b.flaeche.maxX_m - (mitteX_m - hx_m) > TOLERANZ_M
             && mitteZ_m + hz_m - b.flaeche.minZ_m > TOLERANZ_M && b.flaeche.maxZ_m - (mitteZ_m - hz_m) > TOLERANZ_M);
           if (kollidiert) continue;
-          const kandidat = neuesGeraet(modell, x, z, drehung);
+          const kandidat = neuesGeraet(modell, x, z, drehung, masse);
           if (!pruefeLage(konfig, null, kandidat).ok) continue;
           if (strenger) {
             if (istKessel && wartungSicherGestoert(kandidat, innen, bestehende)) continue;
@@ -347,6 +289,17 @@ function lokaleWartung(e, A_m, B_m) {
   return flaechen;
 }
 
+/**
+ * Hängt liste[j] (direkt oder über die Schleuse) am Einschub des Kessels k? Zellenradschleuse und Förderschnecke
+ * sind mit dem Einschub verbunden und stehen darum in seiner Fläche (Simon, 21.12.2026).
+ */
+function amEinschub(liste, partner, k, j) {
+  const p = partner[j];
+  if (p === null) return false;
+  if (p === k) return eintrag(liste[j].modell).typ === 'zellenradschleuse';
+  return eintrag(liste[j].modell).typ === 'schnecke' && partner[p] === k;
+}
+
 /** Darf dieses Gerät in der Fläche stehen, ohne sie zu verstellen? (Zugeordneter Behälter/Multizyklon, AE-31, AE-37) */
 function istAusnahme(art, kesselEintrag, zugeordnet, j) {
   if (zugeordnet.aschebehaelter === j) {
@@ -372,6 +325,7 @@ function berechneWartung(konfig) {
   const innen = innenflaeche(konfig);
   const zuord = zuordnung(konfig);
   const grundflaechen = liste.map(geraetGrundflaeche);
+  const partner = liste.map((_, j) => partnerVon(liste, j));
   const aus = [];
   for (const z of zuord) {
     const g = liste[z.kessel];
@@ -382,6 +336,7 @@ function berechneWartung(konfig) {
       const verstellt = wandTeile(flaeche, innen).map((r) => Object.freeze({ rechteck: r, durch: 'wand' }));
       grundflaechen.forEach((f, j) => {
         if (j === z.kessel || istAusnahme(lokal.art, e, z, j)) return;
+        if (lokal.art === 'einschub' && amEinschub(liste, partner, z.kessel, j)) return;
         const schnitt = schneide(flaeche, f);
         if (schnitt !== null) verstellt.push(Object.freeze({ rechteck: schnitt, durch: j }));
       });
@@ -445,10 +400,14 @@ function hinweisSchluessel(h) {
  */
 export function hoehenPruefung(konfig) {
   const lichte_m = lichteHoehe_m(konfig);
-  return geraeteListe(konfig).map((g, index) => {
+  const liste = geraeteListe(konfig);
+  return liste.map((g, index) => {
     const e = eintrag(g.modell);
-    // Ohne Raumhöhe im Katalog (Aschebehälter, neue Bauteile) zählt die Gerätehöhe.
-    const noetig_m = mm(e.raumhoeheMin_mm ?? e.hoehe_mm);
+    // Ohne Raumhöhe im Katalog (Aschebehälter, neue Bauteile) zählt die Gerätehöhe, bei angedockter
+    // Förderschnecke über der Schleuse samt Schleuse, beim Verteiler aus der Planung dessen Höhe.
+    const noetig_m = e.raumhoeheMin_mm === undefined
+      ? unterkante_m(liste, index) + geraetMasse_mm(g).hoehe_mm / 1000
+      : mm(e.raumhoeheMin_mm);
     return Object.freeze({
       index,
       noetig_m,
@@ -585,9 +544,11 @@ function ascheStutzenLaenge_m(e) {
  * @returns {Array<object>}
  */
 export function geraeteTeile(konfig) {
-  return geraeteListe(konfig).map((g, index) => {
+  const liste = geraeteListe(konfig);
+  return liste.map((g, index) => {
     const e = eintrag(g.modell);
-    const { hx_m, hz_m } = halbMasse(g.modell);
+    const { hx_m, hz_m } = halbMasse(g.modell, g.masse);
+    const masse = geraetMasse_mm(g);
     const teil = {
       index,
       modell: g.modell,
@@ -598,7 +559,8 @@ export function geraeteTeile(konfig) {
       gespiegelt: g.gespiegelt,
       breite_m: hz_m * 2,
       laenge_m: hx_m * 2,
-      hoehe_m: mm(e.hoehe_mm),
+      hoehe_m: masse.hoehe_mm / 1000,
+      unterkante_m: unterkante_m(liste, index),
     };
     let felder = [e.breite_mm, e.laenge_mm, e.hoehe_mm];
     if (e.typ === 'kessel') {
@@ -610,10 +572,12 @@ export function geraeteTeile(konfig) {
       teil.einschubGeschaetzt = e.wartung.einschubAbstand_mm.geschaetzt;
       teil.aschebehaelterLage = e.aschebehaelterLage;
       teil.ascheStutzenLaenge_m = ascheStutzenLaenge_m(e);
+      // Eine angedockte Zellenradschleuse ersetzt die angedeutete Schleuse am Einschub.
+      teil.schleuseAngedockt = liste.some((h, j) => eintrag(h.modell).typ === 'zellenradschleuse' && partnerVon(liste, j) === index);
       felder = [...felder, e.aufstellLaenge_mm, e.aufstellBreite_mm];
     }
     if (e.typ === 'aschebehaelter') teil.form = e.form;
-    teil.geschaetzt = felder.some((f) => f.geschaetzt);
+    teil.geschaetzt = !masse.eigene && felder.some((f) => f.geschaetzt);
     return Object.freeze(teil);
   });
 }

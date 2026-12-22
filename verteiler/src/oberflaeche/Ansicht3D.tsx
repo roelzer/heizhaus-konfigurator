@@ -24,6 +24,8 @@ export function Ansicht3D({ aufbau, auswahl, waehle, bereit, bibliothek }: { auf
     const a = new VerteilerAnsicht(ref.current);
     a.setzeAuswahlRueckruf((id) => waehleRef.current(id === 'gestell' ? 'sammler-vl' : id));
     ansicht.current = a;
+    // Nur in der Entwicklung: Zugriff für Leistungsmessung und Fotos (renderer.info), im Build entfernt
+    if (import.meta.env.DEV) (window as unknown as { __verteilerAnsicht?: VerteilerAnsicht }).__verteilerAnsicht = a;
     bereitRef.current?.(a);
     return () => { bereitRef.current?.(null); a.entsorge(); ansicht.current = null; };
   }, []);

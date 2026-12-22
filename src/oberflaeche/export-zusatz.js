@@ -14,14 +14,17 @@ import { geraeteNamen } from './ausbau-texte.js';
  * kommen nur noch vorhandene Innenausbau-Zeilen dazu.
  * @param {Konfiguration} konfig
  * @param {string} pruefgrenzen  fester Hinweistext zu den Prüfgrenzen
+ * @param {ReadonlyArray<string>} [projektZeilen]  Projektangaben aus dem Projektkopf (leer → kein Block)
  * @returns {import('../export/layout.js').ExportZusatz}
  */
-export function exportZusatz(konfig, pruefgrenzen) {
+export function exportZusatz(konfig, pruefgrenzen, projektZeilen = []) {
+  const projekt = projektZeilen.length > 0 ? { projektZeilen: [...projektZeilen] } : {};
   const ausbau = ausbauZeilen(konfig);
   if (wandLagen(konfig) === 1 && geraeteListe(konfig).length === 0) {
-    return ausbau.length === 0 ? { pruefgrenzen } : { ausbauZeilen: ausbau, pruefgrenzen };
+    return ausbau.length === 0 ? { ...projekt, pruefgrenzen } : { ...projekt, ausbauZeilen: ausbau, pruefgrenzen };
   }
   return {
+    ...projekt,
     wandlagenZeile: wandlagenZeile(berechneStueckliste(konfig)),
     geraeteZeilen: geraeteZeilen(konfig),
     geraeteNamen: geraeteNamen(konfig),

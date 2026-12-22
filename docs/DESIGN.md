@@ -1,6 +1,7 @@
 # DESIGN – Heizhaus-Konfigurator
 
 Stand: 2026-12-02 · Modus: Entwurf + Vorgabe · Designer
+**Ab 2026-12-21 gilt für Aufbau, Optik und Dichte §23 „Profi-Oberfläche“ (am Ende dieser Datei); wo §23 abweicht, geht es den älteren Abschnitten vor.**
 Bezieht sich auf: `docs/lastenheft.md` (A1–A8), `docs/plan.md`
 Werte: `design/tokens.json` · Bausteine und Regeln: `design/vorgabe.md` · Skizzen: `design/skizze-desktop.svg`, `design/skizze-handy.svg`, `design/skizze-kanten.svg`, `design/skizze-export.svg` – Skizzen zeigen Anordnung; Texte darin können gekürzt sein. **Verbindlich sind die Texte in §8.** `skizze-desktop.svg` und `skizze-handy.svg` stammen aus dem Stand vor Stopp 2 und zeigen Projekt-Feld, „Alle Wände setzen“ und die 7. Schriftfeld-Zeile noch nicht – dafür gelten die Text-Skizzen in §3; `skizze-export.svg` ist aktuell.
 
@@ -18,6 +19,8 @@ Folge für die Gestaltung: Die 3D-Ansicht ist die Bühne (groß), die Bedienung 
 ---
 
 ## 3. Bildschirmaufbau
+> Ersetzt durch §23.2 (Desktop) und §23.3 (Handy) – hier nur noch zur Geschichte.
+
 Es gibt **einen** Bildschirm mit festen Bereichen. Kein Seitenwechsel, keine Dialoge außer der Hilfe.
 
 ### 3.1 Desktop (ab 900 px Breite; Referenz 1280 × 800) – Skizze `design/skizze-desktop.svg`
@@ -383,6 +386,8 @@ Bezieht sich auf A14–A23 (`docs/lastenheft.md`) und F1–F8 (`fachwissen/regel
 Simon stellt jetzt nicht mehr nur die Hülle zusammen, sondern prüft, **ob die Heiztechnik hineinpasst**: Grundfläche, Wartungsflächen, Raumhöhe. Wichtigster Moment: ein Kessel schwebt ins Haus, und Simon sieht sofort, ob er passt oder was fehlt („zu hoch“, „Zyklon fehlt“). Darum: Geräte hell und plastisch gegen die stahlgrauen Wände; Prüfhinweise sind **Warnungen, keine Sperren** (außer Überlappung, A23); jede Warnung sagt, was zu tun ist, und bietet – wo möglich – den Knopf dafür an.
 
 ## 12. Bedienleiste – neue Reihenfolge
+> Anordnung ersetzt durch §23.2.3; Bedienung und Texte gelten weiter.
+
 Statusleiste → **1 Bodenplatte** (mit neuer Einstellung **Wandlagen**) → **2 Wände** → **3 Speichern** (unverändert) → **4 Heiztechnik (neu)**.
 Festlegung (Planprüfung 2026-12-03, Projektleiter; Simon kann bei Stopp 2 widersprechen): „3 Speichern“ bleibt wie in Auftrag 1 und im versiegelten Abnahmetest. Heiztechnik ist ein **freiwilliger Zusatz** und steht deshalb als Abschnitt 4 **unter** Speichern; Nummern und sichtbare Reihenfolge stimmen überein (keine Nummer außer der Reihe). Die Statusleiste führt weiter nur über Wände und Dach zu Speichern (Heiztechnik ist kein Pflichtschritt). Der Export zeigt immer den aktuellen Stand – wer nach dem Setzen der Geräte speichert, scrollt zu „3 Speichern“ zurück.
 Nachteil (bewusst in Kauf genommen): Nach der Arbeit in „4 Heiztechnik“ liegt Speichern oberhalb. Abhilfe: Unter dem Abschnitt 4 steht, sobald mindestens ein Gerät gesetzt ist, ein stiller Verweis **„Zu Speichern ↑“** (Knopf `still`, springt zu Abschnitt 3 und setzt den Fokus auf das Projekt-Feld).
@@ -550,6 +555,8 @@ Unterhalb der Liste, wenn Geräte da sind: „Puffer-Empfehlung: etwa {l} l (20 
 - Runde 2: Mit „Wartungsflächen zeigen“ zeigt der Export auch den **Wandstreifen** (Kreuzschraffur) und die **Mindestmaß-Kontur** (Strich-Punkt, blau bzw. bei P6 rot), aber nie das rote „{frei} m“-Maß und nie die Beschriftung „Gang mind. …“. Gefällepfeile „2 %“ und „1 %“ samt Kehllinie immer, wenn ein Dach drauf ist. Schriftfeld und Stückliste zeigen weiter das **Einbringmaß** (AE-30); die Aufstell-Vorschauzeile gibt es nur am Bildschirm.
 
 ## 17. Handy (390 px)
+> Ersetzt durch §23.3, wo abweichend.
+
 - Abschnitt „4 Heiztechnik“ als letzter Abschnitt unter „3 Speichern“. Auswahlfeld volle Breite (natives Auswahlrad), „Ins Haus setzen“ 48 px.
 - Werkzeuge: Steuerkreuz 3 × 3-Raster mit 48-px-Knöpfen links, rechts daneben „Drehen 90°“ und „Entfernen“ untereinander. *Nur bei D1:* rechts drei Knöpfe untereinander „Drehen 90°“, „Spiegeln“, „Entfernen“ (je 48 px, Abstand 8 px = 160 px – so hoch wie das Steuerkreuz mit 3 × 48 px + 2 × 8 px).
 - Aufstell-Vorschauzeile (§12.2) bricht nach „mm ·“ um (zwei Zeilen, am Handy und in der 368 px breiten Bedienleiste am Desktop), nichts wird ausgeblendet.
@@ -705,6 +712,8 @@ Auswahl: Wird das ausgewählte Gerät gelöscht → keine Auswahl, Werkzeuge ver
 Grundlage: `docs/plan-auftrag3.md` (A24–A30), `fachwissen/regeln.md` F9–F17. **§20 gilt weiter:** einzige Animation ist das Einschweben neuer Geräte; alles andere sofort. **Kein Finger-Ziehen in 3D** (auch nicht für Wände, Öffnungen, Rohre). Maus-Ziehen in 3D nur für Geräte/Innenwände/Griffe wie §12.3. Werte: `design/tokens.json` → `innenausbau3d`, `rauchrohr3d`, `grundriss`, neue Farben in `geraete3d`. Prüfhinweise bleiben `warnung` (gelb-braun), nie rot (§13); rot nur „abgewiesen“.
 
 ### 22.1 Bedienleiste – Reihenfolge
+> Anordnung ersetzt durch §23.2.3 (Reiter 1 Hülle · 2 Heiztechnik · 3 Innenausbau); Inhalte gelten weiter.
+
 Statusleiste → 1 Bodenplatte → 2 Wände → 3 Speichern → 4 Heiztechnik → **5 Innenausbau (neu)**. Nummern 1–4 bleiben. Abschnitt 5 ist freiwillig wie 4; der Verweis „Zu Speichern ↑“ (§12) wandert ans Ende von Abschnitt 5, sobald im Haus Geräte, Innenwände oder Öffnungen sind.
 
 ```
@@ -835,3 +844,133 @@ Unter den Prüfhinweisen Raum klein (`textLeise`): „Nur Hinweise nach Musterve
 - Kennungen: `werkzeug-wand-ziehen`, `innenwand-form` (Felder `innenwand-start-x`, `-start-z`, `-laenge`, `-richtung`), `innenwand-einfuegen`, `innenwand-liste`, `innenwand-entfernen-<i>`, `oeffnung-auswahl`, `oeffnung-setzen`, `oeffnung-wand`, `oeffnung-liste`, `oeffnung-entfernen-<i>`, `rauchrohr-liste`, `rauchrohr-hoehe`, `kamin-ueber-dach`, `rauchrohr-automatisch`; Prüfhinweise `data-nr="P7"` … `"P14"`.
 - Tests: Klick-Klick setzt achsparallele Wand im 10-cm-Raster; Esc 1× verwirft Gummiband, 2× beendet Modus mit Fokus am Knopf; Feldweg gleichwertig; × wie §21; Tor > 2,3 m bei 1 Lage gesperrt; Öffnung bleibt im Modul; Rohr folgt dem Kessel; P7/P10/P12/P13 erscheinen und verschwinden; alter Link mit HSK-RA → M23, Kessel fehlt, Rest bleibt; „Heizkessel 150 kW“ statt „RHK-AK 150 P“ in Liste/Schriftfeld (bestehende Tests mit RHK-Namen vorher auflisten – Lektion „Meldetexte gegen Architekturtests prüfen“).
 - Keine Animation außer Einschweben neuer Geräte (`bewegung.$auftrag3`). Alle Farben/Maße nur aus `design/tokens.json`.
+
+---
+
+# §23 Profi-Oberfläche (Entwurf 2026-12-21) – geht §3, §12.1, §17, §22.1 und `design/vorgabe.md` §1–§6 vor, wo es abweicht
+
+Anlass: Simon, 21.12.2026 – „die Ansicht, also das UI, finde ich noch nicht schön … baue ein professionelleres“. Ziel: Der Konfigurator wirkt wie ein Planungsprogramm für Fachplaner (Werkzeug), nicht wie ein Formular neben einem 3D-Bild; Heizhaus und Verteiler wirken wie **ein** Programm.
+**Soll zum Nachbauen:** `design/referenz/index.html` (statisch; Zustände über die Adresse: ohne Zusatz = gefüllt, `#leer`, `#fehler`, `#dialog`, `#menue`). Fotos: `design/referenz/bilder/ref-{desktop,handy}-{gefuellt,leer,fehler,dialog,menue}.png`, Ist-Stand `ist-*.png`, Vergleich `design/vergleich-1.jpg`, Runden `design/runden.md`, Vorbilder `design/vorbilder.md`. Werte: `design/tokens.json` (Stand 2026-12-21, nur ergänzt bzw. Werte geändert).
+**Fachlich unverändert:** Kante klicken = Wand, Grundriss-Schema mit Pfeiltasten, Reihenfolge Platte → Wände → Dach → Heiztechnik → Innenausbau, Hilfe-Dialog, 3D-Bedienung (OrbitControls, Trefferbänder), alle Texte aus §8/§16/§22, Prüfhinweise, Schnellbau-Regel §20 für die 3D-Szene, Export-Layout (PNG/PDF, Schriftfeld 520 × 392).
+
+## 23.0 Befunde am Ist-Stand (Fotos `ist-desktop-voll.png`, `ist-handy-voll.png`, 21.12.2026)
+| # | Befund | Schwere (1–4) | Sicherheit |
+|---|---|---|---|
+| I1 | Handy 390 px: Seite ist **421 px breit** → waagrechtes Scrollen (gemessen `scrollWidth` 421). Kopfleiste bricht „Heizhaus-Konfigurator“ zweizeilig. | 3 | 95 |
+| I2 | Desktop: Bedienung ist eine lange Formularspalte aus 5 Karten; „3 Speichern“ steht mitten zwischen Wänden und Heiztechnik, am Ende braucht es den Notbehelf „Zu Speichern ↑“. Bei 900 px Höhe sieht man nur Hinweis + Bodenplatte + halben Grundriss. | 3 | 90 |
+| I3 | Schriftfeld schwebt über der 3D-Fläche und nimmt mit 340 px ein Drittel der Bühne; das Modell sitzt klein links unten (Einpassen weicht dem Schriftfeld aus). | 2 | 90 |
+| I4 | Optik: Creme-Papier + Terrakotta-Orange (steht auf der KI-Muster-Liste), Abschnittstitel in Versalien, Systemschrift; Verteiler daneben in IBM Plex + Kobalt → zwei verschiedene Programme. | 2 | 90 |
+| I5 | Zwei „Primärfarben“: Graphit-Knöpfe und orange Nächster-Schritt-Knöpfe; im Verteiler ist Kobalt primär. | 2 | 85 |
+| I6 | Anrede gemischt: Hilfetext Heizhaus-Datei „lädst du“, sonst Sie-Form (§8). | 1 | 95 |
+
+## 23.1 Richtung – vier Kandidaten, eine gewählt
+| Richtung | Hintergrund / Akzent / Schrift – Leitbild | Urteil |
+|---|---|---|
+| A Werkplan warm (Ist) | #F1EFEA / #B8430B / Systemschrift – Ausführungsplan auf Papier | verworfen: Creme + Terrakotta ist ein Standardmuster, passt nicht zum Verteiler |
+| **B CAD-Arbeitsplatz mit Schriftfeld (gewählt)** | #ECEFE8 Grund, Panels #FFFFFF / Kobalt #2446E8 / IBM Plex Sans + Mono – Leitbild: **Planungsrechner im Büro, rechts das Eigenschaften-Panel, unten rechts das Schriftfeld des Plans** | gewählt |
+| C Schaltwarte | #1A2026 dunkel / Signalgelb #E8B400 / JetBrains Mono – Kesselhaus-Leitstand | verworfen: dunkel taugt schlecht zum Zeigen beim Kunden und für Ausdrucke; „Fast-Schwarz + Neon“ ist Standardmuster |
+| D Typenschild | Edelstahl #DADDE0 / Feuerrot #C8102E / Barlow – Typenschild am Kessel | verworfen: Rot kollidiert mit der Fehlerfarbe, neue Schrift ohne Bezug zum Verteiler |
+
+**Begründung B:** 3 interne Fachplaner arbeiten täglich am Desktop mit CAD-Programmen; die bekannte Anordnung (Kopf mit Projekt und Datei-Befehlen, große Arbeitsfläche, Eigenschaften rechts, Statusleiste) verlangt keine Eingewöhnung. Die Grundwerte stammen aus dem Verteiler (gleiche Schrift, gleiche Neutrale, gleiche Bedienfarbe) – so wirken beide Reiter wie ein Programm. **Eigenständig bleibt das Fachliche:** Schriftfeld wie auf dem Plan (jetzt unten rechts im Fenster angedockt), Maßketten in 3D, orange = „offen/frei“ als Planzeichen.
+**Farbregel neu:** genau **eine** Bedienfarbe `bedien` (Kobalt) für Primärknopf, aktiven Reiter, Auswahl, Fokus, 3D-Auswahl. `akzent` (Orange) ist nur noch **Planzeichen „offen“**: freie Kanten in 3D und Grundriss, kleine Marke im Hinweisband, Status-Punkt am Reiter „Hülle“. Orange ist **nie** Knopfgrund (ersetzt vorgabe.md §3 „naechsterSchritt = Orange“). Signalfarben (erfolg, warnung, fehler) nur für Bedeutung.
+**Schrift:** IBM Plex Sans 400/500/600 + IBM Plex Mono 400, **selbst gehostet** (woff2, Teilmenge latin, SIL OFL 1.1 – Dateien liegen als Muster in `design/referenz/schriften/`), nie von fremden Servern (A8). Das hebt die Projektleiter-Entscheidung „nur Systemschriften“ (2026-12-02) auf → **Eintrag in `docs/ENTSCHEIDUNGEN.md` nötig** (Projektleiter). Ohne Dateien greift der Systemstapel, nichts bricht. Export-Bild erst nach `document.fonts.ready` zeichnen.
+**Dichte:** Desktop-Bedienelemente 32 px (`masse.knopfHoeheKompakt_px`, WCAG 2.5.8 ≥ 24 px erfüllt), Text 14/20, Hilfetext 12/16; Handy bleibt bei 48 px Knöpfen, 44 px Klickflächen, 16 px in Feldern.
+
+## 23.2 Programmrahmen Desktop (ab 900 px; Referenz 1440 × 900)
+```
++-----------------------------------------------------------------------------------------------------------+
+| [▣] [Heizhaus|Verteiler] │ Heizhaus Schulzentrum Nord [B] HH-2026-041 · 21.12.2026 ▾  ● Nicht gespeicherte… |
+|                                             [Projekt öffnen] [Projekt speichern] [Ausgabe ▾] │ [?]        |  Programmkopf 48
++------------------------------------------------------------------------+----------------------------------+
+| ┌Hinweisband────────────────────────────────────────┐     [⌂][▦]│[▨]  | 1 Hülle  2 Heiztechnik(3) 3 Innen |  Reiter 40
+| │■ Nächster Schritt                                  │                 |----------------------------------|
+| │  Umfang geschlossen – Flachdach kann …  [Flachdach aufsetzen]        | Heizkessel 150 kW   ausgewählt    |
+| └───────────────────────────────────────────────────┘                 | [Steuerkreuz]  Abstand links 1,42 |
+|                                                                        | [Drehen 90°][Spiegeln]  Entfernen |
+|                         3D-ANSICHT (Bühne, frei)                       | Prüfhinweise (3) …               |
+|                                                                        | Im Haus (Liste) …                |
+|                                                                        | Gerät einsetzen …   (scrollt)    |
+|                                                                        |----------------------------------|
+|                                                                        | ┌Schriftfeld (angedockt)────────┐|
+| ⊢──┤ Raster 6,058 m                                                    | └───────────────────────────────┘|
++------------------------------------------------------------------------+----------------------------------+
+| 2 × 1 12,116 × 6,058 m │ Wände 6/6 │ Dach nein │ Grundfläche 73,40 m² │ Geräte 1 │ ⚠ 3 Prüfhinweise   …Maus… │  Statusleiste 28
++-----------------------------------------------------------------------------------------------------------+
+```
+Raster: `grid-template-columns: 1fr masse.bedienleisteBreite_px (368)`; Zeilen `kopfleisteHoehe_px (48) / 1fr / statusleisteHoehe_px (28)`; die Seite selbst scrollt nie, nur der Panel-Inhalt. Niedrige Fenster (< `niedrigFensterHoehe_px`) wie bisher nebeneinander, Schriftfeld dann standardmäßig eingeklappt.
+
+### 23.2.1 Programmkopf (48 px, `flaeche`, Linie unten `linie`) – gleich in Heizhaus und Verteiler
+Links nach rechts: Marke (24-px-Linien-Symbol Containerreihe mit Kamin, dazu der Text „Heizhaus-Konfigurator“ für Vorleser – als Textknoten, nicht nur `aria-label`; ersetzt den sichtbaren Textitel) · **App-Reiter** als Segmentschalter (Grund `papier`, aktiv `flaeche` + 1 px `linie`, 28 px hoch, Text 14/600 bzw. 500 `textLeise`; Rollen wie bisher `tab`) · Trenner · **Projektknopf** (öffnet den Projektdialog): Projektname 15/600, einzeilig mit „…“, danach Planstand als Planzeichen-Kästchen (`familieZahl` 12, Rahmen 1 px `linieStark`, Radius 2), dann `textKlein` `textLeise` „{Projekt-Nr.} · {Datum}“, Pfeil ▾. Ohne Angaben: „Unbenanntes Projekt“ (`textLeise`) + „Projektangaben ergänzen“. · **Sicherungsstand** 12 px mit 6-px-Punkt: „Nicht gespeicherte Änderungen“ (Punkt `warnung`) bzw. „Gespeichert {hh:mm}“ (Punkt `erfolg`) · rechts: „Projekt öffnen“ (still, Symbol Ordner, Tooltip „Strg+O“), „Projekt speichern“ (still, Symbol Diskette, Tooltip „Strg+S“), **„Ausgabe ▾“** (sekundär, Menü), Trenner, „?“ Hilfe (Symbolknopf 32 px; ersetzt den „?“-Knopf in der 3D-Fläche).
+Regel: **höchstens ein Primärknopf (`bedien` gefüllt) je Bildschirm** – das ist der nächste Schritt im Hinweisband bzw. „Angaben übernehmen“ im Dialog. Kopf-Befehle sind still/sekundär.
+**Ausgabe-Menü** (`radius.gross`, `schatten.schwebend`, 340 px, Einträge 36 px, Rolle `menu`, Pfeiltasten, Esc schließt, Fokus zurück auf „Ausgabe“): „Plan als PDF speichern“ (rechts `kbd` „A4 quer“), „Ansicht als PNG speichern“ („1600 × 1000“), Trenner, „Heizhaus-Datei für den Verteiler“ („.json“). Bei fehlender 3D-Ansicht sind PDF/PNG `aria-disabled` mit Zusatz „braucht die 3D-Ansicht“. „Verteiler planen“ entfällt als eigener Knopf – der App-Reiter „Verteiler“ macht genau das (reiter.js `merkeHeizhaus`).
+
+### 23.2.2 3D-Fläche
+- Grund `szene3d.hintergrund` (neu kühl #DDE2E4). Nichts überdeckt die Mitte: **kein schwebendes Schriftfeld mehr**, kein Bedienhinweis (wandert in die Statusleiste).
+- **Hinweisband „Nächster Schritt“** oben links (16 px Rand, max. `hinweisbandBreiteMax_px` 560, `flaeche`, `radius.gross`, `schatten.schwebend`): 10-px-Marke (`akzent` bei offenen Kanten, `erfolg` bei „Fertig“), Zeile 1 „Nächster Schritt“ 12 px `textLeise`, Zeile 2 der Statustext aus §8 unverändert, rechts der passende Knopf: „Alle Wände setzen“ (sekundär, solange Kanten offen), „Flachdach aufsetzen“ (**primär**, sobald der Umfang geschlossen ist), bei „Fertig“ „Plan als PDF speichern“ (primär). `aria-live="polite"` wie bisher. Ersetzt die Statusleiste oben in der Bedienleiste (§3.1).
+- **Ansichtsleiste** oben rechts (eine schwebende Gruppe, 4 px Innenabstand, Knöpfe 32 px): Ansicht zurücksetzen · Draufsicht · Trenner · **Wartungsflächen zeigen** (Umschalter, `aria-pressed`, aktiv `bedienHell`/`bedien`; ersetzt die Checkbox in Heiztechnik).
+- Unten links: Maßstabsbalken „Raster 6,058 m“ (`familieZahl` 12, `textLeise`).
+- **Meldungen** unten mittig in der 3D-Fläche (16 px über der Statusleiste, max. 480 px, `flaeche`, linker Balken 4 px in der Signalfarbe, `schatten.schwebend`). Ersetzt „oben links“ aus vorgabe.md §6 (oben links steht jetzt das Hinweisband).
+- **Einpassen neu:** Modell in die ganze 3D-Fläche minus `einpassRand_px` ringsum und minus Hinweisband-Höhe oben (kein Abzug mehr für das Schriftfeld). Ziel: Modell füllt etwa 60–75 % der Flächenbreite (Referenz-Bild). → Test `tests/oberflaeche/anordnung.test.js` (rechts_px = Schriftfeld + 32) muss der Tester anpassen.
+- Ersatzfläche (kein WebGL / Kontext verloren) unverändert nach vorgabe.md §6, Text oben links bei 96 px (unter dem Hinweisband).
+
+### 23.2.3 Eigenschaften-Panel (368 px, `flaeche`, Linie links `linie`)
+**Reiter** (40 px, Rolle `tablist`, Pfeiltasten links/rechts, aktiv: Text 600 + Unterstrich 2 px `bedien`): **1 Hülle · 2 Heiztechnik · 3 Innenausbau**. Kleine Nummer davor in `familieZahl` 11 px `textLeise`. Status am Reiter: Hülle = oranger 8-px-Punkt, solange Kanten offen sind, Haken `erfolg`, wenn Dach liegt; Heiztechnik = Zähler offener Prüfhinweise (`warnungHell`/`warnung`, 11/600). Reiter wechseln nie von selbst; Ausnahme: Klick auf „⚠ n Prüfhinweise“ in der Statusleiste öffnet „Heiztechnik“ und setzt den Fokus auf die Gruppe Prüfhinweise. Inaktive Reiterinhalte bleiben im DOM (`hidden`), damit Tastatur-/Vorleserwege und bestehende Tests sie finden.
+| Reiter | Inhalt (Gruppen von oben nach unten; Gruppentitel 13/600 normal geschrieben, rechts 12 px `textLeise` Kurzstand; Gruppen getrennt durch 24 px + Linie) |
+|---|---|
+| 1 Hülle | Gruppentitel tragen die bewährten Nummern: **„1 Bodenplatte“** (zwei Stepper nebeneinander als zusammenhängende Felder `[–│2│+]` 32 px, darunter Maß) · Wandlagen (Segmentschalter „1 Lage / 2 Lagen“, rechts „Raumhöhe außen …“) · **„2 Wände“** (Grundriss-Schema wie bisher, Kanten frei = gestrichelt `akzent`, Wand = `szene3d.wand`; Hilfetext; „Alle Wände setzen“ sekundär volle Breite) · Flachdach (Knopf „Flachdach aufsetzen/abnehmen“, gesperrt mit Grund „Noch {n} Kanten ohne Wand.“) · **„3 Speichern“** (PDF speichern / PNG speichern, sekundär nebeneinander, Hilfe „auch über „Ausgabe“ oben“) – damit bleibt die Abschnittsfolge Platte → Wände → Dach → Speichern sichtbar erhalten. Hilfetext unter dem Grundriss bleibt wörtlich „Abschnitt wählen = Wand setzen oder entfernen“. |
+| 2 Heiztechnik | **Ist ein Gerät ausgewählt, steht es oben**: Titel = Gerätename 16/600 + „ausgewählt · Esc hebt auf“, Steuerkreuz 3 × 32 px neben der Werteliste (Abstand links/vorne, Aufstellmaß, mit Einschub – rechtsbündig, tabellarisch), Knopfreihe „Drehen 90°“ · „Spiegeln“ (sekundär, mit Symbol) · „Entfernen“ (still, `fehler`, rechts). Darunter **Prüfhinweise** (Zeilen mit Symbol; Warnung auf `warnungHell`, Hinweis auf `flaeche2`; Lösungsknopf sekundär 28 px), dann **Im Haus** (Liste mit Rahmen, Zeilen 44 px, Auswahl = `bedienHell` + 2-px-Balken `bedien`, Warndreieck, ×), zuletzt **Gerät einsetzen** (Auswahlfeld + „Ins Haus setzen“ sekundär in einer Zeile, Maßzeile, Puffer-Empfehlung). Ohne Auswahl entfällt der obere Block, „Gerät einsetzen“ rückt nach oben. Rauchrohr erscheint als Zeile in „Im Haus“ (Klick wählt es, Werkzeuge wie §22.4 im oberen Block). |
+| 3 Innenausbau | wie §22.1, aber Auswahl-Block oben (gleiches Muster wie Heiztechnik); „Zu Speichern ↑“ entfällt. |
+**Schriftfeld angedockt** unten im Panel (Dock mit Linie oben, Grund `flaeche2`, 12/16 px Innenabstand; immer sichtbar, Panel-Inhalt scrollt darüber). Aufbau wie vorgabe.md §6, aber: Kopf zweizeilig (Projektname 14/600; darunter `familieZahl` 12 „{Projekt-Nr.} · Plan {Planstand} · {Datum}“ links, Kennung „2 × 1“ rechts), Zeilen `schriftfeldZeileBildschirm_px` 24 px, Bezeichnung 12 `textLeise`, Wert 13/600 tabellarisch. Knopf „Schriftfeld einklappen“ (▾, `aria-expanded`) lässt nur den Kopf stehen; Zustand wird in der Sitzung gemerkt. Am Bildschirm entfällt der Fußtext „nicht geprüft …“ (steht im Export und im Hilfe-Dialog). Erkennungsmerkmal bleibt: dasselbe Schriftfeld steht im PNG/PDF.
+
+### 23.2.4 Statusleiste (28 px, `flaeche2`, Linie oben, 12 px `textLeise`, Werte `text` 500 tabellarisch, Trenner 1 px `linie`)
+Links: „2 × 1 12,116 × 6,058 m“ · „Wände 6 / 6“ (bei offenen: „Wände 2 / 6 · 4 Kanten offen“) · „Dach ja/nein“ · „Grundfläche 73,40 m²“ · „Geräte n“ · „⚠ n Prüfhinweise“ (nur wenn > 0, Knopf, `warnung`). Rechts: Bedienhinweis Maus „Linke Maustaste drehen · Rechte verschieben · Rad zoomen“ (ersetzt den Bedienhinweis in der Szene) · „Container-Wandmodule 6,058 × 2,591 m (ISO 20′)“ (bisheriger Untertitel der Kopfleiste, Wortlaut unverändert). Bei schmalem Fenster fällt zuerst der Bedienhinweis weg (er steht in der Hilfe).
+
+### 23.2.5 Projektdialog und Projektdatei (neuer Projekt-Bereich)
+- **Projektdialog** „Projektangaben“ (Modal 560 px, `radius.gross`, `schatten.dialog`, Hintergrund `abdunkeln`; Rolle `dialog`, `aria-modal`, Fokus beim Öffnen ins erste Feld, Esc = verwerfen, Fokus zurück auf den Projektknopf). Felder (Beschriftung über dem Feld, 32 px, Handy 48): Projekt (ganze Breite, Zähler „26 / 60“, Hilfe „Erscheint im Programmkopf, im Schriftfeld und im Export.“) · Kunde (ganze Breite) · Ort | Projekt-Nr. · Bearbeiter | Planstand · Datum (TT.MM.JJJJ). Fußhinweis: „Die Angaben stehen im Schriftfeld von PNG und PDF und werden mit „Projekt speichern“ in der Projektdatei gesichert.“ Fuß (`flaeche2`): „Änderungen verwerfen“ (still) · **„Angaben übernehmen“** (primär). Längen = `KOPF_FELDER` in `src/logik/projekt.js`. Ersetzt das Feld „Projekt“ in „3 Speichern“ und die Projektangaben-Felder in der Bedienleiste.
+- **Projekt speichern** (Kopf, Strg+S): lädt `heizhausprojekt_….json` herunter; danach Sicherungsstand „Gespeichert 14:32“ mit Haken, der sich in `bewegung.gespeichertHaken_ms` zeichnet (Erfolgsmoment, klein). Keine Toast-Meldung zusätzlich.
+- **Projekt öffnen** (Kopf, Strg+O): Dateiauswahl. Gibt es ungesicherte Änderungen, zuerst Rückfrage-Dialog „Ungesicherte Änderungen“ – Text „Das geöffnete Projekt ersetzt das aktuelle Heizhaus. Nicht gespeicherte Änderungen gehen verloren.“ – Knöpfe „Zurück zum Projekt“ (still) · „Projekt öffnen und Änderungen verwerfen“ (sekundär, `fehler`-Text). Erfolg: Meldung `erfolg` „Projekt „{Name}“ geöffnet, Planstand {B}.“ Fehler: Meldung `fehler` (bleibt) „**Projekt nicht geöffnet.** {Text aus ProjektDateiFehler} Ihr aktuelles Projekt ist unverändert.“ – bei „keine Projektdatei“ zusätzlich „Wählen Sie eine Datei „heizhausprojekt_….json“.“
+
+## 23.3 Handy (390 px; nur zum Zeigen, voll bedienbar) – ersetzt §3.2 / §17 wo abweichend
+Reihenfolge: Programmkopf 48 (Marke, App-Reiter 40 px hoch, rechts „⋯“ 44 px = Menü mit Projekt öffnen, Projekt speichern, Projektangaben, PDF, PNG, Heizhaus-Datei, Hilfe) · **Projektzeile** 48 px (Projektname, Planstand, ▾ → Projektdialog als Vollbild-Blatt mit klebendem Fuß) · 3D-Fläche wie bisher (`--szene-hoehe-handy`, sticky unter dem Kopf; Ansichtsleiste 44-px-Knöpfe) · Hinweisband volle Breite ohne Schatten, Knopf volle Breite 48 px · **Schriftfeld** (live, wie §3.2) · Reiter 48 px (je 1/3 Breite) · Reiterinhalt. Keine Statusleiste (Werte stehen im Schriftfeld). Klickflächen ≥ 44 px (Grundriss-Kanten 44, Steuerkreuz 44, Listen-Zeilen 56). Kein Querscrollen bei 390 und 320 px (Referenz gemessen: `scrollWidth` 390 bzw. 320).
+
+## 23.4 Zustände (Desktop und Handy; Referenz-Foto in Klammern)
+| Zustand | Was man sieht |
+|---|---|
+| Leer / erster Start (`ref-*-leer`) | Kopf „Unbenanntes Projekt · Projektangaben ergänzen“, kein Sicherungsstand; Platte 2 × 1 mit orangen Kanten; Hinweisband „Setzen Sie Wände an die orangen Kanten. 0 von 6 Wänden.“ + „Alle Wände setzen“; Reiter „1 Hülle“ aktiv mit orangem Punkt; Schriftfeld „Heizhaus – Konfiguration“; Flachdach-Knopf gesperrt mit Grund. |
+| Lädt | Kopf und Panel sofort; in der 3D-Fläche erst nach `bewegung.skeletonAb_ms` (300 ms) der Text „3D-Ansicht wird vorbereitet …“ (vorher nichts – kein Flackern). Projektdatei öffnen: Knopf „Projekt öffnen“ `aria-busy`, ab 300 ms Text „Wird geöffnet …“. |
+| Gefüllt (`ref-*-gefuellt`) | Haus 2 × 1, 6/6 Wände, Kessel 150 kW ausgewählt, 3 Prüfhinweise; Hinweisband mit primärem „Flachdach aufsetzen“. |
+| Viel Inhalt | Panel-Inhalt scrollt (eigener Bereich), Schriftfeld bleibt sichtbar; Listen > 8 Einträge scrollen im Panel, nicht in eigener Box. Schriftfeld am Bildschirm max. 4 Geräte + „und {n} weitere“ (wie bisher). Langer Projektname: „…“ + Tooltip. |
+| Fehler (`ref-*-fehler`) | Meldung unten mittig mit Ursache und Ausweg (Projektdatei); WebGL fehlt: Ersatzfläche wie bisher, Ausgabe-Menü PDF/PNG gesperrt mit Grund. |
+| Dialog (`ref-*-dialog`) | Projektdialog über abgedunkeltem Programm. |
+| Menü (`ref-desktop-menue`) | Ausgabe-Menü unter dem Knopf. |
+| Keine Berechtigung | gibt es nicht (Einzelplatz, keine Anmeldung). |
+
+## 23.5 Bewegung (nur `opacity`/`transform`; `prefers-reduced-motion` → alles 0)
+| Was | Dauer / Kurve | Zweck |
+|---|---|---|
+| Knopf gedrückt | 1 px nach unten, `kurz_ms` 120 | Rückmeldung |
+| Reiterwechsel | Inhalt blendet ein + 4 px von unten, `panelWechsel_ms` 160, `kurve` | Orientierung |
+| Menü / Dialog auf | Überblenden + Skalierung 0,98 → 1, `menueEin_ms` 140 / `dialogEin_ms` 200; zu `dialogAus_ms` 140 | Orientierung |
+| Projekt gespeichert | Haken zeichnet sich, `gespeichertHaken_ms` 600 | **Erfolgsmoment 1** |
+| Umfang geschlossen | Hinweisband-Marke wechselt orange → Knopf „Flachdach aufsetzen“ wird primär (Farbübergang `mittel_ms`) | **Erfolgsmoment 2** |
+| Gerät einsetzen | Einschweben wie bisher (`geraete3d.einschweben_ms`) | Rückmeldung (bestehend) |
+| Wert im Schriftfeld ändert sich | Zeile kurz `akzentHell` → `bedienHell` (Farbe neu, Dauer wie bisher `hervorhebung_ms`) | Rückmeldung |
+Sonst nichts animiert; §20 (Schnellbau) gilt für die 3D-Szene weiter.
+
+## 23.6 Texte (Sie-Form; neu bzw. geändert)
+Reiter „1 Hülle“, „2 Heiztechnik“, „3 Innenausbau“ · Kopf „Projekt öffnen“, „Projekt speichern“, „Ausgabe“, „Nicht gespeicherte Änderungen“, „Gespeichert {hh:mm}“, „Unbenanntes Projekt“, „Projektangaben ergänzen“ · Menü „Plan als PDF speichern“, „Ansicht als PNG speichern“, „Heizhaus-Datei für den Verteiler“ · Dialog siehe 23.2.5 · Statusleiste siehe 23.2.4 · Hilfetext Heizhaus-Datei neu in Sie-Form: „Die Heizhaus-Datei laden Sie im Verteiler-Konfigurator unter „Kundenplan“ hoch, wenn er auf einem anderen Rechner oder unter einer anderen Adresse läuft.“ (behebt I6). Auswahl-Kopf „ausgewählt · Esc hebt auf“. Alle übrigen Texte unverändert aus §8/§16/§22.
+
+## 23.7 Sperrliste (nach dieser Runde)
+Keine Versalien-Etiketten · keine Karten um Panel-Gruppen (nur Linie) · kein zweiter Primärknopf im selben Bild · Orange nie als Knopf · keine Pillen-Knöpfe · keine schwebenden Kästen über der Modellmitte · keine Symbolschrift/Emojis (nur Linien-Symbole 1,5 px, ein Stil – Lucide-Formen als Inline-SVG) · kein kursives oder farbiges Hervorhebungswort.
+
+## 23.8 Pflichtboden
+Tab-Reihenfolge: Kopf (App-Reiter → Projektknopf → Öffnen → Speichern → Ausgabe → Hilfe) → Hinweisband-Knopf → Ansichtsleiste → 3D (wie bisher) → Panel-Reiter → Panel-Inhalt → Schriftfeld-Knopf → Statusleiste. Fokus `fokus` 2 px + 2 px Abstand, nie von Kopf/Statusleiste verdeckt (Panel scrollt Fokus mit `scroll-margin` 16 px in Sicht). Kontraste in `tokens.json → farbe.$hinweis` gerechnet (Text ≥ 4,5:1, Rahmen/Symbole ≥ 3:1: `linieStark` 3,6:1). Strg+S/Strg+O nur, wenn der Fokus nicht in einem Eingabefeld eines Dialogs liegt; Browser-Standard wird dabei abgefangen. 200 % Zoom: unter 900 px CSS-Breite greift die Handy-Anordnung.
+
+## 23.9 Übergabe und Umsetzungsreihenfolge (Projektleiter/Entwickler)
+1. **Grundwerte** (klein, sofort sichtbar): neue Tokens einlesen (laufen über `tokens-css.js` schon mit), Plex-Schriftdateien nach `public/schriften/` + `@font-face` (Entscheidung eintragen), Versalien weg, Knöpfe 32 px Desktop, Orange-Knopf → `bedien`. Tests liefen mit den neuen Token-Werten grün (1322/1322, 21.12.2026, mit dem damaligen Arbeitsstand).
+2. **Rahmen**: Programmkopf (App-Reiter, Projektknopf, Öffnen/Speichern/Ausgabe-Menü, Hilfe) + Statusleiste + Grid; Handy-Querscrollen (I1) dabei beheben.
+3. **3D-Fläche**: Hinweisband oben links mit Knopf, Ansichtsleiste inkl. Wartungsflächen, Meldungen unten mittig, Schriftfeld raus aus der Szene, Einpassen ohne Schriftfeld-Abzug (Tester: `anordnung.test.js`).
+4. **Panel**: Reiter 1 Hülle / 2 Heiztechnik / 3 Innenausbau, Auswahl-Block oben, Schriftfeld angedockt und einklappbar; „3 Speichern“ auflösen (Inhalte → Kopf, Menü, Projektdialog).
+5. **Projektdialog + Feinschliff**: Dialog, Rückfrage beim Öffnen, Sicherungsstand mit Haken, Bewegung nach 23.5; danach Treue-Prüfung gegen `design/referenz/`.
+**Versiegelte Abnahmetests beachten:** `tests/abnahme/oberflaeche_bedienung.test.js` (test_a13_kopfleiste_abschnitte…) verlangt im Seitentext „Heizhaus-Konfigurator“, „Container-Wandmodule 6,058 × 2,591 m (ISO 20′)“, „1 Bodenplatte“, „2 Wände“, „3 Speichern“ und „Abschnitt wählen = Wand setzen oder entfernen“ – §23 ist darauf abgestimmt (Marke-Text, Statusleiste, Gruppentitel im Reiter Hülle). Vor dem Bau alle Tests unter `tests/abnahme/` gegen §23 lesen; wo ein versiegelter Test eine Anordnung festschreibt, gilt der Test, und §23 wird angepasst (bitte an den Designer melden).
+**Verteiler angleichen** (eigener Auftrag, Werte in `verteiler/`): Kopfzeile 56 → 48 px und derselbe Programmkopf (Marke, App-Reiter links, Projekt rechts daneben). Sonst passt der Verteiler schon (gleiche Schrift, Farben, Kurven).

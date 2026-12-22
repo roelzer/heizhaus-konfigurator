@@ -10,7 +10,8 @@ import { innenwaendeListe, oeffnungenListe } from './ausbau-daten.js';
 import {
   pruefeInnenwand, pruefeOeffnung, normiereInnenwand, normiereOeffnung, oeffnungenUmnummeriert, eingepassteInnenwand,
 } from './innenausbau.js';
-import { normiereRauchrohr } from './rauchrohr.js';
+import { normiereGeraet } from './geraet-pruefen.js';
+import { andocken, freieAndockStellen, gedrehteLage, listeMitKette } from './andocken.js';
 
 export { wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe };
 
@@ -18,6 +19,7 @@ export { wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe };
 /** @typedef {string} KantenId  Format `${Seite}-${index}`, z. B. 'vorne-0' (fest, auch für die Adresszeile). */
 /** @typedef {{ id: KantenId, seite: Seite, index: number }} Abschnitt */
 /** @typedef {import('../katalog/katalog.js').Modell} Modell */
+/** @typedef {{ laenge_cm: number, breite_cm: number, hoehe_cm: number }} VerteilerMasse  ganze Zentimeter */
 /**
  * Ein Gerät; die Lage ist der Mittelpunkt der Grundfläche in ganzen Dezimetern zur Plattenmitte.
  * @typedef {Object} Geraet  (eingefroren)
@@ -27,6 +29,7 @@ export { wandLagen, geraeteListe, innenwaendeListe, oeffnungenListe };
  * @property {0 | 90 | 180 | 270} drehung  um die Gerätemitte, gemessen wie three.js rotation.y
  * @property {boolean} gespiegelt  Ascheseite lokal −z statt +z
  * @property {import('./rauchrohr.js').Rauchrohr} [rauchrohr]  nur Kessel; fehlt = automatisch (AE-44)
+ * @property {VerteilerMasse} [masse]  nur Verteiler: Maße aus der Verteiler-Planung; fehlt = Katalogmaß
  */
 /**
  * @typedef {Object} Konfiguration  (eingefroren)
@@ -263,28 +266,7 @@ export function setzeLagen(konfig, lagen) {
   return mit(konfig, { lagen });
 }
 
-const DREHUNGEN = [0, 90, 180, 270];
 
-/** Prüft ein Gerät aus fremder Hand und liefert die eingefrorene, vollständige Fassung. */
-function normiereGeraet(geraet) {
-  if (geraet === null || typeof geraet !== 'object') {
-    throw new TypeError('Ein Gerät muss ein Objekt mit Modell, Lage und Drehung sein.');
-  }
-  eintrag(geraet.modell); // wirft bei unbekanntem Modell
-  for (const name of ['x_dm', 'z_dm']) {
-    if (!Number.isInteger(geraet[name])) {
-      throw new RangeError(`${name} muss eine ganze Zahl (Dezimeter) sein (erhalten: ${String(geraet[name])}).`);
-    }
-  }
-  if (!DREHUNGEN.includes(geraet.drehung)) {
-    throw new RangeError(`Die Drehung muss 0, 90, 180 oder 270 sein (erhalten: ${String(geraet.drehung)}).`);
-  }
-  const gespiegelt = geraet.gespiegelt ?? false;
-  if (typeof gespiegelt !== 'boolean') throw new TypeError('gespiegelt muss true oder false sein.');
-  const rauchrohr = geraet.rauchrohr === undefined ? undefined : normiereRauchrohr(geraet.modell, geraet.rauchrohr);
-  const neu = { modell: geraet.modell, x_dm: geraet.x_dm + 0, z_dm: geraet.z_dm + 0, drehung: geraet.drehung, gespiegelt };
-  return Object.freeze(rauchrohr === undefined ? neu : { ...neu, rauchrohr });
-}
 
 function pruefeGeraeteIndex(konfig, index) {
   const anzahl = geraeteListe(konfig).length;
@@ -332,17 +314,25 @@ export function fuegeGeraetHinzu(konfig, modell) {
   eintrag(modell);
   const liste = geraeteListe(konfig);
   if (liste.length >= geraeteMax) return abgewiesen(konfig, 'zu-viele');
+  // Teile, die an etwas hängen (Zyklon, Zellenradschleuse, Förderschnecke), kommen gleich an ihre Andock-Stelle.
+  for (const stelle of freieAndockStellen(liste, modell)) {
+    const ergebnis = fuegeGeraetEin(konfig, stelle, liste.length);
+    if (ergebnis.ok) return ergebnis;
+  }
   const lage = freieLage(konfig, modell);
   if (lage === null) return abgewiesen(konfig, 'kein-platz');
   return fuegeGeraetEin(konfig, { modell, ...lage }, liste.length);
 }
 
-/** Ersetzt das Gerät an `index` durch `neu`, wenn die Lage gültig ist; sonst bleibt alles wie es war. */
-function ersetzeGeraet(konfig, index, neu) {
-  const liste = geraeteListe(konfig);
-  const lage = pruefeLage(konfig, index, neu);
-  if (!lage.ok) return abgewiesen(konfig, lage.grund, lage.mit);
-  return { ok: true, konfig: mit(konfig, { geraete: liste.map((g, i) => (i === index ? neu : g)) }) };
+/** Ersetzt das Gerät an `index` samt allem, was an ihm hängt; nur wenn jedes bewegte Gerät gültig steht. */
+function ersetzeMitKette(konfig, index, neu) {
+  const { liste, bewegt } = listeMitKette(geraeteListe(konfig), index, neu);
+  const probe = mit(konfig, { geraete: liste });
+  for (const j of bewegt) {
+    const lage = pruefeLage(probe, j, liste[j]);
+    if (!lage.ok) return abgewiesen(konfig, lage.grund, lage.mit);
+  }
+  return { ok: true, konfig: probe };
 }
 
 /**
@@ -356,10 +346,12 @@ function ersetzeGeraet(konfig, index, neu) {
  */
 export function verschiebeGeraet(konfig, index, x_dm, z_dm) {
   pruefeGeraeteIndex(konfig, index);
-  const alt = geraeteListe(konfig)[index];
-  const neu = normiereGeraet({ ...alt, x_dm, z_dm });
-  if (neu.x_dm === alt.x_dm && neu.z_dm === alt.z_dm) return { ok: true, konfig };
-  return ersetzeGeraet(konfig, index, neu);
+  const liste = geraeteListe(konfig);
+  const alt = liste[index];
+  // Nahe an seinem Partner rastet ein Teil ein (Simon, 21.12.2026); was an ihm hängt, wandert mit.
+  const neu = normiereGeraet(andocken(liste, index, normiereGeraet({ ...alt, x_dm, z_dm })).geraet);
+  if (neu.x_dm === alt.x_dm && neu.z_dm === alt.z_dm && neu.drehung === alt.drehung) return { ok: true, konfig };
+  return ersetzeMitKette(konfig, index, neu);
 }
 
 /**
@@ -371,8 +363,10 @@ export function verschiebeGeraet(konfig, index, x_dm, z_dm) {
  */
 export function dreheGeraet(konfig, index) {
   pruefeGeraeteIndex(konfig, index);
-  const alt = geraeteListe(konfig)[index];
-  return ersetzeGeraet(konfig, index, normiereGeraet({ ...alt, drehung: (alt.drehung + 270) % 360 }));
+  const liste = geraeteListe(konfig);
+  const alt = liste[index];
+  // Eine angedockte Förderschnecke schwenkt um ihre Schleuse; was am Gerät hängt, dreht mit.
+  return ersetzeMitKette(konfig, index, normiereGeraet(gedrehteLage(liste, index, (alt.drehung + 270) % 360)));
 }
 
 /**

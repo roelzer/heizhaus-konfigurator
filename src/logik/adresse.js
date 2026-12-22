@@ -62,6 +62,8 @@ function zahlText(text) {
 
 function geraetText(g) {
   const basis = `${g.modell}.${g.x_dm}.${g.z_dm}.${g.drehung}.${g.gespiegelt ? 1 : 0}`;
+  // Verteiler aus der Verteiler-Planung: eigene Maße in ganzen Zentimetern (nur v=3, Kessel haben dort das Rauchrohr).
+  if (g.masse !== undefined) return `${basis}.${g.masse.laenge_cm}.${g.masse.breite_cm}.${g.masse.hoehe_cm}`;
   if (g.rauchrohr === undefined) return basis;
   const kamin = g.rauchrohr.kamin;
   return `${basis}.${g.rauchrohr.hoehe_dm ?? AUTO}.${kamin ? kamin.lx_dm : AUTO}.${kamin ? kamin.lz_dm : AUTO}`;
@@ -73,7 +75,7 @@ function brauchtV3(konfig) {
   return innenwaendeListe(konfig).length > 0
     || oeffnungenListe(konfig).length > 0
     || geraete.length > V2_GERAETE_MAX
-    || geraete.some((g) => g.rauchrohr !== undefined);
+    || geraete.some((g) => g.rauchrohr !== undefined || g.masse !== undefined);
 }
 
 /**
@@ -172,7 +174,10 @@ function liesGeraet(text, mitRauchrohr) {
   if (!zahlText(x) || !zahlText(z)) return null;
   if (!DREHUNGEN.includes(drehung) || (gespiegelt !== '0' && gespiegelt !== '1')) return null;
   const geraet = { modell, x_dm: Number(x), z_dm: Number(z), drehung: Number(drehung), gespiegelt: gespiegelt === '1' };
-  if (teile.length === 8) {
+  if (teile.length === 8 && eintrag(modell).typ === 'verteiler') {
+    if (!teile.slice(5).every(zahlText)) return null;
+    geraet.masse = { laenge_cm: Number(teile[5]), breite_cm: Number(teile[6]), hoehe_cm: Number(teile[7]) };
+  } else if (teile.length === 8) {
     const rauchrohr = liesRauchrohr(teile[5], teile[6], teile[7]);
     if (rauchrohr === null) return null;
     geraet.rauchrohr = rauchrohr;

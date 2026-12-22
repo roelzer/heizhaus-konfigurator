@@ -180,6 +180,23 @@ export function zeichneSchriftfeld(ctx, kopf, zeilen, flaeche, zusatz = null) {
   });
   let y = zeilenAnfang + grundzeilen.length * e.schriftfeldZeile_px;
 
+  // Projektangaben (Projektkopf): Kopfzeile wie beim Geräteblock, dann höchstens zwei Zeilen fremder Text,
+  // nur mit fillText gezeichnet und auf die Breite gekürzt.
+  const projektZeilen = zusatz?.projektZeilen ?? [];
+  if (projektZeilen.length > 0) {
+    const kopfFont = schrift(kraeftig, tokens.schrift.groesse.abschnitt.px, familieText);
+    schreibe(ctx, 'Projektangaben'.toLocaleUpperCase('de-DE'), textLinks, y + e.schriftfeldGeraeteKopf_px / 2, { font: kopfFont, farbWert: leise, ausrichtung: 'left' });
+    trennlinie(y, e.schriftfeldGeraeteKopf_px);
+    y += e.schriftfeldGeraeteKopf_px;
+    const zeilenFont = schrift(normal, e.schriftMeta_px, familieText);
+    ctx.font = zeilenFont;
+    for (const zeile of projektZeilen) {
+      schreibe(ctx, kuerzeAufBreite(zeile, breite - 2 * e.schriftfeldInnen_px, misst), textLinks, y + e.schriftfeldGeraetZeile_px / 2, { font: zeilenFont, farbWert: text, ausrichtung: 'left' });
+      trennlinie(y, e.schriftfeldGeraetZeile_px);
+      y += e.schriftfeldGeraetZeile_px;
+    }
+  }
+
   // Geräteblock: Kopfzeile „Heiztechnik“, je Gerät Titel links und Einbringmaße rechts, bei vielen Geräten „und n weitere“.
   const geraete = zusatz?.geraeteZeilen ?? [];
   if (geraete.length > 0) {

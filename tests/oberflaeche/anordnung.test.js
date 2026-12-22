@@ -1,7 +1,6 @@
 // Bildschirm-Anordnung (ARCHITEKTUR §6 anordnung.js, W-N1): einzige Entscheidung Desktop/Handy/niedrig
 // und die Verdeckung der 3D-Fläche durch das schwebende Schriftfeld.
 import { describe, it, expect } from 'vitest';
-import tokens from '../../design/tokens.json';
 import { anordnungAus, verdeckungFuer } from '../../src/oberflaeche/anordnung.js';
 
 describe('anordnungAus', () => {
@@ -15,10 +14,10 @@ describe('anordnungAus', () => {
 });
 
 describe('verdeckungFuer', () => {
-  it('test_a8_verdeckung: Desktop = Schriftfeldbreite + 2 · abstand.m (372), sonst 0, eingefroren', () => {
+  // DESIGN.md §23.2.2: Das Schriftfeld ist im Panel angedockt, die 3D-Fläche ist in jeder Anordnung frei.
+  it('test_a8_verdeckung: in jeder Anordnung 0 (Schriftfeld im Panel angedockt), eingefroren', () => {
     const desktop = verdeckungFuer('desktop');
-    expect(desktop).toEqual({ rechts_px: tokens.masse.schriftfeldBildschirmBreite_px + 2 * tokens.abstand.m });
-    expect(desktop.rechts_px).toBe(372);
+    expect(desktop).toEqual({ rechts_px: 0 });
     expect(verdeckungFuer('handy')).toEqual({ rechts_px: 0 });
     expect(verdeckungFuer('niedrig')).toEqual({ rechts_px: 0 });
     expect(Object.isFrozen(desktop)).toBe(true);

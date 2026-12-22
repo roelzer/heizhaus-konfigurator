@@ -1,6 +1,8 @@
 # Design-Vorgabe – Heizhaus-Konfigurator
 
-Stand: 2026-12-02 · Pflege: Designer · Werte: `design/tokens.json` (einzige Quelle; im Code keine eigenen Farb-/Pixelwerte)
+Stand: 2026-12-02 · Pflege: Designer
+
+> **2026-12-21: §1 (Richtung), §3 (Orange als Knopf), §4 (nur Systemschriften), §5 (Radien) und die Lage von Meldung, Schriftfeld, Bedienhinweis und Ansichts-Knöpfen in §6 sind durch `docs/DESIGN.md` §23 ersetzt.** Bausteine und Zustände gelten sonst weiter, mit 32 px Höhe am Desktop. · Werte: `design/tokens.json` (einzige Quelle; im Code keine eigenen Farb-/Pixelwerte)
 
 ## 1. Gestaltungsrichtung: „Werkplan“
 Die Oberfläche wirkt wie ein sauberer Ausführungsplan auf hellem Papier: Graphit-Text, feine Linien, Maßketten, ein Schriftfeld unten rechts – und **genau eine Signalfarbe (Signalorange)**, die immer heißt: „hier kannst du etwas tun“ (freie Kante, nächster Schritt).

@@ -7,6 +7,7 @@ import {
   Color,
   DirectionalLight,
   Group,
+  MathUtils,
   PerspectiveCamera,
   Plane,
   Raycaster,
@@ -874,6 +875,7 @@ export function erzeugeAnsicht(container, optionen = {}) {
     const g = geraeteListe(konfig)[index];
     gruppe.position.x = g.x_dm / 10;
     gruppe.position.z = g.z_dm / 10;
+    gruppe.rotation.y = MathUtils.degToRad(g.drehung);
     anfordern();
   }
 
@@ -923,9 +925,13 @@ export function erzeugeAnsicht(container, optionen = {}) {
     ziehen.versuch = { x_dm, z_dm };
     const gruppe = geraetGruppe(ziehen.index);
     entferneGeist();
-    if (verschiebeGeraet(konfig, ziehen.index, x_dm, z_dm).ok) {
-      gruppe.position.x = x_dm / 10;
-      gruppe.position.z = z_dm / 10;
+    const probe = verschiebeGeraet(konfig, ziehen.index, x_dm, z_dm);
+    if (probe.ok) {
+      // Nahe am Partner rastet das Gerät ein: Die Vorschau zeigt die eingerastete Lage.
+      const lage = geraeteListe(probe.konfig)[ziehen.index];
+      gruppe.position.x = lage.x_dm / 10;
+      gruppe.position.z = lage.z_dm / 10;
+      gruppe.rotation.y = MathUtils.degToRad(lage.drehung);
     } else {
       gruppe.position.x = ziehen.start.x_dm / 10;
       gruppe.position.z = ziehen.start.z_dm / 10;
