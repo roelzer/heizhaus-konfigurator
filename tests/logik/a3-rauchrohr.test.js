@@ -1,7 +1,9 @@
 // Rauchrohr und Kamin (A26, F9–F12; docs/ARCHITEKTUR.md §6.3, AE-44).
 // Erwartete Werte von Hand aus Katalog und Maßen:
-// - Mündung = Lagen · 2,591 + Attika 0,5 + (kürzere Plattenseite / 2) · tan 20° + 0,4 (tan 20° = 0,363970234).
-//   2 × 1: 3,029 · tan 20° = 1,102466 → First 4,193466, Mündung 4,593466.
+// - Mündung = Dachoberseite an der Tropfkante + Strecke bis zum gebauten First · tan 20° + 0,4 (tan 20° = 0,363970234).
+//   Tropfkante = Lagen · 2,591 − 0,3 · tan 5° + 0,12 / cos 5° (1 Lage: 2,685212).
+//   Strecke: Pult (1 Modul quer) Tiefe + 0,3 + 0,15; Sattel halbe Tiefe + 0,3.
+//   2 × 1: 6,508 · tan 20° = 2,368718 → First 5,053930, Mündung 5,453930.
 // - ak150: Grundflächen-Länge max(2380, 2180) = 2,38 m (halb 1,19), Achse 2,10 m, Ø 300, Gebläse 0,8 m.
 //   Bei x −3,0 liegt der Start bei x −1,81. mc202: 1023 lang (x), 910 breit (z), 1940 hoch.
 // - ak30: Grundflächen-Länge max(1385, 1440) = 1,44 m (halb 0,72), Achse 1,85 m, Ø 200, Gebläse 0,8 m.
@@ -34,17 +36,17 @@ const gerade = () => mitGeraeten(zweiMalEins(), G('ak150', -30, 0), G('mc202', 2
 const winkel = () => mitGeraeten(zweiMalEins(), G('ak150', -30, 0), G('mc202', 0, 15));
 
 describe('Kamin-Mündung (F12)', () => {
-  it('test_a26_kamin_muendung: fiktiver First über der kürzeren Seite + 0,40 m, mit und ohne Dach gleich', () => {
+  it('test_a26_kamin_muendung: fiktiver First ab der Tropfkante + 0,40 m, mit und ohne Dach gleich', () => {
     const k = zweiMalEins();
-    expect(firstHoehe_m(k)).toBeCloseTo(4.193466, 6);
-    expect(kaminMuendung_m(k)).toBeCloseTo(4.593466, 6);
+    expect(firstHoehe_m(k)).toBeCloseTo(5.053930, 6);
+    expect(kaminMuendung_m(k)).toBeCloseTo(5.453930, 6);
     const mitDach = setzeDach(setzeAlleWaende(k), true);
     expect(mitDach.dach).toBe(true);
-    expect(kaminMuendung_m(mitDach)).toBeCloseTo(4.593466, 6);
-    expect(kaminMuendung_m(setzeLagen(k, 2))).toBeCloseTo(7.184466, 6);
-    expect(kaminMuendung_m(erzeugeKonfiguration(3, 2))).toBeCloseTo(5.695932, 6);
-    expect(kaminMuendung_m(erzeugeKonfiguration(2, 3))).toBeCloseTo(5.695932, 6);
-    expect(kaminMuendung_m(erzeugeKonfiguration(4, 4))).toBeCloseTo(7.900863, 6);
+    expect(kaminMuendung_m(mitDach)).toBeCloseTo(5.453930, 6);
+    expect(kaminMuendung_m(setzeLagen(k, 2))).toBeCloseTo(8.044930, 6);
+    expect(kaminMuendung_m(erzeugeKonfiguration(3, 2))).toBeCloseTo(5.399335, 6);
+    expect(kaminMuendung_m(erzeugeKonfiguration(2, 3))).toBeCloseTo(5.399335, 6);
+    expect(kaminMuendung_m(erzeugeKonfiguration(4, 4))).toBeCloseTo(7.604266, 6);
   });
 });
 
@@ -61,7 +63,7 @@ describe('Rauchrohr-Führung (AE-44)', () => {
     expect(r.rohr.laenge_m).toBeCloseTo(3.2985, 9);
     expect(r.rohr.boegen).toBe(0);
     punkteNahe(r.rohr.punkte, [[-1.81, 2.1, 0], [1.4885, 2.1, 0]]);
-    nahe(r.kamin, { x_m: 2.0, z_m: 0, fuss_m: 1.94, muendung_m: 4.593466, laenge_m: 2.653466 });
+    nahe(r.kamin, { x_m: 2.0, z_m: 0, fuss_m: 1.94, muendung_m: 5.453930, laenge_m: 3.513930 });
     expect(r.stoesse).toEqual([]);
   });
 
@@ -97,14 +99,14 @@ describe('Rauchrohr-Führung (AE-44)', () => {
     expect(r.rohr.laenge_m).toBeCloseTo(0.8, 9);
     expect(r.rohr.boegen).toBe(0);
     punkteNahe(r.rohr.punkte, [[-2.28, 1.85, 0], [-1.48, 1.85, 0]]);
-    nahe(r.kamin, { x_m: -1.38, z_m: 0, fuss_m: 0, muendung_m: 4.593466, laenge_m: 4.593466 });
+    nahe(r.kamin, { x_m: -1.38, z_m: 0, fuss_m: 0, muendung_m: 5.453930, laenge_m: 5.453930 });
 
     const gedreht = mitGeraeten(zweiMalEins(), G('ak30', -30, 0, 90, true));
     const [d] = rauchrohre(gedreht);
     expect(d.rohr.laenge_m).toBeCloseTo(0.8, 9);
     expect(d.rohr.boegen).toBe(0);
     punkteNahe(d.rohr.punkte, [[-3.0, 1.85, -0.72], [-3.0, 1.85, -1.52]]);
-    nahe(d.kamin, { x_m: -3.0, z_m: -1.62, fuss_m: 0, laenge_m: 4.593466 });
+    nahe(d.kamin, { x_m: -3.0, z_m: -1.62, fuss_m: 0, laenge_m: 5.453930 });
 
     const hoch = setzeRauchrohr(k, 0, { hoehe_dm: 20 });
     const [h] = rauchrohre(hoch);

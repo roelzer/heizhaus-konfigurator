@@ -1,6 +1,6 @@
 // Stückliste Auftrag 3: Gerätezeilen für neue Bauteile, Ausbauzeilen (A29; DESIGN §22.6, ARCHITEKTUR §6.3).
 // Gerätemaße ohne Tausenderpunkt (formatiereMassMm). Zahlen: Längen mit 2 Nachkommastellen und schmalem Leerzeichen zur Einheit (Entscheidung 2026-12-07).
-// Rauchrohr „gerade“ (ak150 bei x −3,0, mc202 bei x 2,0): 3,2985 m → „3,30 m“; Kamin 4,593466 − 1,94 = 2,653466 → „2,65 m“.
+// Rauchrohr „gerade“ (ak150 bei x −3,0, mc202 bei x 2,0): 3,2985 m → „3,30 m“; Kamin 5,453930 − 1,94 = 3,513930 → „3,51 m“ (Herleitung der Mündung in a3-rauchrohr).
 import { describe, it, expect } from 'vitest';
 import {
   erzeugeKonfiguration, setzeAlleWaende, fuegeGeraetEin, geraeteListe, fuegeInnenwandHinzu, fuegeOeffnungHinzu,
@@ -61,7 +61,7 @@ describe('ausbauZeilen (A29)', () => {
       { schluessel: 'tueren', text: 'Türen 1' },
       { schluessel: 'lueftung', text: 'Lüftungsöffnungen 1' },
       { schluessel: 'rauchrohr-0', text: `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen` },
-      { schluessel: 'kamin-0', text: `Kamin Ø 300${S}mm 2,65${S}m` },
+      { schluessel: 'kamin-0', text: `Kamin Ø 300${S}mm 3,51${S}m` },
     ]);
   });
 
@@ -82,14 +82,14 @@ describe('ausbauZeilen (A29)', () => {
     k = setzeRauchrohr(k, 2, { kamin: { lx_dm: 15, lz_dm: 10 } });
     k = ok(fuegeInnenwandHinzu(k, { x1_dm: 50, z1_dm: 0, x2_dm: 50, z2_dm: 25 }));
     k = ok(fuegeInnenwandHinzu(k, { x1_dm: -55, z1_dm: 20, x2_dm: -50, z2_dm: 20 }));
-    // Kessel 0: gerade 3,2985 m; Kamin auf dem Zyklon 2,653466 m.
+    // Kessel 0: gerade 3,2985 m; Kamin auf dem Zyklon 3,513930 m.
     // Kessel 2 (ak30 bei x 3,0, Kamin lokal 1,5/1,0): längs 1,5 − 0,72 = 0,78, quer 1,0 − 0,1 = 0,9 → 1,68 m, 1 Bogen.
     expect(ausbauZeilen(k)).toEqual([
       { schluessel: 'innenwaende', text: `Innenwände 3,00${S}m` },
       { schluessel: 'rauchrohr-0', text: `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen` },
-      { schluessel: 'kamin-0', text: `Kamin Ø 300${S}mm 2,65${S}m` },
+      { schluessel: 'kamin-0', text: `Kamin Ø 300${S}mm 3,51${S}m` },
       { schluessel: 'rauchrohr-2', text: `Rauchrohr Ø 200${S}mm 1,68${S}m · 1 Bogen` },
-      { schluessel: 'kamin-2', text: `Kamin Ø 200${S}mm 4,59${S}m` },
+      { schluessel: 'kamin-2', text: `Kamin Ø 200${S}mm 5,45${S}m` },
     ]);
     // Eigene Höhe 2,5 m: 3,2985 + 2 · 0,4 = 4,0985 m, hoch und wieder hinunter = 4 Bögen.
     const hoch = setzeRauchrohr(k, 0, { hoehe_dm: 25 });
@@ -98,6 +98,6 @@ describe('ausbauZeilen (A29)', () => {
 
   it('ohne Rohr (Kamin nicht hinter dem Gebläse) bleibt nur die Kamin-Zeile', () => {
     const k = setzeRauchrohr(mitGeraeten(haus(), G('ak30', -30, 0)), 0, { kamin: { lx_dm: 0, lz_dm: 20 } });
-    expect(ausbauZeilen(k)).toEqual([{ schluessel: 'kamin-0', text: `Kamin Ø 200${S}mm 4,59${S}m` }]);
+    expect(ausbauZeilen(k)).toEqual([{ schluessel: 'kamin-0', text: `Kamin Ø 200${S}mm 5,45${S}m` }]);
   });
 });

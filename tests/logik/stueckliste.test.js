@@ -34,15 +34,18 @@ describe('Stückliste (src/logik/stueckliste.js)', () => {
     //  1×1: 36,699364 · 2,841 = 104,262893 + 14,146193 = 118,409087
     //  2×1: 73,398728 · 2,841 = 208,525786 + 28,292387 = 236,818173
     //  4×4: 587,189824 · 2,841 = 1668,206290 + 381,946255 = 2050,152545
+    // Dachfläche = Dachgrundriss mit Überständen / cos 5° (Ortgang je 0,15; Pult quer +0,45, Sattel quer +0,6):
+    //  1×1: 6,358 · 6,508 / cos 5° = 41,535921; 2×1: 12,416 · 6,508 / cos 5° = 81,111984
+    //  4×4: 24,532 · 24,832 / cos 5° = 611,505587
     const faelle = [
-      [1, 1, 36.699364, 118.409087, 76.255497, 4],
-      [2, 1, 73.398728, 236.818173, 156.484014, 6],
-      [4, 4, 587.189824, 2050.152545, 1317.303435, 16],
+      [1, 1, 36.699364, 41.535921, 118.409087, 76.255497, 4],
+      [2, 1, 73.398728, 81.111984, 236.818173, 156.484014, 6],
+      [4, 4, 587.189824, 611.505587, 2050.152545, 1317.303435, 16],
     ];
-    for (const [x, z, flaeche, raum, innen, waende] of faelle) {
+    for (const [x, z, flaeche, dachflaeche, raum, innen, waende] of faelle) {
       const s = berechneStueckliste(voll(x, z, true));
       expect(s.grundflaeche_m2).toBeCloseTo(flaeche, 6);
-      expect(s.dachflaeche_m2).toBeCloseTo(flaeche, 6);
+      expect(s.dachflaeche_m2).toBeCloseTo(dachflaeche, 6);
       expect(s.umbauterRaum_m3).toBeCloseTo(raum, 6);
       expect(s.innenraum_m3).toBeCloseTo(innen, 6);
       expect(s.anzahlWaende).toBe(waende);
@@ -76,7 +79,7 @@ describe('Stückliste (src/logik/stueckliste.js)', () => {
     expect(z.plattenmass).toMatchObject({ zahl: '12,116\u202F×\u202F6,058', einheit: 'm', wert: '12,116\u202F×\u202F6,058\u202Fm' });
     expect(z.waende).toMatchObject({ zahl: '6 / 6', einheit: '', wert: '6 / 6' });
     expect(z.grundflaeche).toMatchObject({ zahl: '73,40', einheit: 'm²', wert: '73,40\u202Fm²' });
-    expect(z.dachflaeche).toMatchObject({ zahl: '73,40', einheit: 'm²', wert: '73,40\u202Fm²' });
+    expect(z.dachflaeche).toMatchObject({ zahl: '81,11', einheit: 'm²', wert: '81,11\u202Fm²' });
     expect(z.umbauterRaum).toMatchObject({ zahl: '236,82', einheit: 'm³', wert: '236,82\u202Fm³' });
     expect(z.innenraum).toMatchObject({ zahl: '156,48', einheit: 'm³', wert: '156,48\u202Fm³' });
     expect(z.flachdach).toMatchObject({ zahl: 'ja', einheit: '', wert: 'ja' });

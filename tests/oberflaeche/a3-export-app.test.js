@@ -2,7 +2,7 @@
 // A3-T3 Export in der ganzen App (A29, DESIGN §22.6): Der Export bekommt die Zeilen aus `ausbauZeilen` und die
 // Gerätenamen mit Nummer; am Bildschirm steht der Innenausbau als eine zusammengefasste Zeile, nur wenn vorhanden.
 // Ausbau wie im Logik-Test test_a29_ausbauzeilen (2 × 1, alle Wände, Innenwand 4,0 m, rt3522, tu1021, zl3030;
-// ak150 bei x −3,0 und mc202 bei x 2,0 → Rauchrohr „gerade“ 3,30 m, Kamin 2,65 m). Texte von Hand nach DESIGN.
+// ak150 bei x −3,0 und mc202 bei x 2,0 → Rauchrohr „gerade“ 3,30 m, Kamin 3,51 m). Texte von Hand nach DESIGN.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { $, mitKennung, haus, starte, matchMediaAttrappe } from './a3-app-hilfe.js';
 import { setzeAlleWaende, fuegeInnenwandHinzu, fuegeOeffnungHinzu } from '../../src/logik/konfiguration.js';
@@ -54,7 +54,7 @@ describe('Export-Zusatz mit Innenausbau (A29)', () => {
     const { zusatz, vorgabe } = await exportZusatz(ausgebaut(KESSEL_ZYKLON));
     expect(zusatz.ausbauZeilen.map((z) => z.text)).toEqual([
       `Innenwände 4,00${S}m`, 'Tore 1', 'Türen 1', 'Lüftungsöffnungen 1',
-      `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen`, `Kamin Ø 300${S}mm 2,65${S}m`,
+      `Rauchrohr Ø 300${S}mm 3,30${S}m · 0 Bögen`, `Kamin Ø 300${S}mm 3,51${S}m`,
     ]);
     expect(zusatz.geraeteNamen[0]).toBe('Heizkessel 150 kW');
     expect(zusatz.geraeteZeilen).toHaveLength(2);

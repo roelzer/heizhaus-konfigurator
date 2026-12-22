@@ -238,8 +238,8 @@ describe('Kamera schließt den Kamin ein', () => {
     return { x: ((v.x + 1) / 2) * breite_px, y: ((1 - v.y) / 2) * hoehe_px };
   }
 
-  // 1 × 1 mit 2 Wandlagen: First 2 · 2,591 + 0,5 + 3,029 · tan 20° = 6,784466, Mündung 7,184466 – deutlich über
-  // dem Haus (5,182 m), die Einpassung über Platte und Wände allein ließe den Kamin oben aus dem Bild.
+  // 1 × 1 mit 2 Wandlagen: First (2 · 2,591 − 0,3 · tan 5° + 0,12 / cos 5°) + 6,508 · tan 20° = 7,644930,
+  // Mündung 8,044930 – deutlich über dem Haus (5,182 m), die Einpassung über Platte und Wände allein ließe den Kamin oben aus dem Bild.
   const kleinHoch = () => mitGeraeten(setzeLagen(setzeAlleWaende(erzeugeKonfiguration(1, 1)), 2), { modell: 'ak30', x_dm: 0, z_dm: 0 });
 
   function kaminSpitze() {
@@ -254,7 +254,7 @@ describe('Kamera schließt den Kamin ein', () => {
     zeige(a, kleinHoch());
     bild(10000);
     const spitze = kaminSpitze();
-    expect(spitze.y).toBeCloseTo(7.184466, 6);
+    expect(spitze.y).toBeCloseTo(8.044930, 6);
     h.protokoll.length = 0;
     const vorgabe = aufnahmeVorgabe();
     a.bildAufnehmen(vorgabe);

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Liste „Rauchrohre“ und Rohr-Werkzeuge in Abschnitt 4 (DESIGN §22.4, §22.6, §22.8; Bauplan A3-T3 „Regeln“),
 // Auswahl über zustand().ausbau (ARCHITEKTUR §6.3; Projektleiter: index = Kessel-Nummer in der Geräteliste).
-// Werte von Hand aus Bauplan A3-T1: 2×1, ak150 (x −30) + mc202 (x 20) → Rohr 3,2985 m gerade, Kamin 2,653466 m,
-// Rohrachse 2,10 m; Kamin über First = 4,593466 − 4,193466 = 0,40 m. ak30 (x −30): Kamin lokal x 1,62 m.
+// Werte von Hand aus Bauplan A3-T1: 2×1, ak150 (x −30) + mc202 (x 20) → Rohr 3,2985 m gerade, Kamin 3,513930 m,
+// Rohrachse 2,10 m; Kamin über First = 5,453930 − 5,053930 = 0,40 m. ak30 (x −30): Kamin lokal x 1,62 m.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { geraeteListe, setzeRauchrohr } from '../../src/logik/konfiguration.js';
 import {
@@ -32,7 +32,7 @@ describe('Liste „Rauchrohre“ (§22.4)', () => {
     const zeilen = [...liste.querySelectorAll('li')];
     expect(zeilen).toHaveLength(1);
     expect(titel(zeilen[0])).toBe('Rauchrohr Heizkessel 150 kW');
-    expect(masse(zeilen[0])).toBe(`Ø 300${S}mm · 3,30${S}m · 0 Bögen · Kamin 2,65${S}m`);
+    expect(masse(zeilen[0])).toBe(`Ø 300${S}mm · 3,30${S}m · 0 Bögen · Kamin 3,51${S}m`);
     expect(liste.querySelector('button')).toBeNull();
   });
 
@@ -42,7 +42,7 @@ describe('Liste „Rauchrohre“ (§22.4)', () => {
     expect($('rauchrohr-liste').querySelectorAll('li')).toHaveLength(0);
     document.body.replaceChildren();
     starte(setzeRauchrohr(kesselAllein(), 0, { kamin: { lx_dm: 0, lz_dm: 20 } }));
-    expect(masse($('rauchrohr-liste').querySelector('li'))).toMatch(new RegExp(` · kein Rohr · Kamin 4,59${S}m$`));
+    expect(masse($('rauchrohr-liste').querySelector('li'))).toMatch(new RegExp(` · kein Rohr · Kamin 5,45${S}m$`));
   });
 });
 

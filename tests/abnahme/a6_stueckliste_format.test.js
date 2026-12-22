@@ -3,6 +3,7 @@
 // umbauter Raum = L·B·(0,25 + 2,591) + Dachvolumen über der Wand (DIN 277, nur über der Grundfläche; geneigtes Dach 5°,
 // Umbau 2026-12-21: Paneel 0,12 m senkrecht + Keil tan 5°, Pult bei einem Modul quer, sonst Sattel);
 // Innenraum = (L − 0,30)·(B − 0,30)·2,30 (B2, lichte Höhe 1 Lage; Freigabe auftrag2-raumwerte).
+// Dachfläche = Dachgrundriss mit Überständen / cos 5°: längs +0,30 (Ortgang je 0,15), quer +0,45 (Pult) bzw. +0,60 (Sattel).
 // Zielort nach dem Aufdecken: tests/abnahme/a6_stueckliste_format.test.js
 import { describe, it, expect } from 'vitest';
 import {
@@ -116,15 +117,16 @@ describe('A6 Stückliste (Zahlen)', () => {
   it('test_a6_stueckliste_mit_dach_3x2_4x1_1x3_3x4', () => {
     const faelle = [
       // Umbauter Raum = Fläche · 2,841 + Dachvolumen (Tabelle DACH_M3), z. B. 3×2: 220,196184 · 2,841 = 625,577359 + 84,877161 = 710,454519
-      [3, 2, 220.196184, 710.454519443, 485.758123200, 10],
-      [4, 1, 146.797456, 473.636346295, 316.941048800, 10],
-      [1, 3, 110.098092, 355.227259721, 236.712531600, 8],
-      [3, 4, 440.392368, 1479.261723866, 983.849306400, 14],
+      // Dachfläche z. B. 3×2 (Sattel): 18,474 · 12,716 / cos 5° = 235,812723; 4×1 (Pult): 24,532 · 6,508 / cos 5°.
+      [3, 2, 220.196184, 235.812723, 710.454519443, 485.758123200, 10],
+      [4, 1, 146.797456, 160.264109, 473.636346295, 316.941048800, 10],
+      [1, 3, 110.098092, 120.688046, 355.227259721, 236.712531600, 8],
+      [3, 4, 440.392368, 462.323047, 1479.261723866, 983.849306400, 14],
     ];
-    for (const [x, z, a, v, i, n] of faelle) {
+    for (const [x, z, a, d, v, i, n] of faelle) {
       const s = berechneStueckliste(vollMitDach(x, z));
       expect(s.grundflaeche_m2, `${x}x${z}`).toBeCloseTo(a, 6);
-      expect(s.dachflaeche_m2, `${x}x${z}`).toBeCloseTo(a, 6);
+      expect(s.dachflaeche_m2, `${x}x${z}`).toBeCloseTo(d, 6);
       expect(s.umbauterRaum_m3, `${x}x${z}`).toBeCloseTo(v, 6);
       expect(s.innenraum_m3, `${x}x${z}`).toBeCloseTo(i, 6);
       expect(s.anzahlWaende).toBe(n);
@@ -166,7 +168,7 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
     expect(nach.plattenmass.wert).toBe(`6,058${MAL}18,174${S}m`);
     expect(nach.waende.wert).toBe('8 / 8');
     expect(nach.grundflaeche.wert).toBe(`110,10${S}m²`);
-    expect(nach.dachflaeche.wert).toBe(`110,10${S}m²`);
+    expect(nach.dachflaeche.wert).toBe(`120,69${S}m²`);
     expect(nach.umbauterRaum.wert).toBe(`355,23${S}m³`);
     expect(nach.innenraum.wert).toBe(`236,71${S}m³`);
     expect(nach.flachdach.wert).toBe('ja');
@@ -219,7 +221,9 @@ describe('A6 Stücklisten-Zeilen (Texte)', () => {
       if (k.dach) {
         const V = L * B * (0.25 + 2.591) + DACH_M3[`${x}x${z}`];
         const I = (L - 0.3) * (B - 0.3) * 2.3;
-        expect(s.dachflaeche_m2).toBeCloseTo(L * B, 9);
+        const quer = Math.min(L, B);
+        const D = ((Math.max(L, B) + 0.3) * (quer + (Math.min(x, z) === 1 ? 0.45 : 0.6))) / Math.cos((5 * Math.PI) / 180);
+        expect(s.dachflaeche_m2).toBeCloseTo(D, 9);
         expect(s.umbauterRaum_m3).toBeCloseTo(V, 9);
         expect(s.innenraum_m3).toBeCloseTo(I, 9);
         expect(s.innenraum_m3).toBeLessThan(s.umbauterRaum_m3); // Plausibilität: licht < brutto
