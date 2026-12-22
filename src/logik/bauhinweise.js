@@ -1,6 +1,7 @@
 // Bauhinweise zum ganzen Haus und zu den Rauchrohren (A27, F12–F14; docs/ARCHITEKTUR.md §6.3, AE-45).
 // Getrennt von pruefhinweise (P1–P6), damit deren Ergebnis unverändert bleibt. Alles nur Hinweise, keine Sperren.
 // Heizraum = ganzes Haus; P12 kann im Container-Raster nicht eintreten, P13 entfällt (Türen schlagen nach außen auf).
+import { kaminGrossAb_kW, feuerungsleistungMittelgross_kW, kesselWirkungsgrad } from '../masse.js';
 import { eintrag, oeffnungEintrag } from '../katalog/katalog.js';
 import { geraeteListe, lichteHoehe_m } from './aufstellung.js';
 import { oeffnungenListe } from './ausbau-daten.js';
@@ -10,7 +11,7 @@ import { rauchrohre, kaminZumFirst } from './rauchrohr.js';
 /** @typedef {import('./konfiguration.js').Konfiguration} Konfiguration */
 /**
  * @typedef {{ nr: 'P8', kessel: number, mit: 'geraet' | 'innenwand' | 'aussenwand', index: number | null }
- *   | { nr: 'P9', kessel: number } | { nr: 'P16', kessel: number } | { nr: 'P17', kessel: number }
+ *   | { nr: 'P9', kessel: number } | { nr: 'P16', kessel: number } | { nr: 'P17', kessel: number } | { nr: 'P19', kessel: number }
  *   | { nr: 'P18', kessel: number, abstandFirst_m: number, abstandUnter_m: number, muendungAb_m: number | null }
  *   | { nr: 'P10', art: 'beide' | 'zuluft' | 'abluft', noetig_cm2: number, leistung_kw: number }
  *   | { nr: 'P11', art: 'zuluft' | 'abluft', ist_cm2: number, noetig_cm2: number, leistung_kw: number }
@@ -19,8 +20,6 @@ import { rauchrohre, kaminZumFirst } from './rauchrohr.js';
 
 /** Ab dieser Leistung (darüber) gilt die Schornsteinhöhe nach F12 nur noch als Richtwert. */
 const P9_AB_KW = 200;
-/** Darüber rechnet VDI 3781 Blatt 4 mit 1,0 m statt 0,4 m Zuschlag (LAI-Auslegungsfragen 1. BImSchV, 13.03.2026). */
-const P17_AB_KW = 400;
 /** F13: Grundwert 150 cm², darüber 2 cm² je kW über 50 kW (MFeuV § 3 Abs. 3). */
 const LUFT_GRUND_CM2 = 150;
 const LUFT_JE_KW_CM2 = 2;
@@ -65,7 +64,17 @@ function luftHinweise(konfig) {
 }
 
 /**
- * Bauhinweise in fester Reihenfolge (AE-45): je Kessel P8 (Reihenfolge der Stöße), P9 bzw. über 400 kW P17, P16, P18; dann P10/P11
+ * Hinweis zur Leistung am Kamin: P9 über 200 kW, P17 über 400 kW (mit 1,0 m gerechnet), P19 ab geschätzt 1 MW
+ * Feuerungswärmeleistung (1,0 m reicht nicht). Höchstens einer je Kessel.
+ */
+function leistungsHinweis(kw) {
+  if (kw / kesselWirkungsgrad >= feuerungsleistungMittelgross_kW) return 'P19';
+  if (kw > kaminGrossAb_kW) return 'P17';
+  return kw > P9_AB_KW ? 'P9' : null;
+}
+
+/**
+ * Bauhinweise in fester Reihenfolge (AE-45): je Kessel P8 (Reihenfolge der Stöße), P9 bzw. P17 bzw. P19, P16, P18; dann P10/P11
  * (Zuluft vor Abluft); dann P14 und P15 je in Öffnungs-Reihenfolge.
  * @param {Konfiguration} konfig
  * @returns {ReadonlyArray<Bauhinweis>}
@@ -75,8 +84,8 @@ export function bauhinweise(konfig) {
   const liste = geraeteListe(konfig);
   for (const r of rauchrohre(konfig)) {
     for (const s of r.stoesse) hinweise.push({ nr: 'P8', kessel: r.kessel, mit: s.mit, index: s.index });
-    const kw = eintrag(liste[r.kessel].modell).leistung_kw.wert;
-    if (kw > P9_AB_KW) hinweise.push({ nr: kw > P17_AB_KW ? 'P17' : 'P9', kessel: r.kessel });
+    const nr = leistungsHinweis(eintrag(liste[r.kessel].modell).leistung_kw.wert);
+    if (nr !== null) hinweise.push({ nr, kessel: r.kessel });
     if (r.rohr === null) hinweise.push({ nr: 'P16', kessel: r.kessel });
     const { firstnah, ...lage } = kaminZumFirst(konfig, r.kamin);
     if (!firstnah) hinweise.push({ nr: 'P18', kessel: r.kessel, ...lage });

@@ -1,7 +1,9 @@
 // Rauchrohr und Kamin als reine Rechnung (A26, F9–F12; docs/ARCHITEKTUR.md §6.3, AE-44).
 // 3D, Grundriss und Stückliste lesen die Führung nur hier, damit die Geometrie nicht doppelt entsteht.
 // Vereinfachungen laut AE-44: keine Steigung, nur 90°-Bögen, Kamin fest auf Sollhöhe (Schornsteinfeger klärt).
-import { kaminUeberFirst_m, fiktiverFirstNeigung_grad } from '../masse.js';
+import {
+  kaminUeberFirst_m, kaminUeberFirstGross_m, kaminGrossAb_kW, fiktiverFirstNeigung_grad,
+} from '../masse.js';
 import { eintrag } from '../katalog/katalog.js';
 import {
   geraeteListe, geraetGrundflaeche, innenflaeche, zuordnung, lokalZuWelt, weltZuLokal, geraetMasse_mm,
@@ -53,12 +55,14 @@ export function firstHoehe_m(konfig) {
 }
 
 /**
- * Kamin-Mündung: 0,40 m über dem fiktiven First (F12, 1. BImSchV § 19).
+ * Kamin-Mündung über Plattenoberkante: 0,40 m über dem fiktiven First (F12, 1. BImSchV § 19), bei Kesseln über 400 kW
+ * Nennwärmeleistung 1,0 m (VDI 3781 Blatt 4, LAI-Auslegungsfragen Stand 13.03.2026, Frage 31).
  * @param {Konfiguration} konfig
+ * @param {number} [leistung_kw]  Nennwärmeleistung des Kessels; ohne Angabe die gesetzliche Mindesthöhe
  * @returns {number}
  */
-export function kaminMuendung_m(konfig) {
-  return firstHoehe_m(konfig) + kaminUeberFirst_m;
+export function kaminMuendung_m(konfig, leistung_kw = 0) {
+  return firstHoehe_m(konfig) + (leistung_kw > kaminGrossAb_kW ? kaminUeberFirstGross_m : kaminUeberFirst_m);
 }
 
 /**
@@ -198,7 +202,7 @@ function fuehrung(konfig, kesselIndex, zyklonIndex) {
   const anpassung = kessel.rauchrohr;
   const hoehe_m = anpassung?.hoehe_dm === undefined ? achse_m : anpassung.hoehe_dm / 10;
   const start_m = geraetGrundflaeche({ modell: kessel.modell, x_dm: 0, z_dm: 0, drehung: 0, gespiegelt: false }).maxX_m;
-  const muendung_m = kaminMuendung_m(konfig);
+  const muendung_m = kaminMuendung_m(konfig, e.leistung_kw.wert);
 
   let ziel;
   let kamin;

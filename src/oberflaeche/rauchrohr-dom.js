@@ -3,7 +3,7 @@
 // (nur ohne Multizyklon) und „Automatisch führen“. Alle Werte kommen aus der Logik (rauchrohre, R1).
 import { geraeteListe, setzeRauchrohr } from '../logik/konfiguration.js';
 import {
-  rauchrohre, kaminMuendung_m, firstHoehe_m, normiereRauchrohr, kaminAbstand,
+  rauchrohre, firstHoehe_m, normiereRauchrohr, kaminAbstand,
 } from '../logik/rauchrohr.js';
 import { weltZuLokal } from '../logik/aufstellung.js';
 import { element, ersetzeKinderMitFokus } from './dom.js';
@@ -123,7 +123,7 @@ export function erzeugeRauchrohrListe(rueckrufe) {
     sperre(tiefer, !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm - 1 }), hoeher);
     sperre(hoeher, !gueltig(geraet.modell, { ...anpassung, hoehe_dm: hoehe_dm + 1 }), tiefer);
     hoeheAusgabe.textContent = meterText(fuehrung.hoehe_m);
-    ueberDachAusgabe.textContent = meterText(kaminMuendung_m(konfig) - firstHoehe_m(konfig));
+    ueberDachAusgabe.textContent = meterText(fuehrung.kamin.muendung_m - firstHoehe_m(konfig));
     // Mit Multizyklon steht der Kamin auf dem Zyklon; nur ohne ihn lässt sich der Kaminort wählen (§22.4).
     if (fuehrung.ziel === 'kamin') kaminAbstandAusgabe.textContent = kaminAbstandText(kaminAbstand(konfig, kessel));
     const teile = fuehrung.ziel === 'kamin'

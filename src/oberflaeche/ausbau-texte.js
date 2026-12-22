@@ -132,7 +132,9 @@ export function bauhinweisText(konfig, h) {
     case 'P16':
       return warnung(`Rauchrohr ${namen[h.kessel]}: Das Ziel liegt nicht hinter dem Gebläse – kein Rohr geführt.`);
     case 'P17':
-      return warnung(`Kamin ${namen[h.kessel]}: Über 400 kW rechnet VDI 3781 Blatt 4 mit 1,0 m statt 0,4 m Zuschlag. Die gezeigte Mündung kann zu niedrig sein, vom Schornsteinfeger prüfen lassen.`);
+      return hinweis(`Kamin ${namen[h.kessel]}: Über 400 kW mit 1,0 m statt 0,4 m über dem fiktiven First gerechnet (VDI 3781 Blatt 4). Nachbargebäude, Hang oder Fenster können mehr verlangen, vom Schornsteinfeger prüfen lassen.`);
+    case 'P19':
+      return warnung(`Kamin ${namen[h.kessel]}: Feuerungswärmeleistung geschätzt um 1 MW. Ab 1 MW verlangt VDI 3781 Blatt 4 einen Zuschlag von 3,0 m, und es gilt die 44. BImSchV. Gerechnet ist mit 1,0 m, die Mündung kann zu niedrig sein, Höhe von einem Gutachter festlegen lassen.`);
     case 'P18': {
       const hoeher = h.muendungAb_m === null ? '' : `, die Mündung höher als ${meterAufgerundet(h.muendungAb_m)} über der Bodenplatte planen`;
       return warnung(`Kamin ${namen[h.kessel]}: ${meter(h.abstandFirst_m)} vom First entfernt, nicht firstnah (1. BImSchV § 19). Auf weniger als ${meter(h.abstandUnter_m)} an den First rücken${hoeher} oder Nachweis nach VDI 3781 Blatt 4 durch den Schornsteinfeger.`);
