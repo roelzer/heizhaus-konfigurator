@@ -149,7 +149,7 @@ function muendungsmass(konfig, fuehrung, beschriftung) {
   if (beschriftung) {
     const ueber = formatiereZahl(muendung_m - first_m, 2);
     const mindestens = formatiereZahl(kaminMuendung_m(konfig) - first_m, 2);
-    const text = textSprite('masstext', `${ueber}${SCHMAL}m über First (mind. ${mindestens}${SCHMAL}m)`,
+    const text = textSprite('masstext', `${ueber}${SCHMAL}m über fiktivem First (mind. ${mindestens}${SCHMAL}m)`,
       rr.muendungMass, tokens.schrift.familieZahl.wert, true, 'beschriftung');
     text.position.set(lx_m, (first_m + muendung_m) / 2, z_m);
     richteAus(text, 'mitte', 0);

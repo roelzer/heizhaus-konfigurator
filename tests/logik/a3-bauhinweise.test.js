@@ -24,6 +24,12 @@ function mitOeffnungen(konfig, ...oeffnungen) {
 }
 const haus = () => setzeAlleWaende(erzeugeKonfiguration(2, 1));
 const nur = (liste, nr) => liste.filter((h) => h.nr === nr);
+// P18 im Haus 2 × 1 (Pultdach, First = hintere Dachkante bei z = −3,029 − 0,15 = −3,179), Kamin bei z = 0:
+// Traufe 3,329 m entfernt, also näher am First; Mündung nur 0,40 m darüber. Ab 5,053930 + 3,179 = 8,232930 m.
+const P18_MITTE = {
+  nr: 'P18', kessel: 0, abstandFirst_m: expect.closeTo(3.179, 9), abstandUnter_m: expect.closeTo(0.4, 9),
+  muendungAb_m: expect.closeTo(8.232930, 6),
+};
 
 describe('Luftquerschnitt (F13)', () => {
   it('test_f13_luft: Formel mit Untergrenze 150 cm²', () => {
@@ -49,21 +55,21 @@ describe('Zu- und Abluft (P10, P11)', () => {
     expect(bauhinweise(mitGeraeten(haus(), G('at240', 0, 0)))).toEqual([]);
   });
 
-  it('ak150 ohne Öffnung → P10 beide; mit Zuluft → P10 abluft; mit Zu- und Abluft → nichts', () => {
+  it('ak150 ohne Öffnung → P10 beide; mit Zuluft → P10 abluft; mit Zu- und Abluft → keine Luft-Hinweise', () => {
     const k = mitGeraeten(haus(), G('ak150', -30, 0));
-    expect(bauhinweise(k)).toEqual([{ nr: 'P10', art: 'beide', noetig_cm2: 350, leistung_kw: 150 }]);
+    expect(bauhinweise(k)).toEqual([P18_MITTE, { nr: 'P10', art: 'beide', noetig_cm2: 350, leistung_kw: 150 }]);
     const zu = mitOeffnungen(k, O('zl3030', 'vorne-0', 30));
-    expect(bauhinweise(zu)).toEqual([{ nr: 'P10', art: 'abluft', noetig_cm2: 350, leistung_kw: 150 }]);
+    expect(bauhinweise(zu)).toEqual([P18_MITTE, { nr: 'P10', art: 'abluft', noetig_cm2: 350, leistung_kw: 150 }]);
     const ab = mitOeffnungen(k, O('al3030', 'vorne-0', 30));
-    expect(bauhinweise(ab)).toEqual([{ nr: 'P10', art: 'zuluft', noetig_cm2: 350, leistung_kw: 150 }]);
-    expect(bauhinweise(mitOeffnungen(zu, O('al3030', 'vorne-1', 30)))).toEqual([]);
+    expect(bauhinweise(ab)).toEqual([P18_MITTE, { nr: 'P10', art: 'zuluft', noetig_cm2: 350, leistung_kw: 150 }]);
+    expect(bauhinweise(mitOeffnungen(zu, O('al3030', 'vorne-1', 30)))).toEqual([P18_MITTE]);
   });
 
   it('Lüftung in einer Innenwand zählt nicht (nur Öffnungen ins Freie)', () => {
     let k = mitGeraeten(haus(), G('ak150', -30, 0));
     k = ok(fuegeInnenwandHinzu(k, { x1_dm: 0, z1_dm: -20, x2_dm: 0, z2_dm: 20 }));
     k = mitOeffnungen(k, O('zl3030', 'innen-0', 10), O('al3030', 'innen-0', 30));
-    expect(bauhinweise(k)).toEqual([{ nr: 'P10', art: 'beide', noetig_cm2: 350, leistung_kw: 150 }]);
+    expect(bauhinweise(k)).toEqual([P18_MITTE, { nr: 'P10', art: 'beide', noetig_cm2: 350, leistung_kw: 150 }]);
   });
 
   it('zwei ak1000 (1820 kW → 3690 cm²) mit 50 × 50 cm Zu- und Abluft → P11 zuluft, dann P11 abluft', () => {
@@ -109,7 +115,7 @@ describe('Rauchrohr-Hinweise je Kessel (P8, P9, P16)', () => {
     expect(nur(bauhinweise(k), 'P8')).toEqual([{ nr: 'P8', kessel: 0, mit: 'geraet', index: 2 }]);
   });
 
-  it('Reihenfolge je Kessel: P8, P9, P16; danach Luft', () => {
+  it('Reihenfolge je Kessel: P8, P9, P16, P18; danach Luft', () => {
     // ak300 bei x −3,0; eigener Kamin seitlich (lokal 0 / 2,5 m) → kein Rohr; Tonne unter dem Kamin → Stoß.
     let k = mitGeraeten(haus(), G('ak300', -30, 0), G('at240', -30, 22));
     k = setzeRauchrohr(k, 0, { kamin: { lx_dm: 0, lz_dm: 25 } });
@@ -117,6 +123,8 @@ describe('Rauchrohr-Hinweise je Kessel (P8, P9, P16)', () => {
       { nr: 'P8', kessel: 0, mit: 'geraet', index: 1 },
       { nr: 'P9', kessel: 0 },
       { nr: 'P16', kessel: 0 },
+      // Kamin bei z = 2,5: 5,679 m vom First, die Traufe (0,829 m) ist näher.
+      { nr: 'P18', kessel: 0, abstandFirst_m: expect.closeTo(5.679, 9), abstandUnter_m: expect.closeTo(0.4, 9), muendungAb_m: null },
       { nr: 'P10', art: 'beide', noetig_cm2: 650, leistung_kw: 300 },
     ]);
   });
@@ -129,6 +137,7 @@ describe('Öffnungs-Hinweise (P14, P15)', () => {
     k = mitOeffnungen(k, O('tu1021', 'innen-0', 20), O('rt3530', 'hinten-0', 30), O('rt3522', 'hinten-1', 30));
     expect(bauhinweise(k)).toEqual([
       { nr: 'P8', kessel: 0, mit: 'geraet', index: 2 },
+      P18_MITTE,
       { nr: 'P10', art: 'beide', noetig_cm2: 350, leistung_kw: 150 },
       { nr: 'P14', oeffnung: 0 },
       { nr: 'P15', oeffnung: 1, hoehe_m: 3.0, lichteHoehe_m: 2.3 },
