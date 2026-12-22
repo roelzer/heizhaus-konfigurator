@@ -1,13 +1,10 @@
 // Bildschirm-Anordnung (DESIGN.md §3, ARCHITEKTUR §6, W-N1): einzige Stelle, die entscheidet, ob
 // Desktop, Handy oder niedriges Fenster gilt, und wie viel der 3D-Fläche rechts verdeckt ist.
 // Rein: Die Medienabfragen liest app.js, die 3D-Ansicht bekommt nur die Verdeckung.
-import tokens from '../../design/tokens.json';
 
 /** @typedef {'desktop'|'handy'|'niedrig'} Anordnung */
 
-const DESKTOP_VERDECKUNG = Object.freeze({
-  rechts_px: tokens.masse.schriftfeldBildschirmBreite_px + 2 * tokens.abstand.m,
-});
+// §23.2.2 (Profi-Oberfläche): Das Schriftfeld ist im Panel angedockt, die 3D-Fläche ist frei.
 const KEINE_VERDECKUNG = Object.freeze({ rechts_px: 0 });
 
 /**
@@ -21,10 +18,11 @@ export function anordnungAus({ breit, niedrig }) {
 }
 
 /**
- * Verdeckter Streifen rechts in der 3D-Fläche: am Desktop die Spalte des schwebenden Schriftfelds.
- * @param {Anordnung} anordnung
+ * Verdeckter Streifen rechts in der 3D-Fläche. Seit §23 schwebt nichts mehr über der Modellmitte (Schriftfeld
+ * im Panel angedockt), darum in jeder Anordnung 0. Die Schnittstelle bleibt für die 3D-Ansicht bestehen.
+ * @param {Anordnung} _anordnung
  * @returns {{ rechts_px: number }}  eingefroren
  */
-export function verdeckungFuer(anordnung) {
-  return anordnung === 'desktop' ? DESKTOP_VERDECKUNG : KEINE_VERDECKUNG;
+export function verdeckungFuer(_anordnung) {
+  return KEINE_VERDECKUNG;
 }

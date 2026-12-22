@@ -561,10 +561,12 @@ describe('Randfälle und Bedienung', () => {
     expect($('projekt-eingabe').getAttribute('aria-describedby')).toBeTruthy();
   });
 
-  it('test_a8_layout: Desktop schwebt das Schriftfeld in der Bühne, am Handy steht es in der Bedienleiste', () => {
+  // DESIGN.md §23.2.3: Am Desktop ist das Schriftfeld unten im Eigenschaften-Panel angedockt, nicht mehr in der Bühne.
+  it('test_a8_layout: Desktop im Panel angedockt, am Handy in der Bedienleiste, nie in der Bühne', () => {
     matchMediaAttrappe((q) => q.includes('min-width'));
     starte();
-    expect($('ansicht').parentElement.contains($('schriftfeld'))).toBe(true);
+    expect($('ansicht').parentElement.contains($('schriftfeld'))).toBe(false);
+    expect(document.querySelector('.bedienleiste').contains($('schriftfeld'))).toBe(true);
     expect(document.querySelector('.app').dataset.layout).toBe('desktop');
 
     document.body.replaceChildren();

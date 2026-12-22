@@ -1,0 +1,60 @@
+{
+  "schema": "dev-team-funde/1",
+  "projekt": "Heizhaus-Konfigurator (Projektdatei, Commit 5bc0df5)",
+  "quelle": "sicherheitspruefer",
+  "stand": "2026-12-21T14:10",
+  "runden": [],
+  "funde": [
+    {
+      "id": "S-001",
+      "titel": "Eine präparierte Projektdatei kann im Verteiler einen unsichtbaren, nicht löschbaren Eintrag von bis zu 5 MB hinterlassen",
+      "schwere": "niedrig",
+      "sicherheit": 90,
+      "wstg": "WSTG-BUSL-09",
+      "asvs": "V2",
+      "ziel": "src/logik/projekt.js:99-112 (5bc0df5) -> src/oberflaeche/projekt-speicher.js:62-88 -> verteiler/src/daten/ablage.ts:45-52 und 66",
+      "nachweis": {
+        "schritte": [
+          "Projektdatei mit verteiler: { id: 'versteckt', verteiler: { version: 2, polster: 4,9 Mio. Zeichen } } bauen (4.900.139 Bytes, unter der 5-MB-Grenze)",
+          "Im Heizhaus 'Projekt öffnen' -> Meldung 'Der Verteiler liegt bereit', legeVerteilerAb liefert { ok: true, id: 'versteckt' }",
+          "lokaleAblage.liste() zeigt nur das echte Projekt; lade('versteckt') -> 'Projekt nicht gefunden.'",
+          "loesche('versteckt') -> Speicher bleibt 4.904.110 Zeichen gross (Eintrag wird als 'unlesbar' immer wieder zurückgeschrieben)"
+        ],
+        "anfrage": "Vitest-Sonde gegen git archive 5bc0df5 (Scratchpad sonde2-commit.test.js)",
+        "antwort": "Liste [ 'pmxx…:Echtes Kundenprojekt' ] / lade versteckt: Projekt nicht gefunden. / loeschen ok, Groesse 4904110"
+      },
+      "werkzeug": "Vitest-Sonde (Handtest)",
+      "abhilfe": "Beim Öffnen nur Verteiler annehmen, die liesVerteiler lesen kann (mindestens version === 1), und nur die gelesene Fassung ablegen. In der nicht committeten Arbeitskopie ist die Versionsprüfung schon ergänzt; dieselbe Sonde lehnt dort Version 2 ab und Version 1 mit Polster wird sichtbar, löschbar und schrumpft beim ersten Schreiben auf 3.892 Zeichen. Nach dem Commit nachtesten.",
+      "status": "offen",
+      "runde": 0,
+      "nachtest": null
+    },
+    {
+      "id": "S-002",
+      "titel": "Der Verteiler aus der Datei wird ungefiltert abgelegt statt in der geprüften Form",
+      "schwere": "info",
+      "sicherheit": 85,
+      "wstg": "keine",
+      "asvs": "V2",
+      "ziel": "src/oberflaeche/projekt-speicher.js:68-71 (verteiler: v.verteiler)",
+      "nachweis": {
+        "schritte": [
+          "Datei mit verteiler.version 1 und 4,9 MB Zusatzfeld öffnen",
+          "Eintrag liegt mit vollem Ballast im Browser-Speicher, bis der Verteiler das erste Mal schreibt (dann bereinigt liesVerteiler ihn)"
+        ]
+      },
+      "werkzeug": "Vitest-Sonde (Handtest)",
+      "abhilfe": "Härtung: Verteiler vor dem Ablegen durch liesVerteiler (oder eine gleichwertige Prüfung) schicken und nur das Ergebnis speichern.",
+      "status": "offen",
+      "runde": 0,
+      "nachtest": null
+    }
+  ],
+  "nicht_geprueft": [
+    {"pruefung": "gitleaks", "grund": "nicht installiert", "installieren": "brew install gitleaks oder Docker zricethezav/gitleaks"},
+    {"pruefung": "osv-scanner", "grund": "nicht installiert (Ersatz: npm audit, 0 Lücken; im Diff keine Abhängigkeitsänderung)", "installieren": "brew install osv-scanner"},
+    {"pruefung": "semgrep", "grund": "nicht installiert", "installieren": "pipx install semgrep"},
+    {"pruefung": "ZAP/nuclei", "grund": "kein Server-Teil neu, Auftrag ohne Netz-Scan"},
+    {"pruefung": "Echter Browser (Speicherquote, Darstellung im Verteiler-Reiter)", "grund": "nur Node/Vitest mit nachgebautem localStorage"}
+  ]
+}

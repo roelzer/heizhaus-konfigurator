@@ -1,0 +1,9 @@
+# Review Profi-Oberfläche (Modus leicht)
+Urteil: 🟡 keine Sperrbefunde, 3 kleine Punkte. Gesamte Testsuite: 135 Dateien, 1340 Tests grün (selbst ausgeführt).
+
+1. Klein, Sicherheit 85 (nur gelesen) – programmrahmen.js:115-121: Strg+S/Strg+O wirken überall (auch in Eingabefeldern, bei offenem Hilfe-Fenster) und prüfen `ereignis.repeat` nicht. Taste gehalten = Download pro Tastenwiederholung. Fix: `if (ereignis.repeat) return;` vor preventDefault-Aufruf der Aktion.
+2. Klein, 80 – programmrahmen.js:92-100: Ausgabe-Menü schließt nicht bei Tab aus dem Menü (nur Esc/Klick außerhalb); Esc im Menü löst zusätzlich den document-Esc von ausbau-steuerung.js:184 aus, wenn dort ein Modus aktiv ist.
+3. Klein, 80 – programmrahmen.js:75,114: zwei document-Listener je Start werden nie entfernt (keydown ist durch `kopf.isConnected` abgesichert, pointerdown nicht). Bei mehrfachem Start Leck, kein Fehlverhalten.
+
+Geprüft ohne Befund: Reiter-Pfeiltasten (ArrowLeft am ersten Reiter springt per `.at(-1)` korrekt zum letzten); ausgeblendete Reiter sind `display:none` (stil.css:1283), kein Tastaturfokus verloren, alle app-Aufrufe von `.focus()` liegen im aktiven Reiter oder schalten vorher um (app.js:702-706); Ausgabe-Menü bei gesperrtem Export: PDF/PNG aria-disabled, Klick ignoriert, Fokus geht auf ersten freien Eintrag, Datei bleibt nutzbar; Zustand „Gespeichert“: Basis wird nach Speichern/Öffnen neu gesetzt (projekt-dom.js:101-103,127-128), Rückkehr zum Stand zeigt wieder „Gespeichert“; CSP `font-src 'self'` in vite.config.js, .htaccess und ARCHITEKTUR §8 einheitlich, Schriften liegen gleich-ursprünglich, nichts Externes; geänderte Tests (anordnung, app-verdeckung, app test_a8_layout) prüfen gleich streng (exakte Werte 0 bzw. Dock im Panel, nicht in Bühne), von §23.2.2/23.2.3 und ENTSCHEIDUNGEN gedeckt.
+Hinweis: mein Wiederholprobe-Test schlug wegen Testaufbau fehl, Punkt 1 ist daher nur gelesen. Probedatei wieder gelöscht.

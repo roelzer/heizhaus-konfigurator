@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heizhaus Schulzentrum Nord – Heizhaus-Konfigurator</title>
+<link rel="stylesheet" href="stil.css">
+<!-- Referenz-Bildschirm DESIGN.md §23. Zustände über die Adresse: index.html (gefüllt), #leer, #fehler, #dialog, #menue.
+     Beispieldaten erfunden; 3D-Bild = echte Darstellung des Konfigurators mit den Tokens vom 21.12.2026. -->
+</head>
+<body data-zustand="gefuellt">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ordner" viewBox="0 0 24 24"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h13.2a1.5 1.5 0 0 0 1.4-1l2.3-6.5H7.6a1.5 1.5 0 0 0-1.4 1L3.6 19"/><path d="M19 9.5V8a1.5 1.5 0 0 0-1.5-1.5h-6l-2-2.5h-5A1.5 1.5 0 0 0 3 5.5v2"/></symbol>
+  <symbol id="i-speichern" viewBox="0 0 24 24"><path d="M5 3.5h11.5l4 4V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M7.5 3.5v5h8v-5M7.5 20.5v-6.5h9v6.5"/></symbol>
+  <symbol id="i-ausgabe" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 16.5v2.5a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></symbol>
+  <symbol id="i-runter" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-hilfe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.5M12 17h.01"/></symbol>
+  <symbol id="i-haus" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6 9.5V19.5h12V9.5"/></symbol>
+  <symbol id="i-oben" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/><path d="M5 12h14M12 5v14" stroke-dasharray="2 2"/></symbol>
+  <symbol id="i-wartung" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="1" stroke-dasharray="3 2"/><path d="M8 16l8-8M8 12l4-4M12 16l4-4"/></symbol>
+  <symbol id="i-kreuz" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-drehen" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9M19 4.5v4h-4"/></symbol>
+  <symbol id="i-spiegeln" viewBox="0 0 24 24"><path d="M12 3.5v17" stroke-dasharray="2 2"/><path d="M9 7L4 17h5zM15 7l5 10h-5z"/></symbol>
+  <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="M12 18V6M7 11l5-5 5 5"/></symbol>
+  <symbol id="i-mehr" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/></symbol>
+  <symbol id="i-rohr" viewBox="0 0 24 24"><path d="M9 21V10a3 3 0 0 1 3-3h0V3M15 21V10" /></symbol>
+  <symbol id="i-bild" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5"/></symbol>
+  <symbol id="i-datei" viewBox="0 0 24 24"><path d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4.5M12 11v6M9.5 14.5L12 17l2.5-2.5"/></symbol>
+</svg>
+
+<div class="programm">
+  <!-- ===== Programmkopf ===== -->
+  <header class="kopf">
+    <span class="marke" title="Heizhaus-Konfigurator">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9" width="19" height="11.5" rx="1"/><path d="M8.833 9v11.5M15.167 9v11.5"/><path d="M17 9V3.5h2.5V9" /></svg>
+      <span class="nur-vorleser">Heizhaus-Konfigurator</span>
+    </span>
+    <nav class="app-reiter" role="tablist" aria-label="Programmteil">
+      <a href="#" role="tab" aria-selected="true">Heizhaus</a>
+      <a href="#" role="tab" aria-selected="false">Verteiler</a>
+    </nav>
+    <span class="trenner nur-desktop"></span>
+    <button class="projekt-knopf nur-desktop" type="button" aria-haspopup="dialog" title="Projektangaben bearbeiten">
+      <span class="projekt-name" data-nur="gefuellt fehler dialog menue">Heizhaus Schulzentrum Nord</span>
+      <span class="projekt-name leise" data-nur="leer">Unbenanntes Projekt</span>
+      <span class="planstand" data-nur="gefuellt fehler dialog menue" title="Planstand">B</span>
+      <span class="projekt-meta" data-nur="gefuellt fehler dialog menue">HH-2026-041 · 21.12.2026</span>
+      <span class="projekt-meta" data-nur="leer">Projektangaben ergänzen</span>
+      <svg class="sym"><use href="#i-runter"/></svg>
+    </button>
+    <span class="sicherung nur-desktop" data-nur="gefuellt fehler dialog menue">Nicht gespeicherte Änderungen</span>
+    <div class="kopf-rechts">
+      <button class="knopf still nur-desktop" type="button" title="Projekt öffnen (Strg+O)"><svg class="sym"><use href="#i-ordner"/></svg>Projekt öffnen</button>
+      <button class="knopf still nur-desktop" type="button" title="Projekt speichern (Strg+S)"><svg class="sym"><use href="#i-speichern"/></svg>Projekt speichern</button>
+      <button class="knopf sekundaer nur-desktop" type="button" aria-haspopup="menu" aria-expanded="false"><svg class="sym"><use href="#i-ausgabe"/></svg>Ausgabe<svg class="sym"><use href="#i-runter"/></svg></button>
+      <span class="trenner nur-desktop"></span>
+      <button class="knopf still symbol nur-desktop" type="button" aria-label="Hilfe zur Bedienung" title="Hilfe zur Bedienung"><svg class="sym"><use href="#i-hilfe"/></svg></button>
+      <button class="knopf still symbol nur-handy" type="button" aria-label="Projekt, Ausgabe und Hilfe" aria-haspopup="menu"><svg class="sym"><use href="#i-mehr"/></svg></button>
+    </div>
+
+    <!-- Ausgabe-Menü (Zustand #menue) -->
+    <div class="menue schwebend" role="menu" aria-label="Ausgabe" data-nur="menue">
+      <button role="menuitem"><svg class="sym"><use href="#i-pdf"/></svg>Plan als PDF speichern<kbd>A4 quer</kbd></button>
+      <button role="menuitem"><svg class="sym"><use href="#i-bild"/></svg>Ansicht als PNG speichern<kbd>1600 × 1000</kbd></button>
+      <hr>
+      <button role="menuitem"><svg class="sym"><use href="#i-datei"/></svg>Heizhaus-Datei für den Verteiler<kbd>.json</kbd></button>
+    </div>
+  </header>
+
+  <!-- Handy: Projektzeile unter dem Kopf -->
+  <button class="projektzeile nur-handy" type="button" aria-haspopup="dialog">
+    <span class="projekt-name" data-nur="gefuellt fehler dialog menue">Heizhaus Schulzentrum Nord</span>
+    <span class="projekt-name leise" data-nur="leer">Unbenanntes Projekt</span>
+    <span class="planstand" data-nur="gefuellt fehler dialog menue">B</span>
+    <svg class="sym"><use href="#i-runter"/></svg>
+  </button>
+
+  <!-- ===== 3D-Fläche ===== -->
+  <main class="szene" aria-label="3D-Ansicht">
+    <picture data-nur="gefuellt dialog menue fehler">
+      <source media="(max-width: 899px)" srcset="bild/szene-handy.jpg">
+      <img class="bild" src="bild/szene-desktop.jpg" role="img" alt="Heizhaus 2 × 1 mit 6 von 6 Wänden, ohne Dach, ein Heizkessel 150 kW ausgewählt">
+    </picture>
+    <picture data-nur="leer">
+      <source media="(max-width: 899px)" srcset="bild/leer-handy.jpg">
+      <img class="bild" src="bild/leer-desktop.jpg" role="img" alt="Heizhaus 2 × 1, 0 von 6 Wänden, ohne Dach">
+    </picture>
+
+    <div class="hinweisband schwebend nur-desktop" role="status" data-nur="gefuellt dialog menue fehler">
+      <span class="marke-frei" aria-hidden="true"></span>
+      <p><span class="titel">Nächster Schritt</span><br>Umfang geschlossen – Flachdach kann aufgesetzt werden.</p>
+      <button class="knopf primaer" type="button">Flachdach aufsetzen</button>
+    </div>
+    <div class="hinweisband schwebend nur-desktop" role="status" data-nur="leer">
+      <span class="marke-frei" aria-hidden="true"></span>
+      <p><span class="titel">Nächster Schritt</span><br>Setzen Sie Wände an die orangen Kanten. 0 von 6 Wänden.</p>
+      <button class="knopf sekundaer" type="button">Alle Wände setzen</button>
+    </div>
+
+    <div class="werkzeugleiste schwebend" role="toolbar" aria-label="Ansicht">
+      <button class="knopf still" type="button" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen"><svg class="sym"><use href="#i-haus"/></svg></button>
+      <button class="knopf still" type="button" aria-label="Draufsicht" title="Draufsicht"><svg class="sym"><use href="#i-oben"/></svg></button>
+      <span class="trenner"></span>
+      <button class="knopf still" type="button" aria-pressed="true" aria-label="Wartungsflächen zeigen" title="Wartungsflächen zeigen"><svg class="sym"><use href="#i-wartung"/></svg></button>
+    </div>
+    <div class="massstab nur-desktop" aria-hidden="true"><i></i>Raster 6,058 m</div>
+
+    <div class="meldung" role="alert" data-nur="fehler">
+      <svg class="sym"><use href="#i-warn"/></svg>
+      <p><b>Projekt nicht geöffnet.</b> Das ist keine Projektdatei des Heizhaus-Konfigurators. Wählen Sie eine Datei „heizhausprojekt_….json“. Ihr aktuelles Projekt ist unverändert.</p>
+      <button class="knopf still symbol" type="button" aria-label="Meldung schließen"><svg class="sym"><use href="#i-kreuz"/></svg></button>
+    </div>
+  </main>
+
+  <!-- Handy: Hinweisband direkt unter der Szene -->
+  <div class="hinweisband nur-handy" role="status" data-nur="gefuellt dialog menue fehler">
+    <span class="marke-frei" aria-hidden="true"></span>
+    <p><span class="titel">Nächster Schritt</span><br>Umfang geschlossen – Flachdach kann aufgesetzt werden.</p>
+    <button class="knopf primaer" type="button">Flachdach aufsetzen</button>
+  </div>
+  <div class="hinweisband nur-handy" role="status" data-nur="leer">
+    <span class="marke-frei" aria-hidden="true"></span>
+    <p><span class="titel">Nächster Schritt</span><br>Setzen Sie Wände an die orangen Kanten. 0 von 6 Wänden.</p>
+    <button class="knopf sekundaer" type="button">Alle Wände setzen</button>
+  </div>
+
+  <!-- ===== Eigenschaften-Panel ===== -->
+  <aside class="panel" aria-label="Eigenschaften">
+    <div class="panel-reiter" role="tablist" aria-label="Arbeitsschritte">
+      <button role="tab" aria-selected="false" data-nur="gefuellt dialog menue fehler"><span class="nr">1</span>Hülle</button>
+      <button role="tab" aria-selected="true" data-nur="gefuellt dialog menue fehler"><span class="nr">2</span>Heiztechnik<span class="zaehler" aria-label="3 Prüfhinweise">3</span></button>
+      <button role="tab" aria-selected="true" data-nur="leer"><span class="nr">1</span>Hülle<span class="stat offen" aria-label="6 Kanten ohne Wand"></span></button>
+      <button role="tab" aria-selected="false" data-nur="leer"><span class="nr">2</span>Heiztechnik</button>
+      <button role="tab" aria-selected="false"><span class="nr">3</span>Innenausbau</button>
+    </div>
+
+    <!-- Gefüllt: Heiztechnik, Kessel ausgewählt – Auswahl steht oben (Eigenschaften-Prinzip) -->
+    <div class="panel-inhalt" data-nur="gefuellt dialog menue fehler">
+      <section class="gruppe" aria-labelledby="g-auswahl">
+        <div class="panel-kopf"><h2 id="g-auswahl">Heizkessel 150 kW</h2><span class="leise">ausgewählt · Esc hebt auf</span></div>
+        <div class="lage">
+          <div class="kreuz" role="group" aria-label="Verschieben um 10 cm, mit Umschalt 1 m">
+            <button class="knopf sekundaer o" aria-label="Nach hinten"><svg class="sym"><use href="#i-pfeil"/></svg></button>
+            <button class="knopf sekundaer l" aria-label="Nach links"><svg class="sym" style="transform:rotate(-90deg)"><use href="#i-pfeil"/></svg></button>
+            <button class="knopf sekundaer r" aria-label="Nach rechts"><svg class="sym" style="transform:rotate(90deg)"><use href="#i-pfeil"/></svg></button>
+            <button class="knopf sekundaer u" aria-label="Nach vorne"><svg class="sym" style="transform:rotate(180deg)"><use href="#i-pfeil"/></svg></button>
+          </div>
+          <dl class="werte">
+            <dt>Abstand links</dt><dd>1,42 m</dd>
+            <dt>Abstand vorne</dt><dd>1,50 m</dd>
+            <dt>Aufstellmaß</dt><dd>1562 × 2380 mm</dd>
+            <dt>mit Einschub</dt><dd>4508 mm</dd>
+          </dl>
+        </div>
+        <div class="knopfreihe">
+          <button class="knopf sekundaer" type="button"><svg class="sym"><use href="#i-drehen"/></svg>Drehen 90°</button>
+          <button class="knopf sekundaer" type="button"><svg class="sym"><use href="#i-spiegeln"/></svg>Spiegeln</button>
+          <button class="knopf still gefahr" type="button" style="margin-left:auto">Entfernen</button>
+        </div>
+      </section>
+
+      <section class="gruppe" aria-labelledby="g-pruef">
+        <h3 id="g-pruef">Prüfhinweise <span class="leise">3 offen, alle zu diesem Kessel</span></h3>
+        <ul class="pruef">
+          <li data-art="warnung"><svg class="sym"><use href="#i-warn"/></svg><div>Heizkessel 150 kW braucht mind. 2,55 m Raumhöhe, das Haus hat innen 2,30 m.<br><button class="knopf sekundaer" type="button">Auf 2 Wandlagen umstellen</button></div></li>
+          <li><svg class="sym"><use href="#i-info"/></svg><div>Für Heizkessel 150 kW ist ein Multizyklon MC202 vorgesehen.<br><button class="knopf sekundaer" type="button">MC202 hinzufügen</button></div></li>
+          <li><svg class="sym"><use href="#i-info"/></svg><div>Für Heizkessel 150 kW fehlt ein Aschebehälter (400&nbsp;l).<br><button class="knopf sekundaer" type="button">Aschebehälter 400 l hinzufügen</button></div></li>
+        </ul>
+        <p class="hilfe">Zuluft fehlt: Der Heizraum braucht eine Öffnung ins Freie unten und eine oben (je mind. 350 cm² bei 150 kW). Nur Hinweise nach Musterverordnung – Landesrecht prüfen.</p>
+      </section>
+
+      <section class="gruppe" aria-labelledby="g-imhaus">
+        <h3 id="g-imhaus">Im Haus <span class="leise">1</span></h3>
+        <ul class="liste" role="listbox" aria-label="Geräte im Haus">
+          <li role="option" aria-selected="true">
+            <div><div class="typ">Heizkessel 150 kW</div><div class="mass">1400 × 2180 × 1780 mm · Ascheseite rechts</div></div>
+            <span class="rechts"><svg class="sym warnsym" aria-label="Prüfhinweis offen"><use href="#i-warn"/></svg>
+            <button class="knopf still symbol" type="button" aria-label="Heizkessel 150 kW entfernen"><svg class="sym"><use href="#i-kreuz"/></svg></button></span>
+          </li>
+          <li role="option" aria-selected="false">
+            <div><div class="typ">Rauchrohr Heizkessel 150 kW</div><div class="mass">Ø 300 mm · 0,80 m · 0 Bögen · Kamin 4,59 m</div></div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="gruppe" aria-labelledby="g-einsetzen">
+        <h3 id="g-einsetzen">Gerät einsetzen</h3>
+        <div class="zeile2">
+          <select class="eingabe" aria-label="Gerät wählen"><option>Heizkessel 150 kW</option></select>
+          <button class="knopf sekundaer" type="button">Ins Haus setzen</button>
+        </div>
+        <p class="hilfe zahl">B × L × H 1400 × 2180 × 1780 mm · Raumhöhe mind. 2550 mm<br>Puffer-Empfehlung: etwa 3.000 l (20 l je kW)</p>
+      </section>
+    </div>
+
+    <!-- Leer: Platte (erste Nutzung) -->
+    <div class="panel-inhalt" data-nur="leer">
+      <div class="panel-kopf"><h2>Hülle</h2><span class="leise zahl">Bodenplatte · Wände · Dach</span></div>
+      <section class="gruppe" aria-labelledby="l-platte">
+        <h3 id="l-platte">1 Bodenplatte <span class="leise">in Wandlängen à 6,058 m</span></h3>
+        <div class="stepper-paar">
+          <div class="stepper"><label class="feld" for="s1">Länge</label><div class="stepper-zeile"><button aria-label="Länge verkleinern">–</button><output id="s1">2</output><button aria-label="Länge vergrößern">+</button></div><span class="hilfe zahl">12,116 m</span></div>
+          <div class="stepper"><label class="feld" for="s2">Breite</label><div class="stepper-zeile"><button aria-label="Breite verkleinern" disabled style="color:var(--farbe-linieStark)">–</button><output id="s2">1</output><button aria-label="Breite vergrößern">+</button></div><span class="hilfe zahl">6,058 m</span></div>
+        </div>
+      </section>
+      <section class="gruppe" aria-labelledby="l-lagen">
+        <h3 id="l-lagen">Wandlagen <span class="leise zahl">Raumhöhe außen 2,591 m</span></h3>
+        <div class="umschalter" role="radiogroup" aria-labelledby="l-lagen"><button role="radio" aria-checked="true">1 Lage</button><button role="radio" aria-checked="false">2 Lagen</button></div>
+      </section>
+      <section class="gruppe" aria-labelledby="l-waende">
+        <h3 id="l-waende">2 Wände <span class="leise zahl">0 von 6</span></h3>
+        <div class="grundriss" role="group" aria-label="Grundriss: Abschnitt wählen = Wand setzen oder entfernen">
+          <button class="kante h1">H1</button><button class="kante h2">H2</button>
+          <button class="kante l1">L1</button><div class="innen">12,116 × 6,058 m</div><button class="kante r1">R1</button>
+          <button class="kante v1">V1</button><button class="kante v2">V2</button>
+        </div>
+        <p class="hilfe">Abschnitt wählen = Wand setzen oder entfernen – im Grundriss oder in der 3D-Ansicht.</p>
+        <button class="knopf sekundaer breit" type="button">Alle Wände setzen</button>
+      </section>
+      <section class="gruppe" aria-labelledby="l-dach">
+        <h3 id="l-dach">Flachdach <span class="leise">nein</span></h3>
+        <button class="knopf sekundaer breit" type="button" disabled aria-describedby="l-dach-grund" style="background:var(--farbe-gesperrt);color:var(--farbe-textLeise);border-color:transparent;cursor:not-allowed">Flachdach aufsetzen</button>
+        <p class="hilfe" id="l-dach-grund">Noch 6 Kanten ohne Wand.</p>
+      </section>
+      <section class="gruppe" aria-labelledby="l-speichern">
+        <h3 id="l-speichern">3 Speichern <span class="leise">auch über „Ausgabe“ oben</span></h3>
+        <div class="knopfreihe"><button class="knopf sekundaer" type="button"><svg class="sym"><use href="#i-pdf"/></svg>PDF speichern</button><button class="knopf sekundaer" type="button"><svg class="sym"><use href="#i-bild"/></svg>PNG speichern</button></div>
+      </section>
+    </div>
+
+    <!-- Schriftfeld, angedockt -->
+    <div class="sf-dock"><section class="schriftfeld" aria-label="Schriftfeld und Stückliste">
+      <div class="sf-kopf">
+        <span class="projekt-name" data-nur="gefuellt dialog menue fehler">Heizhaus Schulzentrum Nord</span>
+        <span class="projekt-name" data-nur="leer">Heizhaus – Konfiguration</span>
+        <button type="button" aria-expanded="true" aria-label="Schriftfeld einklappen"><svg class="sym"><use href="#i-runter"/></svg></button>
+        <div class="meta"><span data-nur="gefuellt dialog menue fehler">HH-2026-041 · Plan B · 21.12.2026</span><span data-nur="leer">21.12.2026</span><span>2 × 1</span></div>
+      </div>
+      <table>
+        <tr><th scope="row">Plattenmaß</th><td>12,116 × 6,058 m</td></tr>
+        <tr><th scope="row">Wandlagen</th><td>1</td></tr>
+        <tr><th scope="row">Wände</th><td data-nur="gefuellt dialog menue fehler">6 / 6</td><td data-nur="leer">0 / 6</td></tr>
+        <tr><th scope="row">Grundfläche</th><td>73,40 m²</td></tr>
+        <tr><th scope="row">Umbauter Raum (brutto)</th><td>–</td></tr>
+        <tr><th scope="row">Flachdach</th><td>nein</td></tr>
+        <tr data-nur="gefuellt dialog menue fehler"><th scope="row">Heiztechnik</th><td>Heizkessel 150 kW</td></tr>
+        <tr data-nur="gefuellt dialog menue fehler"><th scope="row">Prüfhinweise</th><td class="warn">3 offen</td></tr>
+      </table>
+    </section></div>
+  </aside>
+
+  <!-- ===== Statusleiste ===== -->
+  <footer class="status" aria-label="Status">
+    <span><b>2 × 1</b> 12,116 × 6,058 m</span>
+    <span data-nur="gefuellt dialog menue fehler">Wände <b>6 / 6</b></span>
+    <span data-nur="leer">Wände <b>0 / 6</b> · 6 Kanten offen</span>
+    <span>Dach <b>nein</b></span>
+    <span>Grundfläche <b>73,40 m²</b></span>
+    <span data-nur="gefuellt dialog menue fehler">Geräte <b>1</b></span>
+    <span data-nur="gefuellt dialog menue fehler"><button class="warn" type="button"><svg class="sym" style="width:14px;height:14px"><use href="#i-warn"/></svg>3 Prüfhinweise</button></span>
+    <span class="rechts">Linke Maustaste drehen · Rechte verschieben · Rad zoomen</span>
+    <span>Container-Wandmodule 6,058 × 2,591 m (ISO 20′)</span>
+  </footer>
+</div>
+
+<!-- ===== Projektdialog (Zustand #dialog) ===== -->
+<div class="abdunkeln" data-nur="dialog">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d-titel">
+    <header><h2 id="d-titel">Projektangaben</h2><button class="knopf still symbol" type="button" aria-label="Dialog schließen, Änderungen verwerfen"><svg class="sym"><use href="#i-kreuz"/></svg></button></header>
+    <div class="koerper">
+      <label class="feld ganz">Projekt<input class="eingabe" value="Heizhaus Schulzentrum Nord" maxlength="60"><span class="zaehlt"><span>Erscheint im Programmkopf, im Schriftfeld und im Export.</span><span class="zahl">26 / 60</span></span></label>
+      <label class="feld ganz">Kunde<input class="eingabe" value="Gemeindewerke Musterstadt" maxlength="80"></label>
+      <label class="feld">Ort<input class="eingabe" value="Musterstadt" maxlength="80"></label>
+      <label class="feld">Projekt-Nr.<input class="eingabe" value="HH-2026-041" maxlength="30"></label>
+      <label class="feld">Bearbeiter<input class="eingabe" value="M. Beispiel" maxlength="60"></label>
+      <label class="feld">Planstand<input class="eingabe" value="B" maxlength="12"></label>
+      <label class="feld">Datum<input class="eingabe" type="text" value="21.12.2026" inputmode="numeric"></label>
+      <p class="hilfe ganz" style="align-self:end">Die Angaben stehen im Schriftfeld von PNG und PDF und werden mit „Projekt speichern“ in der Projektdatei gesichert.</p>
+    </div>
+    <footer>
+      <button class="knopf still" type="button">Änderungen verwerfen</button>
+      <button class="knopf primaer" type="button">Angaben übernehmen</button>
+    </footer>
+  </div>
+</div>
+<script src="zustand.js"></script>
+</body>
+</html>

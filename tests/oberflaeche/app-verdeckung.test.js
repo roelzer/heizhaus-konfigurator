@@ -73,11 +73,12 @@ beforeEach(() => {
 
 describe('Verdeckung für die 3D-Ansicht (W-N1)', () => {
   // Rot, solange app.js die Fabrik nur mit dem Container aufruft.
-  it('test_a8_verdeckung_desktop: Desktop → verdeckung() liefert 372', () => {
+  // DESIGN.md §23.2.2: Das Schriftfeld schwebt nicht mehr in der 3D-Fläche, darum auch am Desktop 0.
+  it('test_a8_verdeckung_desktop: Desktop → verdeckung() liefert 0', () => {
     steuerbareMedien({ [BREIT]: true });
     const a = starte(fabrik());
     expect(typeof a.optionen?.verdeckung).toBe('function');
-    expect(a.optionen.verdeckung()).toEqual({ rechts_px: 372 });
+    expect(a.optionen.verdeckung()).toEqual({ rechts_px: 0 });
   });
 
   it('breit und niedrig → 0; Handy → 0', () => {
@@ -97,7 +98,7 @@ describe('Verdeckung für die 3D-Ansicht (W-N1)', () => {
     expect(a.optionen.verdeckung()).toEqual({ rechts_px: 0 });
     medien.setze(NIEDRIG, false);
     expect(a.zeige.mock.calls.length).toBe(vorher + 2);
-    expect(a.optionen.verdeckung()).toEqual({ rechts_px: 372 });
+    expect(a.optionen.verdeckung()).toEqual({ rechts_px: 0 });
     // „breit“ ändert sich zu true, ist aber schon true: Anordnung bleibt desktop.
     medien.setze(BREIT, true);
     expect(a.zeige.mock.calls.length).toBe(vorher + 2);
@@ -112,7 +113,7 @@ describe('Verdeckung für die 3D-Ansicht (W-N1)', () => {
     const neustart = [...document.querySelectorAll('[data-test]')].find((el) => el.dataset.test === 'ansicht-neustart');
     neustart.click();
     expect(f).toHaveBeenCalledTimes(2);
-    expect(f.ansichten[1].optionen.verdeckung()).toEqual({ rechts_px: 372 });
+    expect(f.ansichten[1].optionen.verdeckung()).toEqual({ rechts_px: 0 });
   });
 
   it('ohne WebGL kein Fehler, auch nicht beim Anordnungswechsel', () => {

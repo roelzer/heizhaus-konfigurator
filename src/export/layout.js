@@ -13,6 +13,7 @@ import tokens from '../../design/tokens.json';
  * @property {boolean} [pruefhinweise]  Zeile „Prüfhinweise · n offen“
  * @property {boolean} [pruefgrenzen]  fester Hinweis zu Prüfgrenzen über der Fußzeile
  * @property {number} [ausbauAnzahl]  Innenausbau-Block mit so vielen Zeilen aus `ausbauZeilen` (A29)
+ * @property {number} [projektAnzahl]  Block „Projektangaben“ mit so vielen Zeilen (0–2, Projektkopf)
  */
 
 /** Zeilen des Geräteblocks: bis zur Höchstzahl je Gerät eine, darüber eine Zeile „und n weitere“. */
@@ -30,11 +31,13 @@ function pruefeAnzahl(wert, was) {
 /** Höhe ohne Innenausbau-Block: Grundzeilen, Wandlagen, Geräteblock, Prüfhinweise, Prüfgrenzen. */
 function hoeheOhneAusbau(inhalt) {
   const e = tokens.export;
-  const { wandlagen = false, geraeteAnzahl = 0, pruefhinweise = false, pruefgrenzen = false } = inhalt;
+  const { wandlagen = false, geraeteAnzahl = 0, pruefhinweise = false, pruefgrenzen = false, projektAnzahl = 0 } = inhalt;
   pruefeAnzahl(geraeteAnzahl, 'Geräteanzahl');
+  pruefeAnzahl(projektAnzahl, 'Anzahl der Projektzeilen');
   let hoehe_px =
     e.schriftfeldProjekt_px + e.schriftfeldMeta_px + e.schriftfeldZeilenAnzahl * e.schriftfeldZeile_px + e.schriftfeldFuss_px;
   if (wandlagen) hoehe_px += e.schriftfeldZeile_px;
+  if (projektAnzahl > 0) hoehe_px += e.schriftfeldGeraeteKopf_px + projektAnzahl * e.schriftfeldGeraetZeile_px;
   if (geraeteAnzahl > 0) hoehe_px += e.schriftfeldGeraeteKopf_px + geraeteBlockZeilen(geraeteAnzahl) * e.schriftfeldGeraetZeile_px;
   if (pruefhinweise) hoehe_px += e.schriftfeldZeile_px;
   if (pruefgrenzen) hoehe_px += e.schriftfeldPruefgrenzen_px;
@@ -132,6 +135,7 @@ export function exportAufnahmeVorgabe(inhalt = {}) {
  * @property {string} [pruefgrenzen]  fester Hinweistext zu den Prüfgrenzen
  * @property {ReadonlyArray<{ schluessel: string, text: string }>} [ausbauZeilen]  Zeilen aus `ausbauZeilen` (A29)
  * @property {ReadonlyArray<string>} [geraeteNamen]  Namen je Gerätezeile mit Nummer gleicher Kessel („… (2)“)
+ * @property {ReadonlyArray<string>} [projektZeilen]  Projektangaben aus dem Projektkopf (höchstens 2 Zeilen)
  */
 
 /**
@@ -148,5 +152,6 @@ export function inhaltAusZusatz(zusatz) {
     pruefhinweise: (zusatz.pruefhinweise ?? 0) > 0,
     pruefgrenzen: typeof zusatz.pruefgrenzen === 'string' && zusatz.pruefgrenzen !== '',
     ausbauAnzahl: zusatz.ausbauZeilen?.length ?? 0,
+    projektAnzahl: zusatz.projektZeilen?.length ?? 0,
   };
 }
