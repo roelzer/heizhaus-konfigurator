@@ -81,3 +81,30 @@ Tragende Annahmen: (a) die wiedergegebene HÜ-Tabelle entspricht der VDI-Fassung
 - Feuerungswärmeleistung der Katalogkessel (besonders 800 kW): in den Projekt-Recherchen nicht gefunden; Herstellerangabe nötig.
 - Keine Äußerung eines Schornsteinfegerverbands oder Herstellers zur 400-kW-Stufe gefunden (gesehen: HARK-Folien, Stadter Kamintechnik, vdi3781.de – keine Angabe).
 - UBA Texte 144/2023: auf Nachfrage nur die 20°-Regel gefunden (S. 14), Rest abgeschnitten.
+
+## Gegenprüfung (2026-12-22)
+Ampel: 🟡 – Alle fünf geprüften Punkte halten, mit Einschränkungen. VDI 3781 Blatt 4 selbst nicht eingesehen. Gelesen über WebFetch (kein Rohtext).
+
+### Neue Belege (Abruf 2026-12-22, teils Speicherkopie)
+- G1 HLNUG (Hessisches Landesamt), Merkblatt Schornsteinhöhenberechnung, Stand 04.07.2023: https://www.hlnug.de/fileadmin/downloads/luft/Merkblatt_Schornsteinhoehenberechnung.pdf
+  - Tab. 4, S. 28: 0,4 m „QN ≤ 400 kW“; 1,0 m „QN > 400 kW bis QF < 1 MW“; 3,0 m „QN ≥ 1 MW“ (so ausgelesen; B3/B4/B6 haben QF).
+  - Abschn. 3.1, S. 6: „die geringere der beiden Höhen (nach 20°-Regel bzw. nach Gleichung (8) der Richtlinie) zu verwenden ist.“
+- G2 DIN Media, https://www.dinmedia.de/de/technische-regel/vdi-3781-blatt-4/270706135 : Ausgabe „2017-07“, „Technische Regel [AKTUELL]“; keine Berichtigung, kein Entwurf, kein Nachfolger genannt.
+- G3 4. BImSchV Anh. 1 Nr. 1.2.1 (private Sammlung, amtliche Seite nicht abrufbar): https://lexmea.de/en/gesetz/4-bimschv/anhang-1 : „mit einer Feuerungswärmeleistung von 1 Megawatt bis weniger als 50 Megawatt,“ (u. a. naturbelassenes Holz, genehmigungsbedürftig).
+- G4 1. BImSchV § 1: https://www.gesetze-im-internet.de/bimschv_1_2010/__1.html : gilt für nicht genehmigungsbedürftige Feuerungsanlagen (Wortlaut nur sinngemäß erhalten).
+
+### Ergebnis
+| Punkt | Urteil | Sicherheit | Einschränkung |
+|---|---|---|---|
+| 1 HÜ 0,4 / 1,0 / 3,0 m | bestätigt (B3, B4, B5, B6 erneut geöffnet; G1) | hoch | alle geben dieselbe Norm wieder; B5 unten mit Feuerungswärmeleistung, B6 „≥ 400“, G1 oben „QN“ |
+| 2 LAI Frage 31 | Wortlaut bestätigt (B1) | hoch | die HÜ-Sätze stehen nach diesem Abruf auf S. 33; Flachdach-Satz S. 35 endet „Firstnähe oder Richtlinie VDI 3781 Blatt 4 (Ausgabe Juli 2017) - identisch.“ und steht im Abschnitt, der nur HÜ = 0,4 m betrachtet |
+| 3 20°-First + HÜ als sichere Seite (< 20°, Einzelgebäude) | bestätigt (B3, G1: geringere Höhe zählt) | mittel | gilt nur für den Höhenanteil aus dem eigenen Dach (HA1), nicht für die Gesamthöhe: Schadstoffverdünnung, Fenster/Türen, Nachbargebäude, Hanglage können mehr verlangen. Gleichung (8) nicht gelesen. Attika über dem fiktiven First: nicht geklärt (LAI S. 42 regelt nur die Traufhöhe) |
+| 4 keine neuere Ausgabe/Berichtigung | keine gefunden (G2; B1 Stand 13.03.2026 zitiert 07/2017) | mittel | deutsche VDI-Seite nicht erreichbar; englische VDI-Seite nennt 2017-07 ohne Status; KRdL-Arbeitsprogramm 2026 ohne Eintrag |
+| 5 ab 1 MW 44. statt 1. BImSchV | bestätigt für naturbelassenes Holz (B7, G3, G4) | hoch | Grund ist die Genehmigungspflicht (G3, G4). Die 44. BImSchV erfasst laut B7 auch genehmigungsbedürftige Anlagen unter 1 MW |
+
+Geprüft außerdem: § 19 Abs. 1 (40 cm, fiktiver First 20°, Abweichung nach VDI Abschn. 6.2.1) bestätigt.
+
+### Offen
+- VDI-Original (Tabelle 1, Gleichung 8).
+- Zusammenrechnung mehrerer Kessel für 400 kW / 1 MW.
+- Ab 1 MW: ob neben HÜ 3,0 m weitere Höhenregeln (TA Luft) gelten.
