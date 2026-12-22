@@ -21,7 +21,7 @@ function mitKaminHinweisen(konfig, ausbau) {
   if (hinweise.length === 0) return { ausbauZeilen: ausbau };
   const betroffen = new Set(hinweise.map((h) => `kamin-${h.kessel}`));
   return {
-    ausbauZeilen: ausbau.map((z) => (betroffen.has(z.schluessel) ? { ...z, text: `${z.text} – Höhe prüfen` } : z)),
+    ausbauZeilen: ausbau.map((z) => (betroffen.has(z.schluessel) ? { ...z, text: `${z.text} – Höhe prüfen`, hoehePruefen: true } : z)),
     hinweise: { titel: 'Hinweise zum Kamin', texte: hinweise.map((h) => bauhinweisText(konfig, h).text) },
   };
 }

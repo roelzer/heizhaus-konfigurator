@@ -133,7 +133,7 @@ export function exportAufnahmeVorgabe(inhalt = {}) {
  * @property {Array<object>} [geraeteZeilen]  Gerätezeilen aus der Stückliste
  * @property {number} [pruefhinweise]  Anzahl offener Prüfhinweise
  * @property {string} [pruefgrenzen]  fester Hinweistext zu den Prüfgrenzen
- * @property {ReadonlyArray<{ schluessel: string, text: string }>} [ausbauZeilen]  Zeilen aus `ausbauZeilen` (A29)
+ * @property {ReadonlyArray<{ schluessel: string, text: string, hoehePruefen?: boolean }>} [ausbauZeilen]  Zeilen aus `ausbauZeilen` (A29)
  * @property {ReadonlyArray<string>} [geraeteNamen]  Namen je Gerätezeile mit Nummer gleicher Kessel („… (2)“)
  * @property {{ titel: string, texte: ReadonlyArray<string> }} [hinweise]  Volltext auf einer eigenen PDF-Seite (nicht im PNG)
  * @property {ReadonlyArray<string>} [projektZeilen]  Projektangaben aus dem Projektkopf (höchstens 2 Zeilen)
