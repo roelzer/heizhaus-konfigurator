@@ -9,7 +9,7 @@ import {
   erzeugeKonfiguration, setzeAlleWaende, fuegeGeraetEin, geraeteListe, setzeRauchrohr,
 } from '../../src/logik/konfiguration.js';
 import { rauchrohre, firstHoehe_m, kaminMuendung_m } from '../../src/logik/rauchrohr.js';
-import { bauhinweise } from '../../src/logik/bauhinweise.js';
+import { bauhinweise, leistungsHinweis } from '../../src/logik/bauhinweise.js';
 import { ausbauZeilen } from '../../src/logik/stueckliste.js';
 import { bauhinweisTexte } from '../../src/oberflaeche/ausbau-texte.js';
 import { exportZusatz } from '../../src/oberflaeche/export-zusatz.js';
@@ -95,6 +95,15 @@ describe('P19 ab geschätzt 1 MW Feuerungswärmeleistung', () => {
     expect(z.ausbauZeilen.find((a) => a.schluessel === 'kamin-0')).toEqual({
       schluessel: 'kamin-0', text: `Kamin Ø 600${S}mm 6,00${S}m – Höhe prüfen`, hoehePruefen: true,
     });
+  });
+});
+
+describe('Grenzen der Leistungs-Hinweise', () => {
+  // P9 über 200 kW, P17 über 400 kW, P19 ab 900 kW (900 / 0,9 = 1000 kW Feuerungswärmeleistung).
+  it.each([
+    [200, null], [200.001, 'P9'], [400, 'P9'], [400.001, 'P17'], [899.999, 'P17'], [900, 'P19'],
+  ])('test_f12_hinweis_grenze: %s kW → %s', (kw, soll) => {
+    expect(leistungsHinweis(kw)).toBe(soll);
   });
 });
 

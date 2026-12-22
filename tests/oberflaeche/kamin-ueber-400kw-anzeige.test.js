@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Anzeige „über fiktivem First“ nach Kesselleistung (VDI 3781 Blatt 4 HÜ, LAI Frage 31): 0,40 m bis einschließlich
 // 400 kW, darüber 1,00 m. Rauchrohr-Feld und 3D-Beschriftung am Mündungsmaß. Haus 3 × 2: First 4,999335 m.
+// 3D: bis 400 kW ist der Zuschlag das gesetzliche Minimum („mind.“), darüber ein „Planwert“ (bei ak1000 wären 3,0 m verlangt).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Sprite } from 'three';
 import { setzeDach, setzeAlleWaende } from '../../src/logik/konfiguration.js';
@@ -43,17 +44,31 @@ describe('Rauchrohr-Feld „Kamin über fiktivem First“', () => {
   });
 });
 
+/** Ersetzt nur das Zeichen-Canvas der Schrift-Sprites und baut das Haus mit Dach in 3D. */
+function mass3d(...modelle) {
+  const ctx = { font: '', fillStyle: '', textAlign: '', textBaseline: '', measureText: (t) => ({ width: t.length * 10 }), fillText() {} };
+  const echt = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation((tag) => (
+    tag === 'canvas' ? { width: 0, height: 0, getContext: () => ctx } : echt(tag)));
+  const gruppe = baueRauchrohre(setzeDach(setzeAlleWaende(mit(...modelle)), true), null);
+  return gruppe.children.filter((o) => o.name === 'muendungsmass');
+}
+const schrift = (m) => m.children.find((o) => o instanceof Sprite).userData.beschriftung;
+
 describe('3D-Mündungsmaß', () => {
+  it.each([
+    ['ak400', '0,40\u202fm über fiktivem First (mind. 0,40\u202fm)'],
+    ['ak500', '1,00\u202fm über fiktivem First (Planwert)'],
+    ['ak1000', '1,00\u202fm über fiktivem First (Planwert)'],
+  ])('test_a26_mass_3d_text: %s', (modell, soll) => {
+    expect(mass3d(modell).map(schrift)).toEqual([soll]);
+  });
+
   it('test_a26_mass_3d: je Kessel eigene Beschriftung und Maßlinie vom First bis zur Mündung', () => {
-    const ctx = { font: '', fillStyle: '', textAlign: '', textBaseline: '', measureText: (t) => ({ width: t.length * 10 }), fillText() {} };
-    const echt = document.createElement.bind(document);
-    vi.spyOn(document, 'createElement').mockImplementation((tag) => (
-      tag === 'canvas' ? { width: 0, height: 0, getContext: () => ctx } : echt(tag)));
-    const gruppe = baueRauchrohre(setzeDach(setzeAlleWaende(mit('ak400', 'ak500')), true), null);
-    const masse = gruppe.children.filter((o) => o.name === 'muendungsmass');
-    expect(masse.map((m) => m.children.find((o) => o instanceof Sprite).userData.beschriftung)).toEqual([
+    const masse = mass3d('ak400', 'ak500');
+    expect(masse.map(schrift)).toEqual([
       '0,40\u202fm über fiktivem First (mind. 0,40\u202fm)',
-      '1,00\u202fm über fiktivem First (mind. 1,00\u202fm)',
+      '1,00\u202fm über fiktivem First (Planwert)',
     ]);
     const oben = masse.map((m) => {
       const p = m.children.find((o) => o.name === 'masslinie').geometry.getAttribute('position');
