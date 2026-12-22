@@ -122,7 +122,7 @@ export async function exportiere(art, aufnahme, kopf, zeilen, dateiname, hilfen 
     blob = await mitKennung('BILD_FEHLER', 'Das PNG-Bild konnte nicht erzeugt werden.', () => canvasAlsPng(canvas));
   } else {
     blob = await mitKennung('PDF_FEHLER', 'Das PDF konnte nicht erzeugt werden.', () =>
-      erzeugePdf(canvas.toDataURL('image/png'), layout.bild.breite_px, layout.bild.hoehe_px, pdfTitel(kopf), hilfen.ladePdfModul),
+      erzeugePdf(canvas.toDataURL('image/png'), layout.bild.breite_px, layout.bild.hoehe_px, pdfTitel(kopf), hilfen.ladePdfModul, zusatz?.hinweise ?? null),
     );
   }
 
