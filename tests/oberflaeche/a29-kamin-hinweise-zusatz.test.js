@@ -32,7 +32,7 @@ const nummern = (k) => bauhinweise(k).filter((h) => h.kessel !== undefined && h.
 const zusatz = (k) => exportZusatz(k, 'Prüfgrenzen-Text');
 
 const P9 = (name) => `Kamin ${name}: Über 200 kW gilt VDI 3781 Blatt 4 – Mündungshöhe vom Schornsteinfeger prüfen lassen.`;
-const P17 = (name) => `Kamin ${name}: Über 400 kW rechnet VDI 3781 Blatt 4 mit 1,0 m statt 0,4 m Zuschlag. Die gezeigte Mündung kann zu niedrig sein, vom Schornsteinfeger prüfen lassen.`;
+const P17 = (name) => `Kamin ${name}: Über 400 kW mit 1,0 m statt 0,4 m über dem fiktiven First gerechnet (VDI 3781 Blatt 4). Nachbargebäude, Hang oder Fenster können mehr verlangen, vom Schornsteinfeger prüfen lassen.`;
 
 /** Kamin-Zeilen der betroffenen Kessel enden mit dem Zusatz, alles andere ist wortgleich zur Stückliste. */
 function pruefeZeilen(k, betroffen) {
