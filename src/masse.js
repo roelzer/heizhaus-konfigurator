@@ -168,3 +168,21 @@ export const zuluftUnterkante_m = 0.3;
  * Quelle: Annahme (docs/ARCHITEKTUR.md §6.3), keine Norm.
  */
 export const abluftAbstandDecke_m = 0.1;
+
+/**
+ * Fangweite beim Andocken in Metern: So nah (quer zur Achse bzw. am Anschluss) muss ein Multizyklon,
+ * eine Zellenradschleuse oder eine Förderschnecke an ihrem Partner stehen, damit sie einrastet.
+ * Quelle: Projektleiter (Simon, 21.12.2026: „muss sich am Kessel ausrichten“), Bedienwert ohne Fachbezug.
+ */
+export const andockFang_m = 0.8;
+
+/**
+ * Grenzen für die Maße eines Verteilers aus der Verteiler-Planung in Zentimetern (Länge, Tiefe, Höhe).
+ * Quelle: Projektleiter (Plausibilitätsgrenzen, damit kein kaputter Wert ins Haus kommt).
+ */
+export const verteilerLaengeMin_cm = 30;
+export const verteilerLaengeMax_cm = 1500;
+export const verteilerTiefeMin_cm = 10;
+export const verteilerTiefeMax_cm = 300;
+export const verteilerHoeheMin_cm = 10;
+export const verteilerHoeheMax_cm = 500;

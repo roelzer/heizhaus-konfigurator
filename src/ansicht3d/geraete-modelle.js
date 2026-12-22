@@ -81,10 +81,13 @@ function baueKessel(t) {
     throw new Error(`Einschub von ${t.bezeichnung} nicht darstellbar: Der Strang (${strangLaenge} m) ist kürzer als die Zellenradschleuse.`);
   }
   const wandEnde = -halbL - strangLaenge;
-  aus.push(teilMesh('zellenradschleuse', quader(wandEnde, wandEnde + schleuseX, stokerAchse - schleuseY / 2, stokerAchse + schleuseY / 2, -schleuseZ / 2, schleuseZ / 2), g3.stahl, geschaetzt));
+  // Ist eine Zellenradschleuse angedockt, steht sie selbst dort; dann reicht der Stoker bis zu ihr.
+  if (!t.schleuseAngedockt) {
+    aus.push(teilMesh('zellenradschleuse', quader(wandEnde, wandEnde + schleuseX, stokerAchse - schleuseY / 2, stokerAchse + schleuseY / 2, -schleuseZ / 2, schleuseZ / 2), g3.stahl, geschaetzt));
+    aus.push(teilMesh('schleusenmotor', zylinderY(tt.schleusenMotorDurchmesser_m / 2, stokerAchse + schleuseY / 2,
+      stokerAchse + schleuseY / 2 + tt.schleusenMotorLaenge_m, wandEnde + schleuseX / 2, 0), g3.antrieb, geschaetzt));
+  }
   aus.push(teilMesh('stoker', zylinderX(stokerDurchmesser / 2, wandEnde + schleuseX, -halbL, stokerAchse, 0), g3.stahl, geschaetzt));
-  aus.push(teilMesh('schleusenmotor', zylinderY(tt.schleusenMotorDurchmesser_m / 2, stokerAchse + schleuseY / 2,
-    stokerAchse + schleuseY / 2 + tt.schleusenMotorLaenge_m, wandEnde + schleuseX / 2, 0), g3.antrieb, geschaetzt));
 
   // Feuerraumtür an der Stirnseite, unten mindestens `tuerAbstandStoker_m` über dem Stoker.
   const tuerBreite = tt.tuerBreite_anteil * t.korpusBreite_m;

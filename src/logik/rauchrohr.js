@@ -6,7 +6,7 @@ import {
 } from '../masse.js';
 import { eintrag } from '../katalog/katalog.js';
 import {
-  wandLagen, geraeteListe, geraetGrundflaeche, innenflaeche, zuordnung, lokalZuWelt, weltZuLokal,
+  wandLagen, geraeteListe, geraetGrundflaeche, innenflaeche, zuordnung, lokalZuWelt, weltZuLokal, geraetMasse_mm,
 } from './aufstellung.js';
 import { innenwaendeListe, innenwandRechteck, rechteckeUeberlappen } from './ausbau-daten.js';
 
@@ -142,7 +142,7 @@ function stoesse(konfig, teile, eigene) {
   const geraete = [];
   geraeteListe(konfig).forEach((g, i) => {
     if (eigene.includes(i)) return;
-    const oben_m = mm(eintrag(g.modell).hoehe_mm);
+    const oben_m = geraetMasse_mm(g).hoehe_mm / 1000;
     const flaeche = geraetGrundflaeche(g);
     if (teile.some((t) => oben_m > t.unterkante_m && rechteckeUeberlappen(t.rechteck, flaeche))) geraete.push(i);
   });

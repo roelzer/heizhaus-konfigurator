@@ -6,7 +6,9 @@ import { wandDicke_m } from '../masse.js';
 import { eintrag } from '../katalog/katalog.js';
 import { kantenAbschnitte, istWand, innenwaendeListe, oeffnungenListe } from './konfiguration.js';
 import { wandGrundriss } from './geometrie.js';
-import { innenflaeche, geraetGrundflaeche, geraeteListe, lichteHoehe_m, lokalZuWelt } from './aufstellung.js';
+import {
+  innenflaeche, geraetGrundflaeche, geraeteListe, lichteHoehe_m, lokalZuWelt, geraetMasse_mm,
+} from './aufstellung.js';
 import { oeffnungLage } from './innenausbau.js';
 import { schreibeKonfiguration } from './adresse.js';
 
@@ -65,7 +67,7 @@ function objekte(konfig) {
     const breite_mm = mm(f.maxX_m - f.minX_m);
     const tiefe_mm = mm(f.maxZ_m - f.minZ_m);
     const art = OBJEKT_ART[e.typ] ?? 'sonstiges';
-    const basis = { art, name: e.bezeichnung, mitte: punkt((f.minX_m + f.maxX_m) / 2, (f.minZ_m + f.maxZ_m) / 2), hoehe_mm: e.hoehe_mm.wert };
+    const basis = { art, name: e.bezeichnung, mitte: punkt((f.minX_m + f.maxX_m) / 2, (f.minZ_m + f.maxZ_m) / 2), hoehe_mm: geraetMasse_mm(g).hoehe_mm };
     aus.push(art === 'puffer' ? { ...basis, durchmesser_mm: Math.min(breite_mm, tiefe_mm) } : { ...basis, breite_mm, tiefe_mm });
   }
   return aus;
@@ -97,7 +99,7 @@ function verteilerPlatz(konfig) {
   return {
     mitte_mm: punkt(mitte.x_m, mitte.z_m),
     drehung_grad: drehung > 180 ? drehung - 360 : drehung,
-    laenge_mm: eintrag(g.modell).laenge_mm.wert,
+    laenge_mm: geraetMasse_mm(g).laenge_mm,
   };
 }
 

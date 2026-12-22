@@ -40,7 +40,8 @@ import { erzeugeSchema } from './schema-dom.js';
 import { baueStepper } from './stepper-dom.js';
 import { erzeugeSchriftfeld } from './schriftfeld-dom.js';
 import { exportZusatz } from './export-zusatz.js';
-import { erzeugeVerteilerUebergabe } from './verteiler-knopf.js';
+import { erzeugeVerteilerUebergabe, bieteGeplantenVerteilerAn } from './verteiler-knopf.js';
+import { setzeVerteilerAusPlanung } from '../logik/verteiler-planung.js';
 import { erzeugeAppReiter } from './reiter.js';
 import { erzeugeProgrammkopf, erzeugePanelReiter, erzeugeStatusleiste, erzeugeSchriftfeldDock } from './programmrahmen.js';
 import { erzeugeMeldungsplatz } from './meldung.js';
@@ -208,7 +209,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   const pngKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'png-knopf' });
   const pdfKnopf = element('button', { type: 'button', class: 'knopf primaer', 'data-test': 'pdf-knopf' });
   const exportHinweis = element('p', { class: 'hilfetext' });
-  const verteilerUebergabe = erzeugeVerteilerUebergabe({ holeKonfig: () => konfig });
+  const verteilerUebergabe = erzeugeVerteilerUebergabe({ holeKonfig: () => konfig, beiEinsetzen: setzeGeplantenVerteiler });
   const projektBereich = erzeugeProjektBereich({
     idPraefix, holeKonfig: () => konfig, holeProjektname: () => projektname, beiOeffnen: (p) => oeffneProjekt(p),
     beiAenderung: () => zeigeRahmen(),
@@ -577,6 +578,20 @@ export function starteApp(wurzel, erzeugeAnsicht) {
     return aendere(() => ergebnis.konfig, rueckmeldung);
   }
 
+  /** Verteiler aus dem Reiter „Verteiler“ mit seinen echten Maßen ins Heizhaus (Simon, 21.12.2026). */
+  function setzeGeplantenVerteiler(geplant) {
+    const typ = 'Verteiler';
+    geraeteAktion('einsetzen', typ, (k) => {
+      const ergebnis = setzeVerteilerAusPlanung(k, geplant.masse);
+      if (ergebnis.ok) ausgewaehlt = ergebnis.index;
+      return ergebnis;
+    }, (vorher) => ({
+      meldung: { nr: 'M17', art: 'erfolg', text: 'Verteiler aus der Planung steht im Heizhaus. Ziehen Sie ihn an seinen Platz.' },
+      aktion: { text: TEXT.rueckgaengig, beiKlick: () => aendere(() => vorher) },
+      ansage: ansageGeraet('eingesetzt', typ),
+    }));
+  }
+
   function setzeGeraetEin(modell) {
     const typ = typName(modellInfo(modell).zeile);
     const neuerIndex = geraeteListe(konfig).length;
@@ -895,6 +910,7 @@ export function starteApp(wurzel, erzeugeAnsicht) {
   uebernimmAdresse(start);
   projektBereich.merkeStand();
   zeigeRahmen();
+  bieteGeplantenVerteilerAn(geraeteListe(konfig), meldungen, setzeGeplantenVerteiler);
 
   return {
     holeKonfiguration: () => konfig,
