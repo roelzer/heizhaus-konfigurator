@@ -4,7 +4,7 @@
 import { kaminUeberFirst_m, fiktiverFirstNeigung_grad } from '../masse.js';
 import { eintrag } from '../katalog/katalog.js';
 import {
-  wandLagen, geraeteListe, geraetGrundflaeche, innenflaeche, zuordnung, lokalZuWelt, weltZuLokal, geraetMasse_mm,
+  geraeteListe, geraetGrundflaeche, innenflaeche, zuordnung, lokalZuWelt, weltZuLokal, geraetMasse_mm,
 } from './aufstellung.js';
 import { dachAufbau } from './dach.js';
 import { innenwaendeListe, innenwandRechteck, rechteckeUeberlappen } from './ausbau-daten.js';
