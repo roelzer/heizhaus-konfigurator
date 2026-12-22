@@ -37,19 +37,19 @@ const mitZyklon = (x, z, z_dm) => mitGeraeten(haus(x, z), G('ak150', -30, 0), G(
 
 describe('Kesselleistung: P9 bis 400 kW, darüber P17', () => {
   const faelle = [
-    ['ak200', []], ['ak300', ['P9']], ['ak400', ['P9']], ['ak500', ['P17']], ['ak600', ['P17']], ['ak1000', ['P17']],
+    ['ak200', []], ['ak300', ['P9']], ['ak400', ['P9']], ['ak500', ['P17']], ['ak600', ['P17']], ['ak1000', ['P19']],
   ];
   it.each(faelle)('test_f12_leistung: %s', (modell, soll) => {
     const k = ok(fuegeGeraetHinzu(haus(4, 2), modell));
-    const ist = bauhinweise(k).filter((h) => h.nr === 'P9' || h.nr === 'P17');
+    const ist = bauhinweise(k).filter((h) => h.nr === 'P9' || h.nr === 'P17' || h.nr === 'P19');
     expect(ist).toEqual(soll.map((nr) => ({ nr, kessel: 0 })));
   });
 
-  it('Text P17: Warnung mit Kesselname', () => {
+  it('Text P17: Hinweis mit Kesselname', () => {
     expect(texte(ok(fuegeGeraetHinzu(haus(4, 2), 'ak500')), 'P17')).toEqual([{
       nr: 'P17',
-      art: 'warnung',
-      text: 'Kamin Heizkessel 500 kW: Über 400 kW rechnet VDI 3781 Blatt 4 mit 1,0 m statt 0,4 m Zuschlag. Die gezeigte Mündung kann zu niedrig sein, vom Schornsteinfeger prüfen lassen.',
+      art: 'hinweis',
+      text: 'Kamin Heizkessel 500 kW: Über 400 kW mit 1,0 m statt 0,4 m über dem fiktiven First gerechnet (VDI 3781 Blatt 4). Nachbargebäude, Hang oder Fenster können mehr verlangen, vom Schornsteinfeger prüfen lassen.',
     }]);
   });
 

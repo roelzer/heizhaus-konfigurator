@@ -7,8 +7,8 @@ import {
 import { bauhinweise } from '../logik/bauhinweise.js';
 import { geraeteNamen, bauhinweisText } from './ausbau-texte.js';
 
-/** Bauhinweise zur Kaminhöhe (P9 über 200 kW, P17 über 400 kW, P18 nicht firstnah). */
-const KAMIN_HINWEISE = ['P9', 'P17', 'P18'];
+/** Bauhinweise zur Kaminhöhe (P9 über 200 kW, P17 über 400 kW, P18 nicht firstnah, P19 ab 1 MW). */
+const KAMIN_HINWEISE = ['P9', 'P17', 'P18', 'P19'];
 
 /** @typedef {import('../logik/konfiguration.js').Konfiguration} Konfiguration */
 

@@ -98,6 +98,25 @@ export const achsToleranz_m = 0.1;
 export const kaminUeberFirst_m = 0.4;
 
 /**
+ * Höhe der Kaminmündung über dem fiktiven First bei Kesseln über `kaminGrossAb_kW` Nennwärmeleistung in Metern.
+ * Quelle: VDI 3781 Blatt 4 (Juli 2017), Zuschlag HÜ, wiedergegeben in den LAI-Auslegungsfragen zur 1. BImSchV
+ * (Stand 13.03.2026), Frage 31. Planwert für ein einzelnes Gebäude; die 1. BImSchV selbst nennt nur 0,40 m.
+ */
+export const kaminUeberFirstGross_m = 1;
+
+/** Bis einschließlich dieser Nennwärmeleistung in kW gilt der kleine Zuschlag. Quelle: wie `kaminUeberFirstGross_m`. */
+export const kaminGrossAb_kW = 400;
+
+/**
+ * Ab dieser Feuerungswärmeleistung in kW verlangt VDI 3781 Blatt 4 3,0 m Zuschlag und statt der 1. gilt die
+ * 44. BImSchV (§ 1). Wird nicht gerechnet, nur gemeldet (P19).
+ */
+export const feuerungsleistungMittelgross_kW = 1000;
+
+/** Kesselwirkungsgrad zur Schätzung der Feuerungswärmeleistung aus der Nennleistung. Quelle: Annahme (geschätzt), 2026-12-22. */
+export const kesselWirkungsgrad = 0.9;
+
+/**
  * Neigung des fiktiven Firsts bei Flachdach (Dachneigung unter 20°) in Grad.
  * Quelle: F12, 1. BImSchV § 19.
  */

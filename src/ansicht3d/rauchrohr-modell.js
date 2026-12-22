@@ -148,8 +148,9 @@ function muendungsmass(konfig, fuehrung, beschriftung) {
   ], rr.muendungMass));
   if (beschriftung) {
     const ueber = formatiereZahl(muendung_m - first_m, 2);
-    const mindestens = formatiereZahl(kaminMuendung_m(konfig) - first_m, 2);
-    const text = textSprite('masstext', `${ueber}${SCHMAL}m über fiktivem First (mind. ${mindestens}${SCHMAL}m)`,
+    // Über dem gesetzlichen Minimum (Kessel über 400 kW) ist der Zuschlag ein Planwert, keine Mindesthöhe.
+    const einordnung = muendung_m > kaminMuendung_m(konfig) ? 'Planwert' : `mind. ${ueber}${SCHMAL}m`;
+    const text = textSprite('masstext', `${ueber}${SCHMAL}m über fiktivem First (${einordnung})`,
       rr.muendungMass, tokens.schrift.familieZahl.wert, true, 'beschriftung');
     text.position.set(lx_m, (first_m + muendung_m) / 2, z_m);
     richteAus(text, 'mitte', 0);

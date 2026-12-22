@@ -759,7 +759,7 @@ export function erzeugeAnsicht(container, optionen = {}) {
    */
   function modellPunkte() {
     const modell = new Box3();
-    // Der Kamin ragt bis 0,40 m über den fiktiven First, weit über Wände und Dach: Er gehört mit ins Bild.
+    // Der Kamin ragt bis 1,0 m über den fiktiven First, weit über Wände und Dach: Er gehört mit ins Bild.
     for (const koerper of [...trefferKoerper, ...inhalt.getObjectsByProperty('name', 'kaminMantel')]) {
       modell.expandByObject(koerper);
     }
