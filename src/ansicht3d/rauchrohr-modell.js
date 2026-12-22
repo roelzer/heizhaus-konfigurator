@@ -5,7 +5,7 @@ import {
   BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, SphereGeometry,
 } from 'three';
 import tokens from '../../design/tokens.json';
-import { rauchrohre, firstHoehe_m } from '../logik/rauchrohr.js';
+import { rauchrohre, firstHoehe_m, kaminMuendung_m } from '../logik/rauchrohr.js';
 import { dachAufbau, dachflaecheHoehe_m } from '../logik/dach.js';
 import { formatiereZahl, SCHMAL } from '../logik/format.js';
 import {
@@ -148,7 +148,9 @@ function muendungsmass(konfig, fuehrung, beschriftung) {
   ], rr.muendungMass));
   if (beschriftung) {
     const ueber = formatiereZahl(muendung_m - first_m, 2);
-    const text = textSprite('masstext', `${ueber}${SCHMAL}m über fiktivem First (mind. ${ueber}${SCHMAL}m)`,
+    // Über dem gesetzlichen Minimum (Kessel über 400 kW) ist der Zuschlag ein Planwert, keine Mindesthöhe.
+    const einordnung = muendung_m > kaminMuendung_m(konfig) ? 'Planwert' : `mind. ${ueber}${SCHMAL}m`;
+    const text = textSprite('masstext', `${ueber}${SCHMAL}m über fiktivem First (${einordnung})`,
       rr.muendungMass, tokens.schrift.familieZahl.wert, true, 'beschriftung');
     text.position.set(lx_m, (first_m + muendung_m) / 2, z_m);
     richteAus(text, 'mitte', 0);

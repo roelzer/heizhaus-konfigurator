@@ -66,8 +66,10 @@ function luftHinweise(konfig) {
 /**
  * Hinweis zur Leistung am Kamin: P9 über 200 kW, P17 über 400 kW (mit 1,0 m gerechnet), P19 ab geschätzt 1 MW
  * Feuerungswärmeleistung (1,0 m reicht nicht). Höchstens einer je Kessel.
+ * @param {number} kw  Nennwärmeleistung
+ * @returns {'P9' | 'P17' | 'P19' | null}
  */
-function leistungsHinweis(kw) {
+export function leistungsHinweis(kw) {
   if (kw / kesselWirkungsgrad >= feuerungsleistungMittelgross_kW) return 'P19';
   if (kw > kaminGrossAb_kW) return 'P17';
   return kw > P9_AB_KW ? 'P9' : null;
