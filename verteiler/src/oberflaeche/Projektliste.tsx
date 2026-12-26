@@ -10,6 +10,8 @@ import { VORLAGEN } from '../kern/vorlagen';
 import { darfBearbeiten, type Sitzung } from './App';
 import { tokens } from '../theme';
 import { KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
+import { dateiFilter } from './dateiFilter';
+import { frage } from './Frage';
 import { Unterlagen, type UnterlagenErgebnis } from './Unterlagen';
 import { artVon } from '../plan/laden';
 import { lokalePlanAblage, serverPlanAblage } from '../plan/planablage';
@@ -74,7 +76,7 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
   };
 
   const loeschen = async (k: ProjektKopf) => {
-    if (!window.confirm(`Projekt „${k.name}“ endgültig löschen?`)) return;
+    if (!await frage(`Projekt „${k.name}“ endgültig löschen?`, 'Löschen')) return;
     try {
       await sitzung.ablage.loesche(k.id);
       const sp = lokalerSpeicher();
@@ -99,7 +101,7 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
             <Title order={1}>Projekte</Title>
             <Group>
               <TextInput placeholder="Suchen …" leftSection={<IconSearch size={16} />} value={suche} onChange={(e) => setSuche(e.currentTarget.value)} />
-              {bearbeiten && <FileButton onChange={(f) => void importieren(f)} accept="application/json,.json">{(p) => <Button variant="default" leftSection={<IconFileImport size={16} />} {...p}>Datei öffnen</Button>}</FileButton>}
+              {bearbeiten && <FileButton onChange={(f) => void importieren(f)} accept={dateiFilter('application/json,.json')}>{(p) => <Button variant="default" leftSection={<IconFileImport size={16} />} {...p}>Datei öffnen</Button>}</FileButton>}
               {bearbeiten && <Button leftSection={<IconPlus size={16} />} onClick={() => setNeuOffen(true)}>Neues Projekt</Button>}
             </Group>
           </Group>

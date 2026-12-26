@@ -9,6 +9,8 @@ import { darfBearbeiten, type Sitzung } from './App';
 import { dateiname, speichereDatei } from './download';
 import { euro } from './felder';
 import { KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
+import { dateiFilter } from './dateiFilter';
+import { frage } from './Frage';
 import { Kopfzeile } from './Projektliste';
 
 const LEER: BauteilDaten = { schluessel: '', kategorie: 'armatur', hersteller: '', bezeichnung: '', artikelnr: '', dn: null, masse: {}, gewicht_kg: null, preis_eur: null, aktiv: true };
@@ -45,7 +47,7 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
     } catch (e) { fehler(e); }
   };
   const loeschen = async (x: Bauteil) => {
-    if (!window.confirm(`Bauteil „${x.bezeichnung}“ löschen?`)) return;
+    if (!await frage(`Bauteil „${x.bezeichnung}“ löschen?`, 'Löschen')) return;
     try { await b.loesche(x.id); void laden(); } catch (e) { fehler(e); }
   };
   const importieren = async (f: File | null) => {
@@ -58,7 +60,7 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
     try { await b.ladeModellHoch(x.id, f); notifications.show({ color: 'green', message: '3D-Modell gespeichert. Die 3D-Ansicht zeigt es bei Teilen mit gleichem Schlüssel (und gleicher DN) statt der Standarddarstellung.' }); void laden(); } catch (e) { fehler(e); }
   };
   const vorlageLoeschen = async (x: EigeneVorlage) => {
-    if (!window.confirm(`Vorlage „${x.titel}“ löschen?`)) return;
+    if (!await frage(`Vorlage „${x.titel}“ löschen?`, 'Löschen')) return;
     try { await b.loescheVorlage(x.id); void laden(); } catch (e) { fehler(e); }
   };
   const darfVorlageLoeschen = !sitzung.benutzer || sitzung.benutzer.rolle === 'admin';
@@ -85,7 +87,7 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
                   </Group>
                   <Group>
                     <Button variant="default" leftSection={<IconDownload size={16} />} disabled={!liste?.length} onClick={() => speichereDatei(bauteileCsv(liste ?? []), dateiname('Bauteilbibliothek', 'csv'), 'text/csv;charset=utf-8')}>CSV exportieren</Button>
-                    {bearbeiten && <FileButton onChange={(f) => void importieren(f)} accept=".csv,text/csv">{(p) => <Button variant="default" leftSection={<IconFileImport size={16} />} {...p}>CSV importieren</Button>}</FileButton>}
+                    {bearbeiten && <FileButton onChange={(f) => void importieren(f)} accept={dateiFilter('.csv,text/csv')}>{(p) => <Button variant="default" leftSection={<IconFileImport size={16} />} {...p}>CSV importieren</Button>}</FileButton>}
                     {bearbeiten && <Button leftSection={<IconPlus size={16} />} onClick={() => setForm({ id: null, d: { ...LEER } })}>Neues Bauteil</Button>}
                   </Group>
                 </Group>
@@ -116,7 +118,7 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
                               <Table.Td>
                                 {bearbeiten && (
                                   <Group gap={2} wrap="nowrap" justify="flex-end">
-                                    {b.ladeModellHoch && <FileButton onChange={(f) => void modell(x, f)} accept={MODELL_ENDUNGEN}>{(p) => <Tooltip label="Herstellermodell hochladen (GLB, GLTF, STEP) – ersetzt in der 3D-Ansicht die Standarddarstellung"><ActionIcon variant="subtle" aria-label="3D-Modell hochladen" {...p}><IconCube size={16} /></ActionIcon></Tooltip>}</FileButton>}
+                                    {b.ladeModellHoch && <FileButton onChange={(f) => void modell(x, f)} accept={dateiFilter(MODELL_ENDUNGEN)}>{(p) => <Tooltip label="Herstellermodell hochladen (GLB, GLTF, STEP) – ersetzt in der 3D-Ansicht die Standarddarstellung"><ActionIcon variant="subtle" aria-label="3D-Modell hochladen" {...p}><IconCube size={16} /></ActionIcon></Tooltip>}</FileButton>}
                                     <ActionIcon variant="subtle" aria-label="Bearbeiten" onClick={() => { const { id, modell_datei: _m, ...d } = x; setForm({ id, d }); }}><IconPencil size={16} /></ActionIcon>
                                     <ActionIcon variant="subtle" color="red" aria-label="Löschen" onClick={() => void loeschen(x)}><IconTrash size={16} /></ActionIcon>
                                   </Group>

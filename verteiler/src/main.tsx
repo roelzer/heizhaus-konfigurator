@@ -10,6 +10,7 @@ import { Notifications } from '@mantine/notifications';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './oberflaeche/App';
+import { FrageDialog } from './oberflaeche/Frage';
 import { cssVariablesResolver, theme } from './theme';
 
 createRoot(document.getElementById('root')!).render(
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} forceColorScheme="light">
       <Notifications position="bottom-right" />
       <App />
+      <FrageDialog />
     </MantineProvider>
   </StrictMode>,
 );

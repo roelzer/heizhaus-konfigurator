@@ -8,7 +8,8 @@ export function speichereDatei(inhalt: Blob | string, dateiname: string, typ = '
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  // iPhone fragt erst „Laden?“; bis dahin muss die Adresse gelten
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 const UMLAUTE: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };

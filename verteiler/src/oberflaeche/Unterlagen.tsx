@@ -2,6 +2,7 @@
  * „Aus Unterlagen vorschlagen“: Dateien und freier Text → erkannte Abgänge zum Abhaken → Verteiler-Vorschlag.
  * Was nicht eindeutig ist, wird gezeigt, aber nicht übernommen.
  */
+import { dateiFilter } from './dateiFilter';
 import { Alert, Badge, Button, Checkbox, FileButton, Group, List, Stack, Table, Text, Textarea } from '@mantine/core';
 import { IconAlertTriangle, IconFileSearch, IconInfoCircle } from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -91,7 +92,7 @@ export function Unterlagen({ name, aenderung }: { name: string; aenderung: (e: U
         z. B. „1x Hackgutkessel 400 kW, 1x Wärmepumpe 50 kW, 1x Puffer, 1x Netz, Deckenhöhe 3,50 m“.
       </Text>
       <Group>
-        <FileButton multiple onChange={(f) => void dazu(f)} accept=".pdf,.docx,.txt,.csv,.dxf,.ifc,.stp,.step,.png,.jpg,.jpeg,.dwg,.webp">
+        <FileButton multiple onChange={(f) => void dazu(f)} accept={dateiFilter('.pdf,.docx,.txt,.csv,.dxf,.ifc,.stp,.step,.png,.jpg,.jpeg,.dwg,.webp')}>
           {(p) => <Button variant="default" leftSection={<IconFileSearch size={16} />} loading={liest} {...p}>Unterlagen hinzufügen</Button>}
         </FileButton>
         {liest && stand && <Text size="sm" c="dimmed" aria-live="polite">{stand}</Text>}
