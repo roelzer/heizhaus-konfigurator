@@ -6,7 +6,10 @@ import * as ae from '../kern/aenderungen';
 import type { Aufbau } from '../kern/aufbau';
 import { abgangDn, abgangVolumenstrom, druckgefaelle_Pa_m, geschwindigkeit_m_s, sammlerDn, sammlerVolumenstrom } from '../kern/hydraulik';
 import { DN_REIHE, type Nennweite, type Verteiler } from '../kern/modell';
-import { Schalter, Text, Wahl, Zahl, mm, zahl } from './felder';
+import { berechneKreis } from '../kern/auslegung';
+import { AUTORITAET_MIN, GRENZEN, WEICHE_REIHE } from '../kern/masse';
+import { berechneWeiche, hatWeichenbehaelter } from '../kern/weiche';
+import { Schalter, Text, Wahl, Zahl, ZahlOderLeer, mm, zahl } from './felder';
 
 type Setze = (f: (v: Verteiler) => Verteiler) => void;
 
@@ -88,6 +91,7 @@ function AllgemeinFelder({ v, setze }: { v: Verteiler; setze: Setze }) {
         <Schalter label="Manometer" wert={v.zubehoer.manometerSammler} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { manometerSammler: x }))} />
         <Schalter label="Hydraulische Weiche" wert={v.zubehoer.hydraulischeWeiche} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { hydraulischeWeiche: x }))} />
         {v.zubehoer.hydraulischeWeiche && <Wahl label="Bauart der Weiche" wert={v.zubehoer.weicheBauart ?? 'behaelter'} optionen={[{ value: 'behaelter', label: 'Hydraulische Weiche (Behälter)' }, { value: 'notweiche', label: 'Notweiche (Bypass mit Klappe)' }]} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { weicheBauart: x }))} />}
+        {hatWeichenbehaelter(v) && <WeicheFelder v={v} setze={setze} />}
         <Schalter label="Druckhaltung (Ausdehnungsgefäß)" wert={v.zubehoer.druckhaltung} aendern={(x) => setze((w) => ae.aendereZubehoer(w, { druckhaltung: x }))} />
       </Abschnitt>
       <Abschnitt titel="Dämmung">
@@ -168,6 +172,67 @@ function AbgangFelder({ v, id, aufbau, setze, waehle }: { v: Verteiler; id: stri
           </SimpleGrid>
         )}
       </Abschnitt>
+      <HydraulikFelder v={v} i={i} aufbau={aufbau} setze={setze} />
     </Stack>
+  );
+}
+
+function WeicheFelder({ v, setze }: { v: Verteiler; setze: Setze }) {
+  const w = berechneWeiche(v);
+  return (
+    <>
+      <Wahl label="Nennweite der Weiche" wert={v.zubehoer.weicheDn === undefined ? 'auto' : String(v.zubehoer.weicheDn)}
+        optionen={[{ value: 'auto', label: w.vorschlag ? `automatisch (DN ${w.vorschlag.dn})` : 'automatisch (keine passt)' }, ...WEICHE_REIHE.map((m) => ({ value: String(m.dn), label: `DN ${m.dn}` }))]}
+        aendern={(x) => setze((alt) => ae.aendereZubehoer(alt, { weicheDn: x === 'auto' ? undefined : Number(x) }))} />
+      <T size="sm" c="dimmed">{zahl(w.volumenstrom_m3h, 2)} m³/h · {zahl(w.geschwindigkeit_m_s, 2)} m/s · nötig innen {mm(Math.ceil(w.durchmesser_noetig_mm))}</T>
+    </>
+  );
+}
+
+/** Mischventil und Druckverlust mit Pumpenvergleich */
+function HydraulikFelder({ v, i, aufbau, setze }: { v: Verteiler; i: number; aufbau: Aufbau; setze: Setze }) {
+  const a = v.abgaenge[i];
+  const k = berechneKreis(v, aufbau, i);
+  if (!k) return null;
+  const h = a.hydraulik ?? {};
+  const sh = (patch: Parameters<typeof ae.aendereHydraulik>[2]) => setze((w) => ae.aendereHydraulik(w, a.id, patch));
+  const ventil = k.ventil;
+  const kPa = (x: number | null) => (x === null ? 'fehlt' : `${zahl(x)} kPa`);
+  const zeilen: [string, string][] = [
+    ['Rohr am Verteiler', kPa(k.rohr_kPa)],
+    ['Armaturen (geschätzt)', kPa(k.einzel_kPa)],
+    ...(ventil ? [['Mischventil', ventil.kvs === null ? 'fehlt' : kPa(ventil.verlust_kPa)] as [string, string]] : []),
+    ...(a.armaturen.waermemengenzaehler ? [['Wärmemengenzähler', kPa(k.zaehler_kPa)] as [string, string]] : []),
+    ['Netz bzw. Kreis', kPa(k.netz_kPa)],
+  ];
+  const reicht = a.pumpe ? a.pumpe.foerderhoehe_m >= k.foerderhoehe_m : null;
+  return (
+    <>
+      <Divider />
+      {ventil && (
+        <Abschnitt titel="Mischventil">
+          <SimpleGrid cols={2}>
+            <ZahlOderLeer label="kvs-Wert" wert={h.kvs} einheit="m³/h" min={GRENZEN.kvs.min} max={GRENZEN.kvs.max} nachkomma={2} platzhalter={ventil.vorschlag === null ? 'keiner passt' : `auto: ${zahl(ventil.vorschlag)}`} aendern={(x) => sh({ kvs: x })} />
+            <ZahlOderLeer label="Variable Strecke" wert={h.strecke_kPa} einheit="kPa" max={GRENZEN.druck_kPa.max} platzhalter={`ca. ${zahl(ventil.strecke_kPa)}`} aendern={(x) => sh({ strecke_kPa: x })} />
+          </SimpleGrid>
+          <T size="xs" c="dimmed">Variable Strecke: Druckverlust der Leitung, in der sich die Menge mit dem Ventil ändert, ohne das Ventil. Leer = geschätzt.</T>
+          <T size="sm">Nötiger kv {zahl(ventil.kv_noetig)}{ventil.kvs !== null && <> · Druckverlust {zahl(ventil.verlust_kPa)} kPa</>}
+            {ventil.autoritaet !== null && <> · Autorität <T span fw={600} c={ventil.autoritaet < AUTORITAET_MIN * (1 - 1e-9) ? 'red' : undefined}>{zahl(ventil.autoritaet, 2)}</T> (mindestens {zahl(AUTORITAET_MIN)})</>}
+          </T>
+        </Abschnitt>
+      )}
+      <Abschnitt titel="Druckverlust und Pumpe">
+        <SimpleGrid cols={2}>
+          <ZahlOderLeer label="Netz bzw. Kreis" wert={h.netz_kPa} einheit="kPa" max={GRENZEN.druck_kPa.max} platzhalter="eintragen" aendern={(x) => sh({ netz_kPa: x })} />
+          {a.armaturen.waermemengenzaehler && <ZahlOderLeer label="Wärmezähler" wert={h.zaehler_kPa} einheit="kPa" max={GRENZEN.druck_kPa.max} platzhalter="Datenblatt" aendern={(x) => sh({ zaehler_kPa: x })} />}
+        </SimpleGrid>
+        <div data-test="druckverlust">
+          {zeilen.map(([name, wert]) => <Group key={name} justify="space-between"><T size="sm">{name}</T><T size="sm" className="zahl" c={wert === 'fehlt' ? 'orange' : undefined}>{wert}</T></Group>)}
+          <Group justify="space-between"><T size="sm" fw={600}>{k.fehlt.length ? 'Summe bisher' : 'Summe'}</T><T size="sm" fw={600} className="zahl">{zahl(k.summe_kPa)} kPa = {zahl(k.foerderhoehe_m)} m</T></Group>
+        </div>
+        {a.pumpe && <T size="sm" fw={600} c={!reicht ? 'red' : k.fehlt.length ? 'orange' : 'green'}>{!reicht ? `Pumpe reicht nicht: ${zahl(a.pumpe.foerderhoehe_m)} m` : k.fehlt.length ? 'Pumpe noch nicht geprüft, Angaben fehlen' : `Pumpe reicht: ${zahl(a.pumpe.foerderhoehe_m)} m`}</T>}
+        <T size="xs" c="dimmed">Richtwerte für Heizwasser bei 70 °C. Die Förderhöhe der Pumpe muss bei {zahl(k.volumenstrom_m3h, 2)} m³/h gelten.{v.medium === 'kaelte' && ' Bei Kälte sind die tatsächlichen Verluste höher.'}</T>
+      </Abschnitt>
+    </>
   );
 }

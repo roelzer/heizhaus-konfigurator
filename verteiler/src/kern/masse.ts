@@ -32,9 +32,35 @@ export const KASTEN_KANTE_mm = [100, 120, 140, 160, 180, 200, 250, 300] as const
 /** Wasser: ρ·c in kWh/(m³·K) bei ca. 60–80 °C, A (üblicher Planungswert 1,163) */
 export const WASSER_RHO_C_kWh_m3K = 1.163;
 
-/** Höchstgeschwindigkeiten für den DN-Vorschlag, A – Fachregel offen */
+/** Höchstgeschwindigkeiten für den DN-Vorschlag. Sammler: 1,0 m/s nach Briefing 26.12.2026 (Andreas), vorher 0,5 */
 export const V_MAX_ABGANG_m_s = 1.0;
-export const V_MAX_SAMMLER_m_s = 0.5;
+export const V_MAX_SAMMLER_m_s = 1.0;
+
+export const G_m_s2 = 9.81;
+
+/** Ventilautorität mindestens 0,3 (Briefing 26.12.2026; Belimo empfiehlt 0,3 bis 0,7) */
+export const AUTORITAET_MIN = 0.3;
+/** Druckverlust des Regelventils: Mindestwert für den Vorschlag und Obergrenze für die Warnung, A */
+export const VENTIL_DP_MIN_kPa = 3;
+export const VENTIL_DP_MAX_kPa = 30;
+/** Übliche kvs-Reihe (Stufung etwa 1,6), A – der genaue Wert steht im Datenblatt des Ventils */
+export const KVS_REIHE = [0.63, 1, 1.6, 2.5, 4, 6.3, 10, 16, 25, 40, 63, 100, 160, 250, 400] as const;
+
+/** Einzelwiderstände ζ (offene Armatur, sauberer Schmutzfänger), A – Schätzwerte, durch Datenblattwerte ersetzen */
+export const ZETA = {
+  sammler_aus: 0.5, sammler_ein: 1.0, bogen: 0.4, klappe: 0.5, kugelhahn: 0.2, schmutzfaenger: 5, abscheider: 3,
+} as const;
+
+/** Höchstgeschwindigkeit in der hydraulischen Weiche: 0,2 m/s (SBZ Monteur, Auslegungsbeispiel) */
+export const V_MAX_WEICHE_m_s = 0.2;
+export interface WeicheMass { dn: number; aussen_mm: number; wand_mm: number }
+/** Rohrgrößen für den Weichenkörper, N: EN 10220 (Wanddicke übliche Reihe) */
+export const WEICHE_REIHE: readonly WeicheMass[] = [
+  { dn: 80, aussen_mm: 88.9, wand_mm: 3.2 }, { dn: 100, aussen_mm: 114.3, wand_mm: 3.6 }, { dn: 125, aussen_mm: 139.7, wand_mm: 4 },
+  { dn: 150, aussen_mm: 168.3, wand_mm: 4.5 }, { dn: 200, aussen_mm: 219.1, wand_mm: 6.3 }, { dn: 250, aussen_mm: 273, wand_mm: 6.3 },
+  { dn: 300, aussen_mm: 323.9, wand_mm: 7.1 }, { dn: 350, aussen_mm: 355.6, wand_mm: 8 }, { dn: 400, aussen_mm: 406.4, wand_mm: 8.8 },
+  { dn: 500, aussen_mm: 508, wand_mm: 11 },
+];
 
 /** Druckhaltung: Anschlussleitung am Rücklaufsammler und Ausdehnungsgefäß als Platzhalter
  *  (Größe nach Berechnung), A – Darstellung, keine Auslegung */
@@ -89,6 +115,8 @@ export const GRENZEN = {
   daemmung_mm: { min: 0, max: 200 },
   raumhoehe_mm: { min: 1500, max: 10000 },
   wandlaenge_mm: { min: 500, max: 50000 },
+  druck_kPa: { min: 0, max: 2000 },
+  kvs: { min: 0.1, max: 2000 },
   abgaenge_max: 40,
 } as const;
 

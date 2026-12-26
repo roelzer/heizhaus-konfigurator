@@ -3,9 +3,9 @@
  * Fremde Daten werden nie direkt übernommen: jedes Feld wird geprüft, Unbekanntes verworfen.
  */
 import {
-  ARMATUREN_STANDARD, DN_REIHE, type Abgang, type Armaturen, type Nennweite, type Pumpengruppe, type Verteiler,
+  ARMATUREN_STANDARD, DN_REIHE, type Abgang, type Armaturen, type HydraulikAngaben, type Nennweite, type Pumpengruppe, type Verteiler,
 } from './modell';
-import { GRENZEN } from './masse';
+import { GRENZEN, WEICHE_REIHE } from './masse';
 import { VORLAGEN } from './vorlagen';
 
 type Obj = Record<string, unknown>;
@@ -49,7 +49,8 @@ export function liesVerteiler(roh: unknown): Verteiler {
     },
     abgaenge,
     zubehoer: {
-      entluefter: bool(z.entluefter, true), entleerung: bool(z.entleerung, true), hydraulischeWeiche: bool(z.hydraulischeWeiche, false), ...(z.weicheBauart === 'notweiche' ? { weicheBauart: 'notweiche' as const } : {}), druckhaltung: bool(z.druckhaltung, false),
+      entluefter: bool(z.entluefter, true), entleerung: bool(z.entleerung, true), hydraulischeWeiche: bool(z.hydraulischeWeiche, false), ...(z.weicheBauart === 'notweiche' ? { weicheBauart: 'notweiche' as const } : {}),
+      ...(WEICHE_REIHE.some((m) => m.dn === z.weicheDn) ? { weicheDn: z.weicheDn as number } : {}), druckhaltung: bool(z.druckhaltung, false),
       manometerSammler: bool(z.manometerSammler, true), thermometerSammler: bool(z.thermometerSammler, true),
     },
     daemmung: { aktiv: bool(d.aktiv, false), dicke_mm: zahl(d.dicke_mm, 40, GRENZEN.daemmung_mm.min, GRENZEN.daemmung_mm.max) },
@@ -58,6 +59,17 @@ export function liesVerteiler(roh: unknown): Verteiler {
       wandlaenge_mm: zahl(r.wandlaenge_mm, std.raum.wandlaenge_mm, GRENZEN.wandlaenge_mm.min, GRENZEN.wandlaenge_mm.max),
     },
   };
+}
+
+/** Fehlende oder ungültige Angaben bleiben weg, damit „nicht bekannt“ nicht zu 0 wird. */
+function liesHydraulik(roh: unknown): { hydraulik?: HydraulikAngaben } {
+  if (!istObj(roh)) return {};
+  const h: HydraulikAngaben = {};
+  for (const k of ['netz_kPa', 'zaehler_kPa', 'kvs', 'strecke_kPa'] as const) {
+    const g = k === 'kvs' ? GRENZEN.kvs : GRENZEN.druck_kPa;
+    if (typeof roh[k] === 'number' && Number.isFinite(roh[k])) h[k] = zahl(roh[k], 0, g.min, g.max);
+  }
+  return Object.keys(h).length ? { hydraulik: h } : {};
 }
 
 function liesAbgang(a: Obj, id: string): Abgang {
@@ -87,6 +99,6 @@ function liesAbgang(a: Obj, id: string): Abgang {
     dn: dn(a.dn), seite: wahl(a.seite, ['oben', 'unten'] as const, 'oben'),
     stutzenhoehe_mm: zahl(a.stutzenhoehe_mm, 1100, GRENZEN.stutzenhoehe_mm.min, GRENZEN.stutzenhoehe_mm.max),
     abstand_mm: a.abstand_mm === null || a.abstand_mm === undefined ? null : zahl(a.abstand_mm, 500, GRENZEN.abstand_mm.min, GRENZEN.abstand_mm.max),
-    armaturen, pumpe,
+    armaturen, pumpe, ...liesHydraulik(a.hydraulik),
   };
 }

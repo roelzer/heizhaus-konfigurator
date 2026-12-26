@@ -1,13 +1,46 @@
 /** Eingabefelder mit deutschem Zahlenformat (Komma, Tausenderpunkt). */
 import { NumberInput, Select, Switch, TextInput } from '@mantine/core';
+import { useState } from 'react';
+
+/** Zwischenstand beim Tippen → Zahl. Mantine meldet unfertige Eingaben als Text mit Punkt („12.“); leer oder „-“ = keine Zahl. */
+export function zahlAusEingabe(x: string | number): number | null {
+  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+  if (!/\d/.test(x)) return null;
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Merkt sich den getippten Text, damit „12,“ nicht sofort zu „12“ wird und das Komma verschwindet.
+ * Ändert sich der Wert von außen (Rückgängig, anderes Bauteil, Grenze), gewinnt der Wert von außen.
+ */
+function useEingabe(wert: number | null) {
+  const [text, setText] = useState<string | number>(wert ?? '');
+  const passt = zahlAusEingabe(text) === wert;
+  return [passt ? text : wert ?? '', setText] as const;
+}
 
 export function Zahl(p: { label: string; wert: number; aendern: (x: number) => void; einheit?: string; min?: number; max?: number; schritt?: number; nachkomma?: number; beschreibung?: string; deaktiviert?: boolean }) {
+  const [anzeige, setText] = useEingabe(p.wert);
   return (
     <NumberInput
-      label={p.label} description={p.beschreibung} value={p.wert} min={p.min} max={p.max} step={p.schritt ?? 1}
-      decimalSeparator="," thousandSeparator="." decimalScale={p.nachkomma ?? 0} rightSection={p.einheit ? <span style={{ fontSize: 13, color: 'var(--ep-nebentext)', paddingRight: 8 }}>{p.einheit}</span> : undefined}
+      label={p.label} description={p.beschreibung} value={anzeige} min={p.min} max={p.max} step={p.schritt ?? 1}
+      decimalSeparator="," allowedDecimalSeparators={[',']} thousandSeparator="." decimalScale={p.nachkomma ?? 0} rightSection={p.einheit ? <span style={{ fontSize: 13, color: 'var(--ep-nebentext)', paddingRight: 8 }}>{p.einheit}</span> : undefined}
       rightSectionWidth={p.einheit ? 52 : undefined} size="sm" disabled={p.deaktiviert}
-      onChange={(x) => { const n = typeof x === 'number' ? x : Number(String(x).replace(/\./g, '').replace(',', '.')); if (Number.isFinite(n)) p.aendern(n); }}
+      onChange={(x) => { setText(x); const n = zahlAusEingabe(x); if (n !== null) p.aendern(n); }}
+    />
+  );
+}
+
+/** Zahl, die auch leer sein darf: leer heißt „nicht bekannt“ bzw. „automatisch“, nicht 0. */
+export function ZahlOderLeer(p: { label: string; wert: number | undefined; aendern: (x: number | null) => void; einheit?: string; max: number; min?: number; platzhalter: string; nachkomma?: number; beschreibung?: string }) {
+  const [anzeige, setText] = useEingabe(p.wert ?? null);
+  return (
+    <NumberInput
+      label={p.label} description={p.beschreibung} placeholder={p.platzhalter} value={anzeige} min={p.min ?? 0} max={p.max} allowNegative={false}
+      decimalSeparator="," allowedDecimalSeparators={[',']} thousandSeparator="." decimalScale={p.nachkomma ?? 1} size="sm"
+      rightSection={p.einheit ? <span style={{ fontSize: 13, color: 'var(--ep-nebentext)', paddingRight: 8 }}>{p.einheit}</span> : undefined} rightSectionWidth={p.einheit ? 52 : undefined}
+      onChange={(x) => { setText(x); p.aendern(zahlAusEingabe(x)); }}
     />
   );
 }

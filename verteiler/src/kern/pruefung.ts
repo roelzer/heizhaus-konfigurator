@@ -3,7 +3,11 @@ import type { Verteiler } from './modell';
 import type { Aufbau } from './aufbau';
 import { hatBodenGruppe } from './aufbau';
 import { abgangVolumenstrom, geschwindigkeit_m_s, sammlerVolumenstrom } from './hydraulik';
-import { MIN_BODENFREIHEIT_mm, MIN_DECKENFREIHEIT_mm, V_MAX_ABGANG_m_s, V_MAX_SAMMLER_m_s } from './masse';
+import { berechneKreis } from './auslegung';
+import { berechneWeiche, hatWeichenbehaelter } from './weiche';
+import { AUTORITAET_MIN, VENTIL_DP_MAX_kPa, V_MAX_WEICHE_m_s, MIN_BODENFREIHEIT_mm, MIN_DECKENFREIHEIT_mm, V_MAX_ABGANG_m_s, V_MAX_SAMMLER_m_s } from './masse';
+
+const komma = (x: number, n = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
 
 export type Stufe = 'fehler' | 'warnung' | 'hinweis';
 export interface Hinweis { stufe: Stufe; bauteil: string | null; text: string }
@@ -44,6 +48,36 @@ export function pruefe(v: Verteiler, auf: Aufbau): Hinweis[] {
     if (a.art !== 'reserve' && !(a.leistung_kW > 0)) h.push({ stufe: 'hinweis', bauteil: a.id, text: `„${a.name}“: keine Leistung eingetragen, Nennweite und Volumenstrom fehlen.` });
     if (a.pumpe?.aufstellung === 'boden' && !hatBodenGruppe(v, i)) h.push({ stufe: 'hinweis', bauteil: a.id, text: `„${a.name}“: Pumpengruppe am Boden geht nur am ersten oder letzten Abgang mit Anschluss oben (bzw. nur an einem) – die Pumpe sitzt im Stutzen.` });
     if (a.pumpe && a.pumpe.anschluss_dn !== lage.dn) h.push({ stufe: 'hinweis', bauteil: a.id, text: `„${a.name}“: Pumpe hat DN ${a.pumpe.anschluss_dn}, Abgang DN ${lage.dn} – Reduzierung nötig.` });
+    pruefeKreis(v, auf, i, h);
   });
+  if (hatWeichenbehaelter(v)) pruefeWeiche(v, h);
   return h;
+}
+
+/** Mischventil und Pumpe eines Abgangs */
+function pruefeKreis(v: Verteiler, auf: Aufbau, i: number, h: Hinweis[]) {
+  const a = v.abgaenge[i];
+  const k = berechneKreis(v, auf, i);
+  if (!k) return;
+  const ventil = k.ventil;
+  if (ventil) {
+    if (ventil.kvs === null) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Für ${komma(k.volumenstrom_m3h, 2)} m³/h passt kein Ventil der üblichen kvs-Reihe. Ventil mit dem Hersteller auslegen und kvs-Wert eintragen.` });
+    else {
+      if (ventil.autoritaet !== null && ventil.autoritaet < AUTORITAET_MIN * (1 - 1e-9)) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Ventilautorität ${komma(ventil.autoritaet, 2)} mit kvs ${komma(ventil.kvs)} – mindestens ${komma(AUTORITAET_MIN)} nötig, sonst regelt der Mischer schlecht. ${ventil.vorschlag === null ? 'Ventil mit dem Hersteller auslegen.' : `Vorschlag: kvs ${komma(ventil.vorschlag)}.`}` });
+      if (ventil.verlust_kPa > VENTIL_DP_MAX_kPa) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Ventil mit kvs ${komma(ventil.kvs)} hat ${komma(ventil.verlust_kPa)} kPa Druckverlust (Richtwert höchstens ${VENTIL_DP_MAX_kPa} kPa).` });
+    }
+  }
+  if (!a.pumpe) return;
+  const hoehe = a.pumpe.foerderhoehe_m;
+  if (hoehe < k.foerderhoehe_m) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Pumpe fördert ${komma(hoehe)} m, nötig sind ${k.fehlt.length ? 'schon ohne die fehlenden Angaben' : 'rund'} ${komma(k.foerderhoehe_m)} m (${komma(k.summe_kPa)} kPa).` });
+  else if (k.fehlt.length) h.push({ stufe: 'hinweis', bauteil: a.id, text: `„${a.name}“: Pumpe noch nicht geprüft, es fehlt: ${k.fehlt.join(', ')}.` });
+}
+
+function pruefeWeiche(v: Verteiler, h: Hinweis[]) {
+  const w = berechneWeiche(v);
+  if (!(w.volumenstrom_m3h > 0)) return;
+  if (w.geschwindigkeit_m_s > V_MAX_WEICHE_m_s * (1 + 1e-9)) {
+    h.push({ stufe: 'warnung', bauteil: 'weiche', text: `Hydraulische Weiche DN ${w.gewaehlt.dn}: ${ms(w.geschwindigkeit_m_s)} bei ${komma(w.volumenstrom_m3h, 2)} m³/h, empfohlen höchstens ${ms(V_MAX_WEICHE_m_s)}. ${w.vorschlag ? `Vorschlag: DN ${w.vorschlag.dn}.` : `Nötig sind innen ${mm(Math.ceil(w.durchmesser_noetig_mm))}, größer als die Rohrreihe. Weiche beim Hersteller auslegen lassen.`}` });
+  }
+  if (w.erzeuger_m3h > 0 && w.verbraucher_m3h > w.erzeuger_m3h) h.push({ stufe: 'hinweis', bauteil: 'weiche', text: `Hydraulische Weiche: Die Verbraucher ziehen ${komma(w.verbraucher_m3h, 2)} m³/h, die Erzeuger liefern ${komma(w.erzeuger_m3h, 2)} m³/h. Bei Volllast mischt sich Rücklauf in den Vorlauf, die Vorlauftemperatur sinkt.` });
 }
