@@ -8,6 +8,7 @@ import { bauteileCsv, KATEGORIE_NAME, KATEGORIEN, type Bauteil, type BauteilDate
 import { darfBearbeiten, type Sitzung } from './App';
 import { dateiname, speichereDatei } from './download';
 import { euro } from './felder';
+import { KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
 import { Kopfzeile } from './Projektliste';
 
 const LEER: BauteilDaten = { schluessel: '', kategorie: 'armatur', hersteller: '', bezeichnung: '', artikelnr: '', dn: null, masse: {}, gewicht_kg: null, preis_eur: null, aktiv: true };
@@ -62,12 +63,13 @@ export function BibliothekSeite({ sitzung, zurueck }: { sitzung: Sitzung; zuruec
   };
   const darfVorlageLoeschen = !sitzung.benutzer || sitzung.benutzer.rolle === 'admin';
 
+  const { zweizeilig } = useBildschirm();
   return (
-    <AppShell header={{ height: 64 }} padding="lg">
+    <AppShell header={{ height: zweizeilig ? KOPF_ZWEIZEILIG : 64 }} padding={{ base: 'md', sm: 'lg' }}>
       <AppShell.Header>
         <Kopfzeile sitzung={sitzung}>
           <ActionIcon variant="subtle" aria-label="Zurück zu den Projekten" onClick={zurueck}><IconChevronLeft /></ActionIcon>
-          <Title order={2}>Bauteilbibliothek</Title>
+          <Title order={2} className="kopf-titel">Bauteilbibliothek</Title>
         </Kopfzeile>
       </AppShell.Header>
       <AppShell.Main>
