@@ -9,3 +9,4 @@
 | verteiler/docs/pruefberichte/review-3d-werkstattplan-2026-12-17.md | Reviewer W1–W5 und Kleinbefunde (PR #11) | Commit „Verteiler: Befunde der Prüfung zu PR 11 behoben“ (Tests: darstellung-plaene.test.ts) |
 | verteiler/docs/pruefberichte/review-heizhaus-plan-2026-12-17.md | Reviewer 1–6 und Sicherheit S-001 (PR #12) | Commit „Verteiler: Befunde der Prüfung zu PR 12 behoben“ (Tests: heizhaus-plan.test.ts) |
 | docs/pruefberichte/review-flachdach-pv-2026-12-21.md | Reviewer 1 und 4 (PR #16); 2 wartet auf Simon, 3 Architekt | Commit „Befunde Review PR 16: Tests PV-Modell, PV-Auswahl, Texte“ (Tests: pv-modell.test.js, pv-texte.test.js, pv-auswahl.test.js) |
+| ohne Berichtsdatei (Prüflauf Verteiler-Auslegung, 2026-12-26) | Reviewer 1–4, Puffer-Hinweis, negative Dateiwerte | Commit „Verteiler: Zahlenfelder und Hinweise nach Review korrigiert“ (Tests: felder-tippen.test.tsx, auslegung.test.ts) |

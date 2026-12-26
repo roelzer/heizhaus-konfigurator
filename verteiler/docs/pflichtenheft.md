@@ -8,7 +8,8 @@ Zeichen: ✅ fertig und getestet · 🟡 fertig mit Einschränkung (siehe Spalte
 |---|---|---|
 | AN1 | „Programme für Philip und Andy“ = ENERPIPE-CRM (Andi) und ENERPLAN/SiRo. Gestaltung (Farben, Schrift IBM Plex, Mantine-Bausteine) und Server-Aufbau (FastAPI, Anmeldung per Cookie, Rollen) sind vom CRM übernommen. | Gleiche Technik wie die vorhandenen Apps, ein Pflegeweg |
 | AN2 | Die App läuft auch **ohne Server** („Einzelplatz“, Daten nur im Browser). Mit Server: zentrale Projekte, Anmeldung, Rollen. | Sofort nutzbar, Server kann später kommen |
-| AN3 | Hydraulik-Grenzwerte: Abgang höchstens 1,0 m/s, Sammler höchstens 0,5 m/s; Druckgefälle als Richtwert (Stahlrohr 0,045 mm, Wasser 70 °C). | Übliche Planungswerte; Simon 17.12.2026: vorerst so lassen (änderbar in `src/kern/masse.ts`) |
+| AN3 | Hydraulik-Grenzwerte: Abgang höchstens 1,0 m/s, Sammler höchstens 1,0 m/s (bis 26.12.2026: 0,5 m/s); Druckgefälle als Richtwert (Stahlrohr 0,045 mm, Wasser 70 °C). | Übliche Planungswerte; Simon 17.12.2026: vorerst so lassen (änderbar in `src/kern/masse.ts`). Sammler auf 1,0 m/s geändert von Andreas am 26.12.2026 nach dem Briefing „Heizkreisverteiler für Heizhaus“ |
+| AN10 | Auslegung (V33–V35): Ventil mindestens 3 kPa, Warnung über 30 kPa, kvs-Reihe in Stufen von etwa 1,6; Widerstandsbeiwerte der Armaturen geschätzt; Weiche höchstens 0,2 m/s. | Autorität ≥ 0,3 aus dem Briefing (Belimo: 0,3 bis 0,7), 0,2 m/s aus SBZ Monteur; der Rest sind Annahmen, vom Fachmann zu bestätigen |
 | AN4 | Rohrmaße nach EN 10220, Flansche PN 16 nach EN 1092-1. Pumpen sind Platzhalter (Grundfos MAGNA3 / TP) mit typischen Baulängen. | Echte Daten kommen über die Bauteilbibliothek |
 | AN5 | Preise: keine echten Preise im Code. Preise und Artikelnummern pflegt die Konstruktion in der Bauteilbibliothek (Hand oder CSV aus Excel). | Keine erfundenen Zahlen |
 | AN6 | Kundenpläne als PDF: Seite 1, Maßstab 1:100 angenommen, danach mit „Maßstab kalibrieren“ korrigieren. Bild: 1 Pixel = 1 cm angenommen. | Ohne Kalibrierung gibt es keinen sicheren Maßstab |
@@ -46,7 +47,10 @@ Zeichen: ✅ fertig und getestet · 🟡 fertig mit Einschränkung (siehe Spalte
 | V15 | Volumenstrom je Abgang und Sammler, DN-Vorschlag nach Geschwindigkeit, Druckgefälle als Richtwert. | ✅ Grenzwerte vorerst bestätigt (AN3) |
 | V16 | Automatische Anordnung: Mindestabstände aus Flanschen, Pumpen, Mischern; Gestell nach Länge. | ✅ |
 | V17 | Prüfung mit Fehlern und Warnungen: Raumhöhe, Deckenabstand, Wandlänge, Bodenfreiheit, Geschwindigkeit, Abstände, DN-Sprünge, Pumpen-DN. | ✅ |
-| V18 | Pumpenauswahl: Vorschlag nach DN; Förderhöhe gegen Netzdruckverlust | 🟡 nur Vorschlag; Netzdruckverlust ist nicht bekannt |
+| V18 | Pumpenauswahl: Vorschlag nach DN; Förderhöhe gegen Netzdruckverlust | ✅ Vergleich, sobald der Netzdruckverlust eingetragen ist; fehlt er, sagt die Prüfung das. Pumpentyp nur Vorschlag |
+| V33 | Mischventil: nötiger kv, kvs-Vorschlag, Ventilautorität mit Warnung unter 0,3. | ✅ Richtwert (AN10) |
+| V34 | Druckverlust je Abgang aus Rohr, Armaturen, Ventil, Zähler und Netz. | ✅ Richtwert, Zähler und Netz als Eingabe (AN10) |
+| V35 | Hydraulische Weiche: Nennweite nach Volumenstrom, Warnung bei zu kleiner Weiche und wenn die Verbraucher mehr ziehen als die Erzeuger liefern. | ✅ Richtwert (AN10) |
 
 ### Bauteilbibliothek (Phase 3)
 | Nr | Anforderung | Stand |

@@ -1,4 +1,5 @@
 /** Stückliste (BOM) aus Modell und Aufbau. Gleiche Positionen werden zusammengefasst. */
+import { berechneWeiche } from './weiche';
 import type { Verteiler } from './modell';
 import { berechneAufbau, hatBodenGruppe, hatMischer, notweicheDn, type Aufbau } from './aufbau';
 import { abgangDn } from './hydraulik';
@@ -109,7 +110,7 @@ export function berechneStueckliste(v: Verteiler, aufbau: Aufbau = berechneAufba
   if (z.thermometerSammler) add('Messtechnik', 'thermometer', 'Thermometer mit Tauchhülse', '0–120 °C', 2);
   if (z.manometerSammler) add('Messtechnik', 'manometer', 'Manometer mit Absperrhahn', '0–10 bar', 1);
   if (z.hydraulischeWeiche && z.weicheBauart === 'notweiche') add('Zubehör', 'notweiche', 'Notweiche (Bypass zwischen den Sammlern mit Absperrklappe, normal zu)', `DN ${notweicheDn(v)}`, 1);
-  else if (z.hydraulischeWeiche) add('Zubehör', 'weiche', 'Hydraulische Weiche', `Anschluss DN ${dnS}`, 1);
+  else if (z.hydraulischeWeiche) add('Zubehör', 'weiche', 'Hydraulische Weiche', `DN ${berechneWeiche(v).gewaehlt.dn}, Anschluss DN ${dnS}`, 1);
   if (z.druckhaltung) {
     add('Zubehör', 'druckhaltung-anschluss', 'Anschluss Druckhaltung mit Kappenventil', `DN ${DRUCKHALTUNG_DN}`, 1);
     add('Zubehör', 'mag', 'Membran-Ausdehnungsgefäß', 'Größe nach Berechnung', 1);

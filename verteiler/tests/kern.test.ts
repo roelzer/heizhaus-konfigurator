@@ -34,7 +34,7 @@ describe('Hydraulik', () => {
     const erz = volumenstrom_m3h(400, 20) + volumenstrom_m3h(50, 7) + volumenstrom_m3h(400, 20);
     const verb = volumenstrom_m3h(450, 25) + volumenstrom_m3h(400, 20);
     expect(sammlerVolumenstrom(v)).toBeCloseTo(Math.max(erz, verb), 6);
-    expect(sammlerDn(v)).toBe(dnVorschlag(Math.max(erz, verb), 0.5));
+    expect(sammlerDn(v)).toBe(dnVorschlag(Math.max(erz, verb), 1.0));
   });
   it('manuelle DN hat Vorrang', () => {
     const v = vorlage('heizhaus-400');

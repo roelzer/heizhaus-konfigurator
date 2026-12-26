@@ -3,6 +3,7 @@
  * Koordinaten in mm: x entlang des Sammlers (links → rechts), y nach oben (0 = Fußboden),
  * z quer zur Wand (Vorlauf hinten = negativ, Rücklauf vorne = positiv).
  */
+import { berechneWeiche } from './weiche';
 import type { Abgang, Nennweite, Verteiler } from './modell';
 import {
   ABSCHEIDER, BOGEN_RADIUS_FAKTOR, PUMPENGRUPPE, BAULAENGE_mm, DRUCKHALTUNG_ROHR_mm, FUSSPLATTE_mm, MAG_ABSTAND_mm, MAG_DURCHMESSER_mm, MAG_HOEHE_mm, KASTEN_KANTE_mm, MAX_FUSSABSTAND_mm, MISCHER_HOEHE_ANTEIL,
@@ -321,7 +322,7 @@ export function berechneAufbau(v: Verteiler): Aufbau {
     }
     b.push({ bauteil: 'weiche', text: 'Notweiche (normal zu)', pos: [xText, y0 + quer / 2 + 380, 0] });
   } else if (z.hydraulischeWeiche) {
-    const dW = ROHR[dnS].aussen_mm * 1.6;
+    const dW = berechneWeiche(v).gewaehlt.aussen_mm;
     // Links vom Sammler; steht dort die Pumpengruppe am Boden, rechts neben dem Sammlerende
     const rechts = gruppenSeite === -1;
     const xW = rechts ? laenge + 250 + dW / 2 : -250 - dW / 2;

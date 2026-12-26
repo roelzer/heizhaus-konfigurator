@@ -44,6 +44,18 @@ export interface Armaturen {
   entleerung: boolean;
 }
 
+/** Angaben für die hydraulische Auslegung; ein fehlendes Feld heißt „nicht bekannt“ bzw. „automatisch“, nie 0 */
+export interface HydraulikAngaben {
+  /** Druckverlust außerhalb des Verteilers (Netz bzw. Kreis, Erzeuger), Vor- und Rücklauf zusammen */
+  netz_kPa?: number;
+  /** Druckverlust des Wärmemengenzählers bei Auslegungsmenge */
+  zaehler_kPa?: number;
+  /** kvs-Wert des gewählten Regelventils; fehlt = Vorschlag */
+  kvs?: number;
+  /** Druckverlust der mengenvariablen Strecke ohne Ventil; fehlt = aus dem Rohr am Verteiler geschätzt */
+  strecke_kPa?: number;
+}
+
 export interface Abgang {
   id: string;
   name: string;
@@ -59,6 +71,7 @@ export interface Abgang {
   abstand_mm: number | null;
   armaturen: Armaturen;
   pumpe: Pumpengruppe | null;
+  hydraulik?: HydraulikAngaben;
 }
 
 export interface Sammler {
@@ -86,6 +99,8 @@ export interface Zubehoer {
    * mit Absperrklappe, normal zu – wie in den ENERPIPE-Plänen). Fehlt = Behälter.
    */
   weicheBauart?: 'behaelter' | 'notweiche';
+  /** Nennweite des Weichenkörpers; fehlt = automatisch aus dem Volumenstrom */
+  weicheDn?: number;
   /** Anschluss der Druckhaltung (Membran-Ausdehnungsgefäß) am Rücklaufsammler */
   druckhaltung: boolean;
   manometerSammler: boolean;

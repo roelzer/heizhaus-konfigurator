@@ -62,7 +62,7 @@ export function sammlerDn(v: Verteiler): Nennweite {
 /** Annahme: Rauheit Stahlrohr 0,045 mm, Wasser 70 °C (ν = 0,41·10⁻⁶ m²/s, ρ = 978 kg/m³). Nur als Richtwert. */
 const RAUHEIT_mm = 0.045;
 const NU_m2_s = 0.41e-6;
-const RHO_kg_m3 = 978;
+export const RHO_kg_m3 = 978;
 
 /** Druckgefälle R in Pa/m (Darcy-Weisbach, Reibungszahl nach Swamee-Jain; laminar 64/Re) */
 export function druckgefaelle_Pa_m(volumenstrom: number, dn: Nennweite): number {

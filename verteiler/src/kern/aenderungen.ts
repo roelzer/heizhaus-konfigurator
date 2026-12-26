@@ -1,6 +1,6 @@
 /** Reine Änderungsfunktionen: jede gibt einen neuen Verteiler zurück, der alte bleibt unverändert (für Rückgängig). */
 import {
-  ARMATUREN_STANDARD, type Abgang, type AbgangArt, type Armaturen, type Daemmung, type Pumpengruppe, type Raum,
+  ARMATUREN_STANDARD, type Abgang, type AbgangArt, type Armaturen, type Daemmung, type HydraulikAngaben, type Pumpengruppe, type Raum,
   type Sammler, type Verteiler, type Zubehoer,
 } from './modell';
 import { GRENZEN } from './masse';
@@ -82,6 +82,23 @@ export function aendereAbgang(v: Verteiler, id: string, patch: Partial<Omit<Abga
       if (n.abstand_mm !== null) n.abstand_mm = klemme(n.abstand_mm, GRENZEN.abstand_mm);
       n.name = String(n.name).slice(0, 60);
       return n;
+    }),
+  };
+}
+
+/** Angaben zur Hydraulik ändern; null nimmt eine Angabe zurück (wieder „nicht bekannt“ bzw. automatisch). */
+export function aendereHydraulik(v: Verteiler, id: string, patch: { [K in keyof HydraulikAngaben]: number | null }): Verteiler {
+  return {
+    ...v,
+    abgaenge: v.abgaenge.map((a) => {
+      if (a.id !== id) return a;
+      const h: HydraulikAngaben = { ...a.hydraulik };
+      for (const [k, x] of Object.entries(patch) as [keyof HydraulikAngaben, number | null | undefined][]) {
+        if (x === null || x === undefined || !Number.isFinite(x)) delete h[k];
+        else h[k] = klemme(x, k === 'kvs' ? GRENZEN.kvs : GRENZEN.druck_kPa);
+      }
+      const { hydraulik: _alt, ...rest } = a;
+      return Object.keys(h).length ? { ...rest, hydraulik: h } : rest;
     }),
   };
 }
