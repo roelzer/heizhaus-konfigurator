@@ -8,6 +8,10 @@
 
 **Handy-Anzeige (2026-12-26, Zweig claude/festive-archimedes-2jwfih):** Verteiler am Handy bedienbar: Kopf zweizeilig, Bauteile und Eigenschaften als eigene Reiter (Umschaltung in verteiler/src/oberflaeche/bildschirm.ts). Heizhaus im Querformat: Kopf läuft nicht mehr über den Rand. Geprüft im Browser bei 320 bis 1440 px, nicht auf einem echten Gerät.
 
+**Handy wie PC (2026-12-26, Zweig claude/verteiler-mobil, baut auf der Verteiler-Auslegung auf):** 2D-Zeichnung mit Fingern, Mausrad und Knöpfen vergrößern; Bedienfeld im Kundenplan räumt beim Messen und Platzieren die Fläche frei; Rückfragen als eigenes Fenster; Dateiauswahl am Handy ohne Endungsfilter; größere Tippflächen. Nicht auf einem echten Gerät geprüft.
+
+**Als Nächstes (eigenes Thema):** weitere Bauteile in mehreren Größen: Rückschlagventil, Mischer, Pufferspeicher, Absperrschieber, Druckaufnehmer, Temperaturfühler, Wärmemengenzähler; vorher Fachrecherche.
+
 **Verteiler-Auslegung (2026-12-26, Zweig claude/verteiler-hydraulik, baut auf der Handy-Anzeige auf):** Mischventil, Druckverlust mit Pumpenvergleich, hydraulische Weiche; Sammler jetzt 1,0 statt 0,5 m/s. Annahmen AN10 im Pflichtenheft des Verteilers sind fachlich noch zu bestätigen.
 
 **App:** https://heizhaus-konfigurator.simon-roelz.workers.dev (Cloudflare Access, 3 freigegebene Adressen; jeder Push auf GitHub-main geht automatisch online)

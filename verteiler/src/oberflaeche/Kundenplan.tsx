@@ -1,5 +1,5 @@
 /** Phase 2: Kundenplan laden, Maßstab kalibrieren, Verteiler platzieren, messen, Durchbrüche, Raumhöhe, Kollision. */
-import { ActionIcon, Alert, Badge, Button, Card, Checkbox, Divider, FileButton, Group, Loader, Modal, NumberInput, ScrollArea, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Button, Card, Checkbox, Divider, FileButton, Group, Loader, Modal, NumberInput, ScrollArea, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconBuildingFactory2, IconRuler2, IconTarget, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,12 +23,14 @@ import {
   type Durchbruch, type Kalibrierung, type PlanEintrag, type Platzierung,
 } from '../plan/planablage';
 import type { Sitzung } from './App';
+import { dateiFilter } from './dateiFilter';
+import { frage } from './Frage';
 
 type Modus = null | 'kal1' | 'kal2' | 'mess1' | 'mess2' | 'platzieren' | 'durchbruch';
 const MODUS_TEXT: Record<Exclude<Modus, null>, string> = {
-  kal1: 'Ersten Punkt einer bekannten Strecke anklicken …', kal2: 'Zweiten Punkt anklicken …',
-  mess1: 'Messen: ersten Punkt anklicken …', mess2: 'Messen: zweiten Punkt anklicken …',
-  platzieren: 'Stelle für den Verteiler (Mitte vorne) anklicken …', durchbruch: 'Stelle des Wanddurchbruchs anklicken …',
+  kal1: 'Ersten Punkt einer bekannten Strecke wählen …', kal2: 'Zweiten Punkt wählen …',
+  mess1: 'Messen: ersten Punkt wählen …', mess2: 'Messen: zweiten Punkt wählen …',
+  platzieren: 'Stelle für den Verteiler (Mitte vorne) wählen …', durchbruch: 'Stelle des Wanddurchbruchs wählen …',
 };
 const m2 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -239,6 +241,16 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     if (o) { ausstehend.current = null; speichereJetzt(o.id, o.kal, o.plz); }
   }, [aktivId, speichereJetzt]);
 
+  // Auf schmaler Planfläche (Handy, kleines Fenster) verdeckt das Bedienfeld den Plan: zum Antippen wegräumen
+  useEffect(() => { if (modus && (ref.current?.clientWidth ?? 0) < 760) setPanelOffen(false); }, [modus]);
+  const abbrechen = () => { if (modus !== 'platzieren' && modus !== 'durchbruch') setPunkte([]); setModus(null); };
+  useEffect(() => {
+    if (!modus) return;
+    const taste = (e: KeyboardEvent) => { if (e.key === 'Escape') abbrechen(); };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [modus]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Klicks im Plan
   const modusRef = useRef(modus);
   modusRef.current = modus;
@@ -267,12 +279,12 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     });
   }, [modus, plz.durchbrueche.length]);
 
-  const kalibrieren = () => {
+  const kalibrieren = async () => {
     if (!kalFrage) return;
     try {
       const soll = liesZahl(kalText);
       if (!Number.isFinite(soll)) throw new Error('Bitte eine Zahl in Metern eingeben, z. B. 6,058.');
-      if (soll > 500 && !window.confirm(`${m2(soll)} m – ist das wirklich in Metern gemeint? (Bei Millimetern bitte durch 1.000 teilen.)`)) return;
+      if (soll > 500 && !await frage(`${m2(soll)} m – ist das wirklich in Metern gemeint? (Bei Millimetern bitte durch 1.000 teilen.)`, 'Ja, Meter', false)) return;
       // Punkte liegen in Szenenmetern beim aktuellen Maßstab → Faktor relativ dazu
       const f = kalibrierFaktor([kalFrage.a.x, kalFrage.a.z], [kalFrage.b.x, kalFrage.b.z], soll);
       setKal((k) => ({ ...k, massstab: k.massstab * f, versatz_x: k.versatz_x * f, versatz_z: k.versatz_z * f }));
@@ -318,7 +330,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
 
   const loeschen = async () => {
     const e = plaene.find((p) => p.id === aktivId);
-    if (!e || !window.confirm(`Plan „${e.dateiname}“ aus dem Projekt entfernen?`)) return;
+    if (!e || !await frage(`Plan „${e.dateiname}“ aus dem Projekt entfernen?`, 'Entfernen')) return;
     try { await ablage.loesche(projektId, e.id); setAktivId(null); setPlaene((l) => l.filter((x) => x.id !== e.id)); } catch (err) { notifications.show({ color: 'red', message: (err as Error).message }); }
   };
 
@@ -422,12 +434,23 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
     <div style={{ position: 'relative', height: '100%' }}>
       <div ref={ref} className="ansicht3d" />
       {laedt && <Group style={{ position: 'absolute', top: 52, right: 16, zIndex: 3 }}><Loader size="sm" /><Text size="sm">Plan wird geladen …</Text></Group>}
-      {modus && <Badge size="lg" style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3 }}>{MODUS_TEXT[modus]} (Esc bricht ab)</Badge>}
+      {modus && (
+        <div className="plan-hinweis" role="status">
+          <Text size="sm" fw={500}>{MODUS_TEXT[modus]}</Text>
+          <Button size="xs" variant="white" onClick={abbrechen} title="Esc">Abbrechen</Button>
+        </div>
+      )}
+      {!modus && !panelOffen && messung !== null && (
+        <div className="plan-hinweis" role="status">
+          <Text size="sm">Gemessen: <strong>{m2(messung)} m</strong></Text>
+          <Button size="xs" variant="white" onClick={() => { setMessung(null); setPunkte([]); }}>Schließen</Button>
+        </div>
+      )}
       <Group gap={6} className="plan-knoepfe">
         <Button size="xs" variant="default" onClick={einpassen}>Alles anzeigen</Button>
         <Button size="xs" variant="default" onClick={() => setPanelOffen((x) => !x)}>{panelOffen ? 'Bedienfeld ausblenden' : 'Bedienfeld zeigen'}</Button>
       </Group>
-      <Card className="plan-bedienfeld" style={{ display: panelOffen ? undefined : 'none' }} p="sm" onKeyDown={(e) => { if (e.key === 'Escape') setModus(null); }}>
+      <Card className="plan-bedienfeld" style={{ display: panelOffen ? undefined : 'none' }} p="sm">
         <ScrollArea h="100%" type="auto" offsetScrollbars>
           <Stack gap="sm">
             <Text size="xs" fw={600} c="dimmed" tt="uppercase">Kundenplan</Text>
@@ -435,7 +458,7 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
               <Select style={{ flex: 1 }} size="sm" placeholder="Noch kein Plan" value={aktivId} data={plaene.map((p) => ({ value: p.id, label: p.dateiname }))} onChange={setAktivId} allowDeselect={false} disabled={!!erkennt} />
               {!nurLesen && aktivId && <Tooltip label="Plan entfernen"><ActionIcon variant="subtle" color="red" aria-label="Plan entfernen" onClick={() => void loeschen()}><IconTrash size={18} /></ActionIcon></Tooltip>}
             </Group>
-            {!nurLesen && <FileButton onChange={(f) => void hochladen(f)} accept={akzeptiert}>{(p) => <Button variant="light" leftSection={<IconUpload size={16} />} {...p}>Plan hochladen</Button>}</FileButton>}
+            {!nurLesen && <FileButton onChange={(f) => void hochladen(f)} accept={dateiFilter(akzeptiert)}>{(p) => <Button variant="light" leftSection={<IconUpload size={16} />} {...p}>Plan hochladen</Button>}</FileButton>}
             {!nurLesen && gekoppelt && (
               <Tooltip label="Holt das Heizhaus, das zuletzt im Reiter „Heizhaus“ bearbeitet wurde, und stellt den Verteiler hinein" multiline w={260}>
                 <Button variant="light" leftSection={<IconBuildingFactory2 size={16} />} data-test="heizhaus-holen" onClick={() => void heizhausHolen()}>Heizhaus aus Reiter „Heizhaus“</Button>
@@ -534,8 +557,8 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
       <Modal opened={!!kalFrage} onClose={() => { setKalFrage(null); setPunkte([]); }} title="Maßstab kalibrieren">
         <Stack>
           <Text size="sm">Wie lang ist die angeklickte Strecke in Wirklichkeit? Im Plan gemessen: {kalFrage ? m2(Math.hypot(kalFrage.b.x - kalFrage.a.x, kalFrage.b.z - kalFrage.a.z)) : ''} m.</Text>
-          <TextInput label="Länge in Metern" placeholder="z. B. 9,37" value={kalText} onChange={(e) => setKalText(e.currentTarget.value)} data-autofocus onKeyDown={(e) => { if (e.key === 'Enter') kalibrieren(); }} />
-          <Group justify="end"><Button variant="default" onClick={() => { setKalFrage(null); setPunkte([]); }}>Abbrechen</Button><Button onClick={kalibrieren}>Übernehmen</Button></Group>
+          <TextInput label="Länge in Metern" placeholder="z. B. 9,37" value={kalText} onChange={(e) => setKalText(e.currentTarget.value)} data-autofocus onKeyDown={(e) => { if (e.key === 'Enter') void kalibrieren(); }} />
+          <Group justify="end"><Button variant="default" onClick={() => { setKalFrage(null); setPunkte([]); }}>Abbrechen</Button><Button onClick={() => void kalibrieren()}>Übernehmen</Button></Group>
         </Stack>
       </Modal>
     </div>

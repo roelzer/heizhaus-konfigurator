@@ -5,6 +5,7 @@ import { IconChevronLeft, IconKey, IconPlus, IconTrash } from '@tabler/icons-rea
 import { useCallback, useEffect, useState } from 'react';
 import { anfrage, type Benutzer } from '../daten/api';
 import type { Sitzung } from './App';
+import { frage } from './Frage';
 import { KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
 import { Kopfzeile, ROLLE } from './Projektliste';
 
@@ -28,7 +29,7 @@ export function Benutzerverwaltung({ sitzung, zurueck }: { sitzung: Sitzung; zur
     try { await anfrage('/benutzer', { json: neu }); setNeu(null); void laden(); } catch (e) { fehler(e); }
   };
   const loeschen = async (b: Eintrag) => {
-    if (!window.confirm(`Benutzer „${b.name || b.email}“ löschen?`)) return;
+    if (!await frage(`Benutzer „${b.name || b.email}“ löschen?`, 'Löschen')) return;
     try { await anfrage(`/benutzer/${b.id}`, { methode: 'DELETE' }); void laden(); } catch (e) { fehler(e); }
   };
   const ich = sitzung.benutzer?.id;

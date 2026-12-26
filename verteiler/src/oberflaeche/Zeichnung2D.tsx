@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { alleAnsichten, type Ansicht2D, type Mass2D } from '../kern/ansichten2d';
 import type { Aufbau } from '../kern/aufbau';
 import type { Verteiler } from '../kern/modell';
+import { ZoomFlaeche } from './ZoomFlaeche';
 
 const FARBE: Record<string, string> = {
   vorlauf: '#b42318', ruecklauf: '#2446e8', flansch: '#4f5d6b', armatur: '#26333e', pumpe: '#17703f', motor: '#14212b',
@@ -58,7 +59,7 @@ export function Zeichnung2D({ v, aufbau }: { v: Verteiler; aufbau: Aufbau }) {
   return (
     <Stack h="100%" gap="xs" p="sm">
       <div className="wischleiste"><SegmentedControl value={blick} onChange={setBlick} data={ansichten.map((x) => ({ value: x.blick, label: x.titel }))} /></div>
-      <div style={{ flex: 1, minHeight: 0 }}><Blatt a={a} /></div>
+      <ZoomFlaeche key={a.blick}><Blatt a={a} /></ZoomFlaeche>
       <Text size="xs" c="dimmed">Maße in mm. Dieselben Ansichten stehen im PDF-Plan und in der DXF-Zeichnung (Export-Menü).</Text>
     </Stack>
   );

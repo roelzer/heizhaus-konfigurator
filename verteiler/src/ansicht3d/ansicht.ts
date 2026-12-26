@@ -372,9 +372,11 @@ export class VerteilerAnsicht {
   aufbauJetzt() { return this.aufbau; }
 
   private startPunkt: { x: number; y: number } | null = null;
-  private unten = (e: PointerEvent) => { this.startPunkt = { x: e.clientX, y: e.clientY }; };
+  /** Beim Zoomen mit zwei Fingern ist kein Antippen gemeint, auch nicht beim Loslassen des letzten Fingers */
+  private unten = (e: PointerEvent) => { this.startPunkt = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; };
   private oben = (e: PointerEvent) => {
-    if (!this.startPunkt || Math.hypot(e.clientX - this.startPunkt.x, e.clientY - this.startPunkt.y) > 5) return;
+    // ein Finger wackelt beim Antippen mehr als eine Maus
+    if (!this.startPunkt || Math.hypot(e.clientX - this.startPunkt.x, e.clientY - this.startPunkt.y) > (e.pointerType === 'mouse' ? 5 : 12)) return;
     const r = this.renderer.domElement.getBoundingClientRect();
     const zeiger = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const strahl = new THREE.Raycaster();

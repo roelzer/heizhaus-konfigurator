@@ -56,3 +56,24 @@ body { background: var(--ep-hintergrund); }
 .plan-knoepfe { position: absolute; top: 12px; right: 12px; z-index: 3; justify-content: flex-end; }
 /* unter 360 px stehen die beiden Knöpfe untereinander */
 @media (max-width: 22.49em) { .plan-bedienfeld { top: 96px; } }
+
+/* ---------- Zeichnung vergrößern ---------- */
+.zoom-rahmen { position: relative; flex: 1; min-height: 0; }
+.zoom-flaeche { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.zoom-flaeche[data-vergroessert='true'] { cursor: grab; }
+.zoom-knoepfe { position: absolute; right: 0; bottom: 0; }
+
+/* Hinweis beim Messen und Platzieren: unten, damit er am Handy keine Knöpfe verdeckt */
+.plan-hinweis { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 10px; background: var(--ep-akzent-dunkel); color: #fff; }
+.plan-hinweis .mantine-Button-root { flex: none; }
+
+/* ---------- Bedienung mit dem Finger ---------- */
+@media (pointer: coarse) {
+  /* unter 16 px vergrößert das iPhone beim Antippen eines Feldes die ganze Seite */
+  input, select, textarea { font-size: 16px !important; }
+  .baum-zeile { min-height: 44px; }
+  .mantine-ActionIcon-root { min-width: 40px; min-height: 40px; }
+  .mantine-Button-root[data-size='xs'], .mantine-Button-root[data-size^='compact'] { min-height: 40px; }
+  .mantine-Checkbox-body { padding-block: 8px; }
+}
