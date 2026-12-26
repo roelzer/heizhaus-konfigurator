@@ -5,6 +5,7 @@ import { IconChevronLeft, IconKey, IconPlus, IconTrash } from '@tabler/icons-rea
 import { useCallback, useEffect, useState } from 'react';
 import { anfrage, type Benutzer } from '../daten/api';
 import type { Sitzung } from './App';
+import { KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
 import { Kopfzeile, ROLLE } from './Projektliste';
 
 type Eintrag = Benutzer & { aktiv?: boolean };
@@ -32,12 +33,13 @@ export function Benutzerverwaltung({ sitzung, zurueck }: { sitzung: Sitzung; zur
   };
   const ich = sitzung.benutzer?.id;
 
+  const { zweizeilig } = useBildschirm();
   return (
-    <AppShell header={{ height: 64 }} padding="lg">
+    <AppShell header={{ height: zweizeilig ? KOPF_ZWEIZEILIG : 64 }} padding={{ base: 'md', sm: 'lg' }}>
       <AppShell.Header>
         <Kopfzeile sitzung={sitzung}>
           <ActionIcon variant="subtle" aria-label="Zurück zu den Projekten" onClick={zurueck}><IconChevronLeft /></ActionIcon>
-          <Title order={2}>Benutzer</Title>
+          <Title order={2} className="kopf-titel">Benutzer</Title>
         </Kopfzeile>
       </AppShell.Header>
       <AppShell.Main>

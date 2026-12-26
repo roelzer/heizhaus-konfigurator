@@ -423,11 +423,11 @@ export function Kundenplan({ sitzung, projektId, v, aufbau, nurLesen, setze, wae
       <div ref={ref} className="ansicht3d" />
       {laedt && <Group style={{ position: 'absolute', top: 52, right: 16, zIndex: 3 }}><Loader size="sm" /><Text size="sm">Plan wird geladen …</Text></Group>}
       {modus && <Badge size="lg" style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3 }}>{MODUS_TEXT[modus]} (Esc bricht ab)</Badge>}
-      <Group gap={6} style={{ position: 'absolute', top: 12, right: 12, zIndex: 3 }}>
+      <Group gap={6} className="plan-knoepfe">
         <Button size="xs" variant="default" onClick={einpassen}>Alles anzeigen</Button>
         <Button size="xs" variant="default" onClick={() => setPanelOffen((x) => !x)}>{panelOffen ? 'Bedienfeld ausblenden' : 'Bedienfeld zeigen'}</Button>
       </Group>
-      <Card style={{ position: 'absolute', top: 12, left: 12, bottom: 12, width: 330, zIndex: 2, display: panelOffen ? undefined : 'none' }} p="sm" onKeyDown={(e) => { if (e.key === 'Escape') setModus(null); }}>
+      <Card className="plan-bedienfeld" style={{ display: panelOffen ? undefined : 'none' }} p="sm" onKeyDown={(e) => { if (e.key === 'Escape') setModus(null); }}>
         <ScrollArea h="100%" type="auto" offsetScrollbars>
           <Stack gap="sm">
             <Text size="xs" fw={600} c="dimmed" tt="uppercase">Kundenplan</Text>

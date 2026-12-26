@@ -6,6 +6,8 @@
 
 **Echtes Flachdach + PV (2026-12-21, Zweig claude/project-thread-liolwp):** Dach mit Gefälle zur Traufe, Attikagully, Fallrohr außen, Bahnnähte; PV Ost-West/Süd mit Stückliste. Offen für den Architekten: ARCHITEKTUR §6.2 Teilnamen (gefaellepfeil/kehllinie entfallen; bahnnaht, gully, rinnenkessel, fallrohr, pvModul, pvGestell neu), neue Dateien logik/pv.js, logik/pv-daten.js, ansicht3d/pv-modell.js, oberflaeche/pv-dom.js.
 
+**Handy-Anzeige (2026-12-26, Zweig claude/festive-archimedes-2jwfih):** Verteiler am Handy bedienbar: Kopf zweizeilig, Bauteile und Eigenschaften als eigene Reiter (Umschaltung in verteiler/src/oberflaeche/bildschirm.ts). Heizhaus im Querformat: Kopf läuft nicht mehr über den Rand. Geprüft im Browser bei 320 bis 1440 px, nicht auf einem echten Gerät.
+
 **App:** https://heizhaus-konfigurator.simon-roelz.workers.dev (Cloudflare Access, 3 freigegebene Adressen; jeder Push auf GitHub-main geht automatisch online)
 
 ## Auftrag 3 – zurückgestellt

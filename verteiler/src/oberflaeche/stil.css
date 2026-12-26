@@ -10,3 +10,49 @@ body { background: var(--ep-hintergrund); }
 .punkt { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .zahl { font-variant-numeric: tabular-nums; }
 .planflaeche { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; background: #fff; cursor: crosshair; touch-action: none; }
+
+/* ---------- Kopfzeile: PC einzeilig, Handy hoch zweizeilig (Umschaltung: bildschirm.ts) ---------- */
+.kopfzeile { display: flex; align-items: center; gap: 4px 16px; height: 100%; padding: 0 20px; }
+.kopf-inhalt { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+.kopf-benutzer { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.kopf-titel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.kopfzeile[data-zweizeilig='true'] { flex-wrap: wrap; align-content: center; padding: 0 12px; }
+.kopfzeile[data-zweizeilig='true'] .kopf-inhalt { order: 1; flex: 1 0 100%; gap: 6px; }
+.kopfzeile[data-zweizeilig='true'] .kopf-benutzer { margin-left: auto; }
+.kopfzeile[data-zweizeilig='true'] .kopf-titel { font-size: 19px; margin-right: auto; }
+@media (max-width: 74.99em) { .nur-sehr-breit { display: none; } }
+@media (max-width: 61.99em) {
+  .kopfzeile { gap: 4px 10px; padding: 0 12px; }
+  .kopf-inhalt { gap: 8px; }
+  /* Knöpfe nur als Symbol, der Name steht im aria-label */
+  .kopf-knopf { flex: none; padding-inline: 11px; }
+  .kopf-knopf .mantine-Button-label { display: none; }
+  .kopf-knopf .mantine-Button-section { margin: 0; }
+}
+
+/* ---------- Editor auf kleinen Bildschirmen ---------- */
+.editor-tafel { flex: 1; min-height: 0; overflow: auto; background: var(--ep-flaeche); border-radius: 16px; padding: 12px; }
+.plan-bedienfeld { position: absolute; top: 12px; left: 12px; bottom: 12px; width: 330px; z-index: 2; }
+@media (max-width: 61.99em) {
+  /* Reiter seitlich wischen statt umbrechen */
+  .editor-reiter { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex: none; }
+  .editor-reiter > * { flex: none; }
+  /* ausgeblendete Spalten werfen sonst einen Schatten in den Bildrand */
+  .mantine-AppShell-aside { box-shadow: none; }
+}
+@media (max-width: 47.99em) {
+  /* unter den Knöpfen „Alles anzeigen“ und „Bedienfeld“, über die ganze Breite */
+  .plan-bedienfeld { top: 56px; width: auto; right: 12px; }
+  .mantine-AppShell-navbar { box-shadow: none; }
+}
+/* Handy hoch: Platz für den Projektnamen, Speicherstand nur zeigen, wenn etwas schiefging */
+@media (max-width: 41.99em) { .kopf-stand:not([data-fehler='true']) { display: none; } }
+/* langer Knopftext darf umbrechen statt über den Rand zu laufen */
+.umbruch-knopf { max-width: 100%; height: auto; min-height: 33px; padding-block: 4px; }
+.umbruch-knopf .mantine-Button-label { white-space: normal; }
+/* breite Auswahlleiste seitlich wischen */
+.wischleiste { max-width: 100%; overflow-x: auto; flex: none; }
+.ansicht-leiste, .ansicht-legende { max-width: calc(100% - 24px); }
+.plan-knoepfe { position: absolute; top: 12px; right: 12px; z-index: 3; justify-content: flex-end; }
+/* unter 360 px stehen die beiden Knöpfe untereinander */
+@media (max-width: 22.49em) { .plan-bedienfeld { top: 96px; } }

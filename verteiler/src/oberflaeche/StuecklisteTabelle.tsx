@@ -9,7 +9,7 @@ export function StuecklisteTabelle({ st, fehlendeAnlegen }: { st: Stueckliste; f
         <Text fw={600}>{st.positionen.length} Positionen</Text>
         <Group gap="xs">
           {st.ohnePreis > 0 && <Badge color="orange">{st.ohnePreis} ohne Preis</Badge>}
-          {st.ohnePreis > 0 && fehlendeAnlegen && <Button size="xs" variant="light" onClick={fehlendeAnlegen}>Fehlende Positionen in der Bibliothek anlegen</Button>}
+          {st.ohnePreis > 0 && fehlendeAnlegen && <Button size="xs" variant="light" className="umbruch-knopf" onClick={fehlendeAnlegen}>Fehlende Positionen in der Bibliothek anlegen</Button>}
           <Text fw={600} className="zahl">Summe {euro(st.summe_eur)}</Text>
         </Group>
       </Group>

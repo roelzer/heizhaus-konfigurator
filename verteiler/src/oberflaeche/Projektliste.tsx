@@ -9,6 +9,7 @@ import { liesVerteiler } from '../kern/speicher';
 import { VORLAGEN } from '../kern/vorlagen';
 import { darfBearbeiten, type Sitzung } from './App';
 import { tokens } from '../theme';
+import { KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
 import { Unterlagen, type UnterlagenErgebnis } from './Unterlagen';
 import { artVon } from '../plan/laden';
 import { lokalePlanAblage, serverPlanAblage } from '../plan/planablage';
@@ -18,21 +19,23 @@ import { LETZTES_PROJEKT_SCHLUESSEL, lokalerSpeicher, merkeProjekt } from '../ke
 export const ROLLE: Record<string, string> = { admin: 'Admin', konstruktion: 'Konstruktion', vertrieb: 'Vertrieb' };
 
 export function Kopfzeile({ sitzung, children }: { sitzung: Sitzung; children?: React.ReactNode }) {
+  const { zweizeilig } = useBildschirm();
   return (
-    <Group h="100%" px="lg" justify="space-between" wrap="nowrap">
-      <Group gap="md" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}><AppReiter />{children}</Group>
-      <Group gap="xs" wrap="nowrap">
+    <div className="kopfzeile" data-zweizeilig={zweizeilig}>
+      <AppReiter />
+      <div className="kopf-inhalt">{children}</div>
+      <div className="kopf-benutzer">
         {sitzung.benutzer ? (
           <>
-            <Text size="sm">{sitzung.benutzer.name || sitzung.benutzer.email}</Text>
+            <Text size="sm" truncate>{sitzung.benutzer.name || sitzung.benutzer.email}</Text>
             <Badge variant="light">{ROLLE[sitzung.benutzer.rolle]}</Badge>
             <ActionIcon variant="subtle" aria-label="Abmelden" onClick={sitzung.abmelden}><IconLogout size={18} /></ActionIcon>
           </>
         ) : (
-          <Badge color="gray" variant="light">Einzelplatz – Daten nur in diesem Browser</Badge>
+          <Badge color="gray" variant="light" title="Einzelplatz – Daten nur in diesem Browser">Einzelplatz<span className="nur-sehr-breit"> – Daten nur in diesem Browser</span></Badge>
         )}
-      </Group>
-    </Group>
+      </div>
+    </div>
   );
 }
 
@@ -80,13 +83,14 @@ export function Projektliste({ sitzung, oeffne, seite }: { sitzung: Sitzung; oef
     } catch (e) { notifications.show({ color: 'red', message: (e as Error).message }); }
   };
 
+  const { zweizeilig } = useBildschirm();
   return (
-    <AppShell header={{ height: tokens.kopfzeile }} padding="xl">
+    <AppShell header={{ height: zweizeilig ? KOPF_ZWEIZEILIG : tokens.kopfzeile }} padding={{ base: 'md', sm: 'xl' }}>
       <AppShell.Header>
         <Kopfzeile sitzung={sitzung}>
-          <Title order={2}>Verteiler-Konfigurator</Title>
-          <Button variant="subtle" leftSection={<IconBooks size={16} />} onClick={() => seite('bibliothek')}>Bauteilbibliothek</Button>
-          {sitzung.benutzer?.rolle === 'admin' && <Button variant="subtle" leftSection={<IconUsers size={16} />} onClick={() => seite('benutzer')}>Benutzer</Button>}
+          <Title order={2} className="kopf-titel">Verteiler-Konfigurator</Title>
+          <Button variant="subtle" className="kopf-knopf" aria-label="Bauteilbibliothek" leftSection={<IconBooks size={16} />} onClick={() => seite('bibliothek')}>Bauteilbibliothek</Button>
+          {sitzung.benutzer?.rolle === 'admin' && <Button variant="subtle" className="kopf-knopf" aria-label="Benutzer" leftSection={<IconUsers size={16} />} onClick={() => seite('benutzer')}>Benutzer</Button>}
         </Kopfzeile>
       </AppShell.Header>
       <AppShell.Main>

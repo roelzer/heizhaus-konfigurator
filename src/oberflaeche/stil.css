@@ -191,6 +191,8 @@ a.app-reiter-knopf:hover { color: var(--farbe-text); background: var(--farbe-fla
   position: absolute;
   left: var(--abstand-m);
   bottom: var(--abstand-m);
+  max-width: calc(100% - 2 * var(--abstand-m));
+  box-sizing: border-box;
   margin: 0;
   padding: var(--abstand-xxs) var(--abstand-xs);
   background: color-mix(in srgb, var(--farbe-flaeche) 90%, transparent);
@@ -1422,6 +1424,20 @@ a.app-reiter-knopf:hover { color: var(--farbe-text); background: var(--farbe-fla
 .app[data-layout="handy"] .panel-reiter { height: var(--masse-knopfHoeheHandy_px); position: sticky; top: var(--szene-hoehe-handy); z-index: var(--ebene-bedienleiste); }
 .app[data-layout="handy"] .panel-reiter-knopf { flex: 1; justify-content: center; }
 .app[data-layout="handy"] .ausgabe-menue { position: fixed; top: auto; left: var(--abstand-m); right: var(--abstand-m); min-width: 0; }
+
+/* ---------- Handy quer / niedriges Fenster (§3.3): Befehle nur als Symbol, sonst läuft der Kopf über den Rand ---------- */
+.app[data-layout="niedrig"] {
+  box-sizing: border-box;
+  /* Aussparung (Notch) am Handy quer frei lassen, die Seite nutzt viewport-fit=cover */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.app[data-layout="niedrig"] .kopf-marke .titel,
+.app[data-layout="niedrig"] .kopf-projektmeta,
+.app[data-layout="niedrig"] .kopf-befehl .symbol-pfeil { display: none; }
+/* Der Name bleibt für Vorleseprogramme erhalten. */
+.app[data-layout="niedrig"] .kopf-befehl > span { position: absolute; clip-path: inset(50%); }
+.app[data-layout="niedrig"] .kopf-befehl { position: relative; overflow: hidden; }
 
 /* Kompakte Stepper am Desktop (32 px, §23.2.3); am Handy bleiben 44 px Klickfläche. */
 .app:not([data-layout="handy"]) .stepper-knopf { width: var(--masse-knopfHoeheKompakt_px); height: var(--masse-knopfHoeheKompakt_px); }

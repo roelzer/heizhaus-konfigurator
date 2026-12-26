@@ -19,6 +19,7 @@ import { tokens } from '../theme';
 import { darfBearbeiten, type Sitzung } from './App';
 import { Ansicht3D } from './Ansicht3D';
 import { Bauteilbaum } from './Bauteilbaum';
+import { aktiverReiter, KOPF_ZWEIZEILIG, useBildschirm } from './bildschirm';
 import { dateiname, speichereDatei } from './download';
 import { Eigenschaften } from './Eigenschaften';
 import { Exporte, SchriftfeldDialog } from './Exporte';
@@ -34,7 +35,8 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const [projekt, setProjekt] = useState<Projekt | null>(null);
   const [verlauf, setVerlauf] = useState<Verlauf<Verteiler> | null>(null);
   const [auswahl, setAuswahl] = useState<string | null>(null);
-  const [tab, setTab] = useState<string | null>(() => {
+  const bild = useBildschirm();
+  const [tabGewaehlt, setTab] = useState<string | null>(() => {
     // nach dem Anlegen aus dem Heizhaus-Konfigurator gleich das Heizhaus im Kundenplan zeigen (einmalig)
     try {
       const t = sessionStorage.getItem(START_REITER_SCHLUESSEL);
@@ -43,6 +45,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
     } catch { /* Sitzungsspeicher gesperrt */ }
     return '3d';
   });
+  const tab = aktiverReiter(tabGewaehlt, bild);
   const [speicher, setSpeicher] = useState<Speicherzustand>('gespeichert');
   const [staendeOffen, setStaendeOffen] = useState(false);
   const [schriftfeldOffen, setSchriftfeldOffen] = useState(false);
@@ -169,21 +172,21 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
   const warnZahl = hinweise.filter((h) => h.stufe === 'warnung').length;
 
   return (
-    <AppShell header={{ height: tokens.kopfzeile }} navbar={{ width: 270, breakpoint: 'sm' }} aside={{ width: 400, breakpoint: 'md', collapsed: { desktop: tab === 'stueckliste' || tab === '2d', mobile: true } }} padding="md">
+    <AppShell header={{ height: bild.zweizeilig ? KOPF_ZWEIZEILIG : tokens.kopfzeile }} navbar={{ width: 270, breakpoint: 'sm', collapsed: { mobile: true } }} aside={{ width: 400, breakpoint: 'md', collapsed: { desktop: tab === 'stueckliste' || tab === '2d', mobile: true } }} padding={{ base: 'xs', sm: 'md' }}>
       <AppShell.Header>
         <Kopfzeile sitzung={sitzung}>
           <Tooltip label="Zur Projektliste"><ActionIcon variant="subtle" aria-label="Zur Projektliste" onClick={zurueck}><IconChevronLeft size={20} /></ActionIcon></Tooltip>
-          <TextInput aria-label="Projektname" value={projekt.name} readOnly={nurLesen} onChange={(e) => aendereName(e.currentTarget.value)} onBlur={() => void nameSpeichern()} variant="unstyled" styles={{ input: { fontWeight: 600, fontSize: 18 } }} style={{ minWidth: 120, flex: 1, maxWidth: 420 }} />
+          <TextInput aria-label="Projektname" value={projekt.name} readOnly={nurLesen} onChange={(e) => aendereName(e.currentTarget.value)} onBlur={() => void nameSpeichern()} variant="unstyled" styles={{ input: { fontWeight: 600, fontSize: 18 } }} style={{ minWidth: 60, flex: 1, maxWidth: 420 }} />
           <Group gap={2} wrap="nowrap">
             <Tooltip label="Rückgängig (Strg+Z)"><ActionIcon variant="subtle" aria-label="Rückgängig" disabled={!verlauf.vorher.length || nurLesen} onClick={() => setVerlauf(rueckgaengig(verlauf))}><IconArrowBackUp size={20} /></ActionIcon></Tooltip>
             <Tooltip label="Wiederholen (Strg+Y)"><ActionIcon variant="subtle" aria-label="Wiederholen" disabled={!verlauf.nachher.length || nurLesen} onClick={() => setVerlauf(wiederholen(verlauf))}><IconArrowForwardUp size={20} /></ActionIcon></Tooltip>
           </Group>
-          <Text size="sm" c={speicher === 'fehler' ? 'red' : 'dimmed'} style={{ whiteSpace: 'nowrap' }}>
+          <Text size="sm" className="kopf-stand" data-fehler={speicher === 'fehler'} c={speicher === 'fehler' ? 'red' : 'dimmed'} style={{ whiteSpace: 'nowrap' }}>
             {{ gespeichert: 'Gespeichert', ungespeichert: 'Änderungen …', speichert: 'Speichert …', fehler: 'Nicht gespeichert' }[speicher]}
           </Text>
-          <Button variant="default" size="sm" leftSection={<IconHistory size={16} />} onClick={() => setStaendeOffen(true)}>Versionen</Button>
+          <Button variant="default" size="sm" className="kopf-knopf" aria-label="Versionen" leftSection={<IconHistory size={16} />} onClick={() => setStaendeOffen(true)}>Versionen</Button>
           <Menu width={260} position="bottom-end">
-            <Menu.Target><Button size="sm" leftSection={<IconDownload size={16} />}>Export</Button></Menu.Target>
+            <Menu.Target><Button size="sm" className="kopf-knopf" aria-label="Export" leftSection={<IconDownload size={16} />}>Export</Button></Menu.Target>
             <Menu.Dropdown>
               <Menu.Label>Stückliste</Menu.Label>
               <Menu.Item onClick={() => speichereDatei(stuecklisteCsv(st, { projekt: projekt.name, verteiler: v.name }), dateiname(`${projekt.name} Stückliste`, 'csv'), 'text/csv;charset=utf-8')}>Stückliste als CSV (Excel)</Menu.Item>
@@ -197,13 +200,15 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
       </AppShell.Header>
 
       <AppShell.Navbar p="sm" style={{ background: 'var(--ep-flaeche)' }}>
-        <Bauteilbaum v={v} aufbau={aufbau} hinweise={hinweise} auswahl={auswahl} waehle={setAuswahl} setze={setze} nurLesen={nurLesen} />
+        {!bild.schmal && <Bauteilbaum v={v} aufbau={aufbau} hinweise={hinweise} auswahl={auswahl} waehle={setAuswahl} setze={setze} nurLesen={nurLesen} />}
       </AppShell.Navbar>
 
       <AppShell.Main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
         <Tabs value={tab} onChange={setTab} keepMounted style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-          <Tabs.List mb="sm">
+          <Tabs.List mb="sm" className="editor-reiter">
             <Tabs.Tab value="3d">3D-Ansicht</Tabs.Tab>
+            {bild.schmal && <Tabs.Tab value="bauteile">Bauteile</Tabs.Tab>}
+            {bild.mittel && <Tabs.Tab value="eigenschaften">Eigenschaften</Tabs.Tab>}
             <Tabs.Tab value="2d">2D-Ansichten</Tabs.Tab>
             <Tabs.Tab value="plan">Kundenplan</Tabs.Tab>
             <Tabs.Tab value="stueckliste">Stückliste</Tabs.Tab>
@@ -212,6 +217,17 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
           <Tabs.Panel value="3d" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
             <Ansicht3D aufbau={aufbau} auswahl={auswahl} waehle={setAuswahl} bereit={(a) => { ansicht.current = a; }} bibliothek={sitzung.bibliothek} />
           </Tabs.Panel>
+          {bild.schmal && (
+            <Tabs.Panel value="bauteile" className="editor-tafel">
+              {/* am Handy führt die Auswahl gleich zu den Eigenschaften, rechts daneben ist kein Platz */}
+              <Bauteilbaum v={v} aufbau={aufbau} hinweise={hinweise} auswahl={auswahl} waehle={(id) => { setAuswahl(id); setTab('eigenschaften'); }} setze={setze} nurLesen={nurLesen} />
+            </Tabs.Panel>
+          )}
+          {bild.mittel && (
+            <Tabs.Panel value="eigenschaften" className="editor-tafel">
+              <Eigenschaften v={v} aufbau={aufbau} auswahl={auswahl} setze={setze} waehle={setAuswahl} nurLesen={nurLesen} />
+            </Tabs.Panel>
+          )}
           <Tabs.Panel value="2d" style={{ flex: 1, minHeight: 0, background: '#fff', borderRadius: 16, overflow: 'hidden' }}>
             {tab === '2d' && <Zeichnung2D v={v} aufbau={aufbau} />}
           </Tabs.Panel>
@@ -228,7 +244,7 @@ export function Editor({ sitzung, projektId, zurueck }: { sitzung: Sitzung; proj
       </AppShell.Main>
 
       <AppShell.Aside p="md">
-        <Eigenschaften v={v} aufbau={aufbau} auswahl={auswahl} setze={setze} waehle={setAuswahl} nurLesen={nurLesen} />
+        {!bild.mittel && <Eigenschaften v={v} aufbau={aufbau} auswahl={auswahl} setze={setze} waehle={setAuswahl} nurLesen={nurLesen} />}
       </AppShell.Aside>
 
       {schriftfeldOffen && <SchriftfeldDialog offen schliessen={() => setSchriftfeldOffen(false)} />}
