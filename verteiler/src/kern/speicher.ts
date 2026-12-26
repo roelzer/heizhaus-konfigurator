@@ -67,7 +67,7 @@ function liesHydraulik(roh: unknown): { hydraulik?: HydraulikAngaben } {
   const h: HydraulikAngaben = {};
   for (const k of ['netz_kPa', 'zaehler_kPa', 'kvs', 'strecke_kPa'] as const) {
     const g = k === 'kvs' ? GRENZEN.kvs : GRENZEN.druck_kPa;
-    if (typeof roh[k] === 'number' && Number.isFinite(roh[k])) h[k] = zahl(roh[k], 0, g.min, g.max);
+    if (typeof roh[k] === 'number' && Number.isFinite(roh[k]) && roh[k] >= g.min) h[k] = zahl(roh[k], 0, g.min, g.max);
   }
   return Object.keys(h).length ? { hydraulik: h } : {};
 }

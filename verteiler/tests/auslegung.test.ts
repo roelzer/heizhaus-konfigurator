@@ -46,7 +46,7 @@ describe('Mischventil', () => {
   });
   it('zu großes Ventil → Warnung mit Vorschlag', () => {
     const v = aendereHydraulik(kreis({ mischer: true, netz: 20 }), 'a1', { kvs: 250, strecke_kPa: 10 });
-    expect(texte(v)).toMatch(/warnung: .*Ventilautorität 0,02 mit kvs 250,0 .*Vorschlag: kvs/);
+    expect(texte(v)).toMatch(/warnung: .*Ventilautorität 0,02 mit kvs 250 .*Vorschlag: kvs/);
     expect(texte(aendereHydraulik(v, 'a1', { kvs: null }))).not.toMatch(/Ventilautorität/);
   });
 });
@@ -103,6 +103,19 @@ describe('Speichern und Grenzwert', () => {
     const roh = JSON.parse(JSON.stringify(v)); roh.abgaenge[0].hydraulik = { netz_kPa: '5', kvs: null }; roh.zubehoer.weicheDn = 77;
     expect(liesVerteiler(roh).abgaenge[0]).not.toHaveProperty('hydraulik');
     expect(liesVerteiler(roh).zubehoer).not.toHaveProperty('weicheDn');
+  });
+  it('negative Werte aus einer Datei gelten nicht als bekannte 0', () => {
+    const roh = JSON.parse(JSON.stringify(kreis())); roh.abgaenge[0].hydraulik = { netz_kPa: -50, kvs: -1 };
+    expect(liesVerteiler(roh).abgaenge[0]).not.toHaveProperty('hydraulik');
+  });
+  it('kvs 0,63 steht ungerundet in der Warnung', () => {
+    const v = kreis({ mischer: true }); v.abgaenge[0].leistung_kW = 4; v.abgaenge[0].hydraulik = { kvs: 0.63, strecke_kPa: 100 };
+    expect(texte(v)).toMatch(/mit kvs 0,63 /);
+  });
+  it('Puffer kann die Spitze decken: kein Hinweis auf sinkenden Vorlauf', () => {
+    const v = aendereZubehoer(kreis(), { hydraulischeWeiche: true });
+    v.abgaenge = [abgang('k', 'Kessel', 'erzeuger', 100), abgang('p', 'Puffer', 'puffer', 400), abgang('n', 'Netz', 'verbraucher', 300)];
+    expect(texte(v)).not.toMatch(/Verbraucher ziehen/);
   });
   it('Angabe zurücknehmen macht sie wieder unbekannt', () => expect(aendereHydraulik(kreis({ netz: 5 }), 'a1', { netz_kPa: null }).abgaenge[0]).not.toHaveProperty('hydraulik'));
   it('Sammler mit 1,0 m/s: 280 kW bei 20 K → DN 65 (Tabelle im Briefing: bis 310 kW)', () => expect(sammlerDn(kreis())).toBe(65));

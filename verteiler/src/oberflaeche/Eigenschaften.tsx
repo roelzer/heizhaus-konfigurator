@@ -9,7 +9,7 @@ import { DN_REIHE, type Nennweite, type Verteiler } from '../kern/modell';
 import { berechneKreis } from '../kern/auslegung';
 import { AUTORITAET_MIN, GRENZEN, WEICHE_REIHE } from '../kern/masse';
 import { berechneWeiche, hatWeichenbehaelter } from '../kern/weiche';
-import { Schalter, Text, Wahl, Zahl, ZahlOderLeer, mm, zahl } from './felder';
+import { Schalter, Text, Wahl, Zahl, ZahlOderLeer, kvsText, mm, zahl } from './felder';
 
 type Setze = (f: (v: Verteiler) => Verteiler) => void;
 
@@ -212,11 +212,11 @@ function HydraulikFelder({ v, i, aufbau, setze }: { v: Verteiler; i: number; auf
       {ventil && (
         <Abschnitt titel="Mischventil">
           <SimpleGrid cols={2}>
-            <ZahlOderLeer label="kvs-Wert" wert={h.kvs} einheit="m³/h" min={GRENZEN.kvs.min} max={GRENZEN.kvs.max} nachkomma={2} platzhalter={ventil.vorschlag === null ? 'keiner passt' : `auto: ${zahl(ventil.vorschlag)}`} aendern={(x) => sh({ kvs: x })} />
+            <ZahlOderLeer label="kvs-Wert" wert={h.kvs} einheit="m³/h" min={GRENZEN.kvs.min} max={GRENZEN.kvs.max} nachkomma={2} platzhalter={ventil.vorschlag === null ? 'keiner passt' : `auto: ${kvsText(ventil.vorschlag)}`} aendern={(x) => sh({ kvs: x })} />
             <ZahlOderLeer label="Variable Strecke" wert={h.strecke_kPa} einheit="kPa" max={GRENZEN.druck_kPa.max} platzhalter={`ca. ${zahl(ventil.strecke_kPa)}`} aendern={(x) => sh({ strecke_kPa: x })} />
           </SimpleGrid>
           <T size="xs" c="dimmed">Variable Strecke: Druckverlust der Leitung, in der sich die Menge mit dem Ventil ändert, ohne das Ventil. Leer = geschätzt.</T>
-          <T size="sm">Nötiger kv {zahl(ventil.kv_noetig)}{ventil.kvs !== null && <> · Druckverlust {zahl(ventil.verlust_kPa)} kPa</>}
+          <T size="sm">Nötiger kv {zahl(ventil.kv_noetig, 2)}{ventil.kvs !== null && <> · Druckverlust {zahl(ventil.verlust_kPa)} kPa</>}
             {ventil.autoritaet !== null && <> · Autorität <T span fw={600} c={ventil.autoritaet < AUTORITAET_MIN * (1 - 1e-9) ? 'red' : undefined}>{zahl(ventil.autoritaet, 2)}</T> (mindestens {zahl(AUTORITAET_MIN)})</>}
           </T>
         </Abschnitt>

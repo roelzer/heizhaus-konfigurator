@@ -9,6 +9,8 @@ import { AUTORITAET_MIN, VENTIL_DP_MAX_kPa, V_MAX_WEICHE_m_s, MIN_BODENFREIHEIT_
 
 const komma = (x: number, n = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
 
+const kvsText = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
 export type Stufe = 'fehler' | 'warnung' | 'hinweis';
 export interface Hinweis { stufe: Stufe; bauteil: string | null; text: string }
 
@@ -63,8 +65,8 @@ function pruefeKreis(v: Verteiler, auf: Aufbau, i: number, h: Hinweis[]) {
   if (ventil) {
     if (ventil.kvs === null) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Für ${komma(k.volumenstrom_m3h, 2)} m³/h passt kein Ventil der üblichen kvs-Reihe. Ventil mit dem Hersteller auslegen und kvs-Wert eintragen.` });
     else {
-      if (ventil.autoritaet !== null && ventil.autoritaet < AUTORITAET_MIN * (1 - 1e-9)) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Ventilautorität ${komma(ventil.autoritaet, 2)} mit kvs ${komma(ventil.kvs)} – mindestens ${komma(AUTORITAET_MIN)} nötig, sonst regelt der Mischer schlecht. ${ventil.vorschlag === null ? 'Ventil mit dem Hersteller auslegen.' : `Vorschlag: kvs ${komma(ventil.vorschlag)}.`}` });
-      if (ventil.verlust_kPa > VENTIL_DP_MAX_kPa) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Ventil mit kvs ${komma(ventil.kvs)} hat ${komma(ventil.verlust_kPa)} kPa Druckverlust (Richtwert höchstens ${VENTIL_DP_MAX_kPa} kPa).` });
+      if (ventil.autoritaet !== null && ventil.autoritaet < AUTORITAET_MIN * (1 - 1e-9)) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Ventilautorität ${komma(ventil.autoritaet, 2)} mit kvs ${kvsText(ventil.kvs)} – mindestens ${komma(AUTORITAET_MIN)} nötig, sonst regelt der Mischer schlecht. ${ventil.vorschlag === null ? 'Ventil mit dem Hersteller auslegen.' : `Vorschlag: kvs ${kvsText(ventil.vorschlag)}.`}` });
+      if (ventil.verlust_kPa > VENTIL_DP_MAX_kPa) h.push({ stufe: 'warnung', bauteil: a.id, text: `„${a.name}“: Ventil mit kvs ${kvsText(ventil.kvs)} hat ${komma(ventil.verlust_kPa)} kPa Druckverlust (Richtwert höchstens ${VENTIL_DP_MAX_kPa} kPa).` });
     }
   }
   if (!a.pumpe) return;
@@ -79,5 +81,7 @@ function pruefeWeiche(v: Verteiler, h: Hinweis[]) {
   if (w.geschwindigkeit_m_s > V_MAX_WEICHE_m_s * (1 + 1e-9)) {
     h.push({ stufe: 'warnung', bauteil: 'weiche', text: `Hydraulische Weiche DN ${w.gewaehlt.dn}: ${ms(w.geschwindigkeit_m_s)} bei ${komma(w.volumenstrom_m3h, 2)} m³/h, empfohlen höchstens ${ms(V_MAX_WEICHE_m_s)}. ${w.vorschlag ? `Vorschlag: DN ${w.vorschlag.dn}.` : `Nötig sind innen ${mm(Math.ceil(w.durchmesser_noetig_mm))}, größer als die Rohrreihe. Weiche beim Hersteller auslegen lassen.`}` });
   }
-  if (w.erzeuger_m3h > 0 && w.verbraucher_m3h > w.erzeuger_m3h) h.push({ stufe: 'hinweis', bauteil: 'weiche', text: `Hydraulische Weiche: Die Verbraucher ziehen ${komma(w.verbraucher_m3h, 2)} m³/h, die Erzeuger liefern ${komma(w.erzeuger_m3h, 2)} m³/h. Bei Volllast mischt sich Rücklauf in den Vorlauf, die Vorlauftemperatur sinkt.` });
+  // ein Puffer kann die Spitze decken, dann keine Aussage
+  const puffer = v.abgaenge.some((a) => a.art === 'puffer');
+  if (!puffer && w.erzeuger_m3h > 0 && w.verbraucher_m3h > w.erzeuger_m3h) h.push({ stufe: 'hinweis', bauteil: 'weiche', text: `Hydraulische Weiche: Die Verbraucher ziehen ${komma(w.verbraucher_m3h, 2)} m³/h, die Erzeuger liefern ${komma(w.erzeuger_m3h, 2)} m³/h. Bei Volllast mischt sich Rücklauf in den Vorlauf, die Vorlauftemperatur sinkt.` });
 }
